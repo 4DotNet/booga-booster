@@ -276,28 +276,39 @@ public sealed class Ride : DomainModel
     }
 
     /// <summary>
-    /// Seats individual single riders into any free seats — including the seat beside
-    /// an already seated rider, so strangers may share a gondola. This is the one
+    /// Seats individual single riders into free seats — including the seat beside an
+    /// already seated rider, so strangers may share a gondola. This is the one
     /// deliberate relaxation of the no-mixing rule; <see cref="BoardGroup"/> is
-    /// unchanged and still takes only entirely empty gondolas. Each rider takes a
-    /// distinct free seat and a natural restraint-close delay is drawn from
-    /// <paramref name="restraintCloseDelay"/>. Seating moves the ride into
-    /// <see cref="RideState.Loading"/>.
+    /// unchanged and still takes only entirely empty gondolas.
+    /// <para>
+    /// Riders use as few gondolas as possible, keeping empty gondolas free for later
+    /// groups: first every free seat beside an already seated rider is filled, then
+    /// empty gondolas are opened and filled in pairs (left seat, then right). Each
+    /// rider gets a natural restraint-close delay from
+    /// <paramref name="restraintCloseDelay"/>.
+    /// </para>
+    /// <para>
+    /// The operation is atomic: the whole plan — seats and delays — is drawn and
+    /// validated before any seat changes, so a rejected call seats nobody. Seating
+    /// moves the ride into <see cref="RideState.Loading"/>.
+    /// </para>
     /// </summary>
-    /// <param name="selectSeats">
-    /// Chooses which free seats the riders take: given the number of free seats and
-    /// the number of riders, it returns that many distinct indices into the
-    /// <see cref="GreatMill.FreeSeats"/> list. When omitted the free seats are filled
-    /// in their natural order (the deterministic default used by tests).
+    /// <param name="selectIndices">
+    /// Given a number of candidates and how many are needed, returns that many
+    /// distinct candidate indices. It is asked first which seats beside a seated rider
+    /// to fill, then which empty gondolas to open. When omitted the candidates are
+    /// taken in their stable hub-then-gondola order (the deterministic default used by
+    /// tests).
     /// </param>
     /// <exception cref="DomainValidationException">
-    /// No riders are given, the ride is not idle or loading, or there are more riders
-    /// than free seats.
+    /// No riders are given, the ride is not idle or loading, there are more riders
+    /// than free seats, the selection is not a set of distinct valid indices, or a
+    /// restraint-close delay is negative.
     /// </exception>
     public void SeatSingleRiders(
         IReadOnlyList<PassengerWeight> riders,
         Func<TimeSpan> restraintCloseDelay,
-        Func<int, int, IReadOnlyList<int>>? selectSeats = null)
+        Func<int, int, IReadOnlyList<int>>? selectIndices = null)
     {
         ArgumentNullException.ThrowIfNull(riders);
         ArgumentNullException.ThrowIfNull(restraintCloseDelay);
@@ -319,21 +330,90 @@ public sealed class Ride : DomainModel
                 $"{riders.Count} single rider(s) need seats but only {freeSeatCount} are free.");
         }
 
-        var free = _mill.FreeSeats().ToArray();
-        var picks = selectSeats is null
-            ? Enumerable.Range(0, riders.Count)
-            : selectSeats(free.Length, riders.Count);
+        // Plan every placement first; nothing is mutated until the whole plan is valid.
+        var besideSeated = _mill.FreeSeats().Where(free => !free.Gondola.IsEmpty).ToArray();
+        var empty = _mill.EmptyGondolas().ToArray();
 
-        var rider = 0;
-        foreach (var index in picks)
+        var besideCount = Math.Min(riders.Count, besideSeated.Length);
+        var pairedCount = riders.Count - besideCount;
+        var gondolasNeeded = (pairedCount + 1) / 2;
+
+        var targets = new List<(Gondola Gondola, SeatPosition Seat)>(riders.Count);
+        foreach (var index in SelectDistinct(besideSeated.Length, besideCount, selectIndices))
         {
-            var (gondola, seat) = free[index];
-            gondola.Board(seat, new Passenger(riders[rider++]), restraintCloseDelay());
+            targets.Add(besideSeated[index]);
+        }
+
+        var unplaced = pairedCount;
+        foreach (var index in SelectDistinct(empty.Length, gondolasNeeded, selectIndices))
+        {
+            targets.Add((empty[index], SeatPosition.Left));
+            unplaced--;
+            if (unplaced > 0)
+            {
+                targets.Add((empty[index], SeatPosition.Right));
+                unplaced--;
+            }
+        }
+
+        var delays = new TimeSpan[riders.Count];
+        for (var i = 0; i < delays.Length; i++)
+        {
+            delays[i] = restraintCloseDelay();
+            if (delays[i] < TimeSpan.Zero)
+            {
+                throw new DomainValidationException("The restraint-close delay cannot be negative.");
+            }
+        }
+
+        var passengers = riders.Select(rider => new Passenger(rider)).ToArray();
+
+        // Every seat is distinct and free and every delay is valid, so boarding cannot fail.
+        for (var i = 0; i < targets.Count; i++)
+        {
+            var (gondola, seat) = targets[i];
+            gondola.Board(seat, passengers[i], delays[i]);
         }
 
         _state = RideState.Loading;
         MarkChanged();
     }
+
+    /// <summary>
+    /// Asks <paramref name="select"/> for <paramref name="count"/> distinct indices
+    /// below <paramref name="total"/> (natural order when it is <c>null</c>) and
+    /// rejects any selection that is not exactly that.
+    /// </summary>
+    private static IReadOnlyList<int> SelectDistinct(
+        int total,
+        int count,
+        Func<int, int, IReadOnlyList<int>>? select)
+    {
+        if (count == 0)
+        {
+            return [];
+        }
+
+        if (select is null)
+        {
+            return [.. Enumerable.Range(0, count)];
+        }
+
+        var picks = select(total, count);
+        if (picks is null
+            || picks.Count != count
+            || picks.Any(index => index < 0 || index >= total)
+            || picks.Distinct().Count() != count)
+        {
+            throw new DomainValidationException(
+                $"The seat selection must be {count} distinct index(es) between 0 and {total - 1}.");
+        }
+
+        return picks;
+    }
+
+    /// <summary>
+    /// Engages or releases the engine brake on the mill and every hub. Engaging cuts
     /// drive power to zero and applies a strong braking torque, bringing a moving
     /// ride to a complete stop within a couple of seconds; releasing lets the ride be
     /// driven again (power stays at zero until commanded). The lifecycle state is left
