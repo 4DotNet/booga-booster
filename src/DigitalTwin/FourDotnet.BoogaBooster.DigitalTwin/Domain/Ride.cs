@@ -49,6 +49,8 @@ public sealed class Ride : DomainModel
             [RideState.EmergencyStop] = [],
         };
 
+    private static readonly SeatPosition[] SeatPositions = [SeatPosition.Left, SeatPosition.Right];
+
     private readonly GreatMill _mill = new();
     private RideState _state = RideState.Idle;
     private double _simulationTimeSeconds;
@@ -411,14 +413,32 @@ public sealed class Ride : DomainModel
 
         var hubs = new List<HubTelemetry>(RideParameters.HubCount);
         var gondolas = new List<GondolaTelemetry>(RideParameters.HubCount * RideParameters.GondolasPerHub);
+        var riders = 0;
+        double happiness = 0d, preferred = 0d, nausea = 0d;
         foreach (var hub in _mill.Hubs)
         {
             hubs.Add(hub.ToTelemetry());
             foreach (var gondola in hub.Gondolas)
             {
                 gondolas.Add(gondola.ToTelemetry());
+                foreach (var position in SeatPositions)
+                {
+                    if (gondola.GetSeat(position).Occupant is not { } rider)
+                    {
+                        continue;
+                    }
+
+                    riders++;
+                    happiness += rider.Happiness;
+                    preferred += rider.PreferredRideIntensity;
+                    nausea += rider.Nausea;
+                }
             }
         }
+
+        var riderExperience = riders == 0
+            ? new RiderExperienceTelemetry(0, null, null, null)
+            : new RiderExperienceTelemetry(riders, happiness / riders, preferred / riders, nausea / riders);
 
         return new RideTelemetry(
             _state,
@@ -430,7 +450,8 @@ public sealed class Ride : DomainModel
             _mill.BrakesEngaged,
             _mill.ToTelemetry(),
             hubs,
-            gondolas);
+            gondolas,
+            riderExperience);
     }
 
     /// <summary>Runs the entry side-effects for the state being entered.</summary>

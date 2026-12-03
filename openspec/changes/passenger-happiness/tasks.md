@@ -31,7 +31,7 @@
 ## 5. DigitalTwin boarding and telemetry
 
 - [x] 5.1 Change `Ride.BoardGroup` and `IRideStore.BoardGroup`/`RideStore` from `PassengerWeight` to `PassengerProfile`. In `RideLoadingCoordinator`, map each `PersonDto`'s mood and weight onto a profile. `BoardPassenger` uses `PassengerProfile.Neutral`. Verify by updating the existing boarding tests and adding a coordinator test showing that the taken guest's happiness, preference and nausea arrive on the seat.
-- [ ] 5.2 Add `RiderExperienceTelemetry` to `DigitalTwin.Abstractions`, append `RiderExperience` to `RideTelemetry`, and build it in `Ride.ToTelemetry()` with `null` averages for an empty ride (D9). Verify with tests for the two-rider averages scenario and the empty-ride scenario, and check that `RiderCount == BoardedPassengerCount`.
+- [x] 5.2 Add `RiderExperienceTelemetry` to `DigitalTwin.Abstractions`, append `RiderExperience` to `RideTelemetry`, and build it in `Ride.ToTelemetry()` with `null` averages for an empty ride (D9). Verify with tests for the two-rider averages scenario and the empty-ride scenario, and check that `RiderCount == BoardedPassengerCount`.
 - [ ] 5.3 Verify with an endpoint or stream test that the GET telemetry and the SSE frame both serialise `riderExperience` in camelCase.
 - [ ] 5.4 Verify that the DigitalTwin module library is still at or above 80 % line coverage, then run `csharp-critic` on group 5 and fix every blocking or major finding.
 
