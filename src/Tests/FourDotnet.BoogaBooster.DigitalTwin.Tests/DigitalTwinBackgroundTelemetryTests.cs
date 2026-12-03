@@ -228,6 +228,9 @@ public sealed class DigitalTwinBackgroundTelemetryTests : IDisposable
             CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<PersonDto>>([]);
 
+        public Task ConfirmSingleRidersBoardedAsync(Guid rideId, int count, CancellationToken cancellationToken)
+            => Task.CompletedTask;
+
         public Task RequeueSingleRidersAsync(
             Guid rideId,
             IReadOnlyList<PersonDto> people,
@@ -268,6 +271,9 @@ public sealed class DigitalTwinBackgroundTelemetryTests : IDisposable
             Guid rideId,
             int count,
             CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task ConfirmSingleRidersBoardedAsync(Guid rideId, int count, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
         public Task RequeueSingleRidersAsync(

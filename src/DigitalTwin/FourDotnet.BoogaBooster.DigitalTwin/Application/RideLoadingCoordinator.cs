@@ -199,6 +199,16 @@ public sealed class RideLoadingCoordinator
             throw;
         }
 
+        // Settle the take: release the places of those now seated first (it releases only
+        // what was actually seated), then return the riders who could not be seated to
+        // their reserved places at the front.
+        if (seatable > 0)
+        {
+            await _queueService
+                .ConfirmSingleRidersBoardedAsync(rideId, seatable, CancellationToken.None)
+                .ConfigureAwait(false);
+        }
+
         if (leftover.Length > 0)
         {
             await _queueService

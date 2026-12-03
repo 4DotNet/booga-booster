@@ -1,3 +1,4 @@
+using FourDotnet.BoogaBooster.Core;
 using FourDotnet.BoogaBooster.Core.Observability;
 using FourDotnet.BoogaBooster.IntegrationMessages;
 using FourDotnet.BoogaBooster.IntegrationMessages.Events.Queue;
@@ -161,6 +162,22 @@ internal sealed class RideQueueService : IRideQueueService
             line.PeopleWaiting);
 
         return Task.FromResult<IReadOnlyList<PersonDto>>([.. taken.Select(ToDto)]);
+    }
+
+    public Task ConfirmSingleRidersBoardedAsync(Guid rideId, int count, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (count <= 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        var line = _store.FindSingles(rideId)
+            ?? throw new DomainValidationException($"Ride {rideId} has no single-riders line to confirm boarding for.");
+        line.ConfirmBoarded(count);
+
+        return Task.CompletedTask;
     }
 
     public Task RequeueSingleRidersAsync(

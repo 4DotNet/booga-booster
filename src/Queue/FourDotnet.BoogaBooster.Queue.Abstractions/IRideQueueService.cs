@@ -64,13 +64,26 @@ public interface IRideQueueService
     /// empty list when the line is empty, the ride has no single-riders line yet, or
     /// <paramref name="count"/> is zero or negative. Never throws for an empty line.
     /// </returns>
+    /// <remarks>
+    /// The places of the riders taken stay reserved in the line until the boarding is
+    /// settled with either <see cref="ConfirmSingleRidersBoardedAsync"/> (seated) or
+    /// <see cref="RequeueSingleRidersAsync"/> (not seated). Every take MUST be settled.
+    /// </remarks>
     Task<IReadOnlyList<PersonDto>> TakeSingleRidersAsync(Guid rideId, int count, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Settles a successful boarding: releases the line places reserved for
+    /// <paramref name="count"/> single riders taken with
+    /// <see cref="TakeSingleRidersAsync"/> who are now seated.
+    /// </summary>
+    Task ConfirmSingleRidersBoardedAsync(Guid rideId, int count, CancellationToken cancellationToken);
 
     /// <summary>
     /// Returns single riders that were taken but could not be seated to the
     /// <b>front</b> of the given ride's single-riders line, preserving their relative
     /// order, so they are the next to be taken. A compensation for a failed boarding;
-    /// it bypasses the line's capacity limit because these guests already held a place.
+    /// the riders return into the places reserved for them when they were taken, so
+    /// the line never exceeds its capacity and new arrivals cannot have taken them.
     /// </summary>
     Task RequeueSingleRidersAsync(Guid rideId, IReadOnlyList<PersonDto> people, CancellationToken cancellationToken);
 }

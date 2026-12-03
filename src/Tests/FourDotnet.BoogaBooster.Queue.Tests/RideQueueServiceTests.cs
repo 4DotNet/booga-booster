@@ -242,6 +242,41 @@ public class RideQueueServiceTests
     }
 
     [Fact]
+    public async Task ConfirmSingleRidersBoardedAsync_ReleasesTheTakenPlaces()
+    {
+        var (service, _, store) = CreateService();
+        var rideId = Guid.NewGuid();
+        await service.EnqueueSingleRiderAsync(rideId, CancellationToken.None);
+        await service.EnqueueSingleRiderAsync(rideId, CancellationToken.None);
+        await service.TakeSingleRidersAsync(rideId, 2, CancellationToken.None);
+        Assert.Equal(2, store.FindSingles(rideId)!.PlacesReserved);
+
+        await service.ConfirmSingleRidersBoardedAsync(rideId, 2, CancellationToken.None);
+
+        Assert.Equal(0, store.FindSingles(rideId)!.PlacesReserved);
+    }
+
+    [Fact]
+    public async Task ConfirmSingleRidersBoardedAsync_WithNobody_IsANoOp()
+    {
+        var (service, _, store) = CreateService();
+        var rideId = Guid.NewGuid();
+
+        await service.ConfirmSingleRidersBoardedAsync(rideId, 0, CancellationToken.None);
+
+        Assert.Null(store.FindSingles(rideId));
+    }
+
+    [Fact]
+    public async Task ConfirmSingleRidersBoardedAsync_WithoutALine_Throws()
+    {
+        var (service, _, _) = CreateService();
+
+        await Assert.ThrowsAsync<Core.DomainValidationException>(
+            () => service.ConfirmSingleRidersBoardedAsync(Guid.NewGuid(), 1, CancellationToken.None));
+    }
+
+    [Fact]
     public async Task RequeueSingleRidersAsync_WithNobody_ChangesNothing()
     {
         var (service, _, _) = CreateService();

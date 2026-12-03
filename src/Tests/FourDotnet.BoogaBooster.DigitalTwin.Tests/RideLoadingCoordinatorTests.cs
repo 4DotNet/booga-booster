@@ -312,6 +312,8 @@ public sealed class RideLoadingCoordinatorTests
 
         Assert.Empty(queue.Singles);
         Assert.Equal(TotalSeats - 3, store.FreeSeatCount);
+        Assert.Equal(3, queue.SinglesConfirmedBoarded);
+        Assert.Equal(0, queue.PlacesReserved);
     }
 
     [Fact]
@@ -436,6 +438,8 @@ public sealed class RideLoadingCoordinatorTests
 
         Assert.Equal(0, store.FreeSeatCount);
         Assert.Equal(waiting[1].Number, Assert.Single(queue.Singles).Number);
+        Assert.Equal(1, queue.SinglesConfirmedBoarded);
+        Assert.Equal(0, queue.PlacesReserved);
     }
 
     [Fact]
@@ -455,6 +459,8 @@ public sealed class RideLoadingCoordinatorTests
         await Assert.ThrowsAsync<DomainValidationException>(() => coordinator.RunLoadingPassAsync(Guid.NewGuid(), Ct));
 
         Assert.Equal(before.Select(p => p.Number), queue.Singles.Select(p => p.Number));
+        Assert.Equal(0, queue.SinglesConfirmedBoarded);
+        Assert.Equal(0, queue.PlacesReserved);
     }
 
     /// <summary>
@@ -514,12 +520,28 @@ public sealed class RideLoadingCoordinatorTests
                 _singles.RemoveFirst();
             }
 
+            PlacesReserved += taken.Count;
             OnSinglesTaken?.Invoke();
             return Task.FromResult<IReadOnlyList<PersonDto>>(taken);
         }
 
+        /// <summary>Places held by taken riders not yet confirmed or returned, as the real line reserves them.</summary>
+        public int PlacesReserved { get; private set; }
+
+        public int SinglesConfirmedBoarded { get; private set; }
+
+        public Task ConfirmSingleRidersBoardedAsync(Guid rideId, int count, CancellationToken cancellationToken)
+        {
+            Assert.InRange(count, 0, PlacesReserved);
+            PlacesReserved -= count;
+            SinglesConfirmedBoarded += count;
+            return Task.CompletedTask;
+        }
+
         public Task RequeueSingleRidersAsync(Guid rideId, IReadOnlyList<PersonDto> people, CancellationToken cancellationToken)
         {
+            Assert.InRange(people.Count, 0, PlacesReserved);
+            PlacesReserved -= people.Count;
             for (var i = people.Count - 1; i >= 0; i--)
             {
                 _singles.AddFirst(people[i]);

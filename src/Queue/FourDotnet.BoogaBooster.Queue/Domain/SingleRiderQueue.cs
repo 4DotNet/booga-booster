@@ -15,6 +15,11 @@ public sealed class SingleRiderQueue : DomainModel
     private readonly Lock _gate = new();
     private readonly LinkedList<Person> _people = new();
 
+    // Places still held by riders taken for boarding but not yet confirmed seated or
+    // returned. They count against MaxPeople so a failed boarding can always put its
+    // riders back without overfilling the line.
+    private int _reserved;
+
     public SingleRiderQueue(Guid rideId, int maxPeople)
         : base(isNew: true)
     {
@@ -50,8 +55,25 @@ public sealed class SingleRiderQueue : DomainModel
     }
 
     /// <summary>
+    /// The number of places held by riders taken for boarding whose seating has been
+    /// neither confirmed (<see cref="ConfirmBoarded"/>) nor undone
+    /// (<see cref="RequeueFront"/>).
+    /// </summary>
+    public int PlacesReserved
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _reserved;
+            }
+        }
+    }
+
+    /// <summary>
     /// Whether <paramref name="count"/> more single riders would still fit without
-    /// exceeding <see cref="MaxPeople"/>.
+    /// exceeding <see cref="MaxPeople"/>, counting the places reserved for riders
+    /// that are being boarded.
     /// </summary>
     public bool CanAccept(int count)
     {
@@ -62,19 +84,22 @@ public sealed class SingleRiderQueue : DomainModel
 
         lock (_gate)
         {
-            return _people.Count + count <= MaxPeople;
+            return _people.Count + _reserved + count <= MaxPeople;
         }
     }
 
     /// <summary>Appends <paramref name="person"/> at the back of the line.</summary>
-    /// <exception cref="DomainValidationException">The line is already at <see cref="MaxPeople"/>.</exception>
+    /// <exception cref="DomainValidationException">
+    /// The line, together with the places reserved for riders being boarded, is
+    /// already at <see cref="MaxPeople"/>.
+    /// </exception>
     public void Enqueue(Person person)
     {
         ArgumentNullException.ThrowIfNull(person);
 
         lock (_gate)
         {
-            if (_people.Count + 1 > MaxPeople)
+            if (_people.Count + _reserved + 1 > MaxPeople)
             {
                 throw new DomainValidationException(
                     $"Ride {RideId} single-riders line is full: the maximum is {MaxPeople}.");
@@ -90,6 +115,12 @@ public sealed class SingleRiderQueue : DomainModel
     /// arrival order. Returns an empty list — never throws — for a count of zero or
     /// less or an empty line, and everyone waiting when asked for more than that.
     /// The aggregate is marked changed only when somebody was actually removed.
+    /// <para>
+    /// The places of the people taken stay <em>reserved</em> until the boarding is
+    /// settled: <see cref="ConfirmBoarded"/> releases them once the riders are seated,
+    /// and <see cref="RequeueFront"/> turns them back into waiting places when
+    /// seating fails. New arrivals cannot take a reserved place in the meantime.
+    /// </para>
     /// </summary>
     public IReadOnlyList<Person> TakeUpTo(int count)
     {
@@ -107,16 +138,50 @@ public sealed class SingleRiderQueue : DomainModel
                 _people.RemoveFirst();
             }
 
+            _reserved += taken.Count;
             MarkChanged(taken.Count > 0);
             return taken;
         }
     }
 
     /// <summary>
-    /// Puts <paramref name="people"/> back at the head of the line, keeping their
-    /// original relative order, so they are the next to be taken. Deliberately
-    /// ignores <see cref="MaxPeople"/>: these guests already held a place in line.
+    /// Settles a successful boarding: releases the places reserved for
+    /// <paramref name="count"/> riders taken by <see cref="TakeUpTo"/> who are now
+    /// seated, so new arrivals may use them.
     /// </summary>
+    /// <exception cref="DomainValidationException">
+    /// <paramref name="count"/> is negative or exceeds the places currently reserved.
+    /// </exception>
+    public void ConfirmBoarded(int count)
+    {
+        lock (_gate)
+        {
+            if (count < 0 || count > _reserved)
+            {
+                throw new DomainValidationException(
+                    $"Cannot confirm {count} boarded single rider(s): {_reserved} place(s) are reserved.");
+            }
+
+            if (count == 0)
+            {
+                return;
+            }
+
+            _reserved -= count;
+            MarkChanged();
+        }
+    }
+
+    /// <summary>
+    /// Puts <paramref name="people"/> back at the head of the line, keeping their
+    /// original relative order, so they are the next to be taken. They return into
+    /// the places reserved for them by <see cref="TakeUpTo"/>, so the line never
+    /// exceeds <see cref="MaxPeople"/> and no new arrival can have taken their place.
+    /// </summary>
+    /// <exception cref="DomainValidationException">
+    /// More people are returned than places are reserved — they were never taken
+    /// from this line.
+    /// </exception>
     public void RequeueFront(IReadOnlyList<Person> people)
     {
         ArgumentNullException.ThrowIfNull(people);
@@ -128,11 +193,18 @@ public sealed class SingleRiderQueue : DomainModel
 
         lock (_gate)
         {
+            if (people.Count > _reserved)
+            {
+                throw new DomainValidationException(
+                    $"Cannot return {people.Count} single rider(s): only {_reserved} place(s) are reserved.");
+            }
+
             for (var i = people.Count - 1; i >= 0; i--)
             {
                 _people.AddFirst(people[i]);
             }
 
+            _reserved -= people.Count;
             MarkChanged();
         }
     }

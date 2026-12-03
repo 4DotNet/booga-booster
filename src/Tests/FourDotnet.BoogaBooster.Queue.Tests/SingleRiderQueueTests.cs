@@ -139,15 +139,115 @@ public class SingleRiderQueueTests
     }
 
     [Fact]
-    public void RequeueFront_PutsPeopleAtTheHeadInTheirOriginalOrder()
+    public void RequeueFront_PutsPeopleAtTheHeadInTheirOriginalOrder_AheadOfLaterArrivals()
     {
         var queue = NewQueue();
+        foreach (var person in People(3))
+        {
+            queue.Enqueue(person);
+        }
+
+        var taken = queue.TakeUpTo(3);
         queue.Enqueue(QueueTestData.Person(10));
         queue.Enqueue(QueueTestData.Person(11));
 
-        queue.RequeueFront(People(3));
+        queue.RequeueFront(taken);
 
         Assert.Equal([1L, 2L, 3L, 10L, 11L], Numbers(queue.SnapshotPeople()));
+    }
+
+    [Fact]
+    public void TakeUpTo_ReservesThePlacesTaken()
+    {
+        var queue = NewQueue(maxPeople: 2);
+        queue.Enqueue(QueueTestData.Person(1));
+        queue.Enqueue(QueueTestData.Person(2));
+
+        queue.TakeUpTo(2);
+
+        Assert.Equal(0, queue.PeopleWaiting);
+        Assert.Equal(2, queue.PlacesReserved);
+        Assert.False(queue.CanAccept(1));
+        Assert.Throws<DomainValidationException>(() => queue.Enqueue(QueueTestData.Person(3)));
+    }
+
+    [Fact]
+    public void RequeueFront_AfterArrivalsDuringBoarding_NeverExceedsCapacity()
+    {
+        // Capacity two: A and B are taken to board, C and D try to join meanwhile,
+        // then seating fails and A and B come back.
+        var queue = NewQueue(maxPeople: 2);
+        queue.Enqueue(QueueTestData.Person(1));
+        queue.Enqueue(QueueTestData.Person(2));
+        var taken = queue.TakeUpTo(2);
+
+        Assert.Throws<DomainValidationException>(() => queue.Enqueue(QueueTestData.Person(3)));
+        Assert.Throws<DomainValidationException>(() => queue.Enqueue(QueueTestData.Person(4)));
+
+        queue.RequeueFront(taken);
+
+        Assert.Equal([1L, 2L], Numbers(queue.SnapshotPeople()));
+        Assert.Equal(0, queue.PlacesReserved);
+        Assert.True(queue.PeopleWaiting <= queue.MaxPeople);
+    }
+
+    [Fact]
+    public void ConfirmBoarded_ReleasesTheReservedPlacesForNewArrivals()
+    {
+        var queue = NewQueue(maxPeople: 2);
+        queue.Enqueue(QueueTestData.Person(1));
+        queue.Enqueue(QueueTestData.Person(2));
+        queue.TakeUpTo(2);
+
+        queue.ConfirmBoarded(2);
+
+        Assert.Equal(0, queue.PlacesReserved);
+        Assert.True(queue.CanAccept(2));
+        queue.Enqueue(QueueTestData.Person(3));
+        queue.Enqueue(QueueTestData.Person(4));
+        Assert.Equal([3L, 4L], Numbers(queue.SnapshotPeople()));
+    }
+
+    [Fact]
+    public void ConfirmBoarded_AndRequeue_CanSettleOneTakeTogether()
+    {
+        var queue = NewQueue(maxPeople: 3);
+        foreach (var person in People(3))
+        {
+            queue.Enqueue(person);
+        }
+
+        var taken = queue.TakeUpTo(3);
+        queue.ConfirmBoarded(2);
+        queue.RequeueFront([taken[2]]);
+
+        Assert.Equal(0, queue.PlacesReserved);
+        Assert.Equal([3L], Numbers(queue.SnapshotPeople()));
+        Assert.True(queue.CanAccept(2));
+    }
+
+    [Fact]
+    public void ConfirmBoarded_Zero_IsANoOp()
+    {
+        var queue = NewQueue();
+
+        queue.ConfirmBoarded(0);
+
+        Assert.Equal(0, queue.PlacesReserved);
+        Assert.Equal(DomainModelState.New, queue.State);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(2)]
+    public void ConfirmBoarded_MoreThanReservedOrNegative_Throws(int count)
+    {
+        var queue = NewQueue();
+        queue.Enqueue(QueueTestData.Person(1));
+        queue.TakeUpTo(1);
+
+        Assert.Throws<DomainValidationException>(() => queue.ConfirmBoarded(count));
+        Assert.Equal(1, queue.PlacesReserved);
     }
 
     [Fact]
@@ -166,14 +266,14 @@ public class SingleRiderQueueTests
     }
 
     [Fact]
-    public void RequeueFront_IgnoresCapacity_BecauseTheGuestsAlreadyHeldAPlace()
+    public void RequeueFront_OfPeopleNeverTaken_ThrowsAndChangesNothing()
     {
         var queue = NewQueue(maxPeople: 1);
         queue.Enqueue(QueueTestData.Person(5));
 
-        queue.RequeueFront([QueueTestData.Person(1)]);
+        Assert.Throws<DomainValidationException>(() => queue.RequeueFront([QueueTestData.Person(1)]));
 
-        Assert.Equal([1L, 5L], Numbers(queue.SnapshotPeople()));
+        Assert.Equal([5L], Numbers(queue.SnapshotPeople()));
     }
 
     [Fact]
