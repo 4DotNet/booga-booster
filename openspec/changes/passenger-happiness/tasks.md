@@ -45,7 +45,7 @@
 - [x] 7.1 Add `providePrimeNG` with a `@primeuix/themes` preset to `app.config.ts`, after checking the setup with the `primeng` MCP server (`get_setup`). Verify that `npm run build` succeeds and that existing specs still pass.
 - [x] 7.2 Create `ride-dashboard/panels/rider-experience-panel` (`bb-rider-experience-panel`): OnPush, four `input<number | null>()` signals, PrimeNG `p-progressbar` rows with `showValue` off, visible labels, rounded values, `aria-labelledby`, "N out of 100" value text, a no-data state for `null`, and a polite live region (D10). Validate the usage with the `primeng` MCP server's `validate_usage`. Verify with a Vitest spec for value rounding, the fill amount and the no-data state.
 - [x] 7.3 Add `rider-experience-panel.a11y.spec.ts` (axe-core), covering the panel with data and without data. Verify that it reports zero violations, including colour contrast.
-- [ ] 7.4 Place the panel in a new `.panel` directly after the gondola panel in `ride-dashboard.html` and bind it to the two state services. Verify with `ride-dashboard.spec.ts` (placement and binding) and `ride-dashboard.a11y.spec.ts` (still clean).
+- [x] 7.4 Place the panel in a new `.panel` directly after the gondola panel in `ride-dashboard.html` and bind it to the two state services. Verify with `ride-dashboard.spec.ts` (placement and binding) and `ride-dashboard.a11y.spec.ts` (still clean).
 - [ ] 7.5 Run the `angular-critic` agent on groups 6–7 and fix every blocking or major finding.
 
 ## 8. Integration check
