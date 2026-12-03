@@ -38,7 +38,16 @@ describe('HttpQueueSource', () => {
 
     expect(source.queue()?.groupCount).toBe(12);
     expect(source.queue()?.peopleWaiting).toBe(34);
+    expect(source.queue()?.averageHappiness).toBeNull(); // absent on the wire
     expect(source.status()).toBe('ready');
+  });
+
+  it('maps a present average happiness from the wire', () => {
+    const source = TestBed.inject(HttpQueueSource);
+
+    http.expectOne(QUEUE_URL).flush({ ...DTO, averageHappiness: 72.4 });
+
+    expect(source.queue()?.averageHappiness).toBe(72.4);
   });
 
   it('re-fetches on the polling interval', () => {
