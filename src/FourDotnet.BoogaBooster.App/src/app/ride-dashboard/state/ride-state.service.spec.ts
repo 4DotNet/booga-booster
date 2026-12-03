@@ -100,6 +100,37 @@ describe('RideStateService', () => {
     expect(service.securityState()).toBe('unsecured');
   });
 
+  it('lowers the lap bars of secured gondolas only, in gondola-id order', () => {
+    source.setTelemetry(createTelemetry({ gondolas: createGondolas(3) }));
+
+    const lowered = service.lapBarsLowered();
+    expect(lowered).toHaveLength(GONDOLA_COUNT);
+    expect(lowered).toEqual(Array.from({ length: GONDOLA_COUNT }, (_, i) => i < 3));
+  });
+
+  it('keeps the lap bar raised for a gondola with an unsecured rider', () => {
+    source.setTelemetry(createTelemetry({ gondolas: createGondolas(3, true) }));
+
+    expect(service.lapBarsLowered().slice(0, 4)).toEqual([false, true, true, false]);
+  });
+
+  it('places each gondola by its id rather than its position in the telemetry', () => {
+    const gondolas = createGondolas(1).reverse();
+    source.setTelemetry(createTelemetry({ gondolas }));
+
+    const lowered = service.lapBarsLowered();
+    expect(lowered[0]).toBe(true);
+    expect(lowered.filter(Boolean)).toHaveLength(1);
+  });
+
+  it('keeps the same lap-bar array while the restraint state is unchanged', () => {
+    source.setTelemetry(createTelemetry({ gondolas: createGondolas(2) }));
+    const first = service.lapBarsLowered();
+    source.setTelemetry(createTelemetry({ gondolas: createGondolas(2) }));
+
+    expect(service.lapBarsLowered()).toBe(first);
+  });
+
   it('computes total load in kg across every seat', () => {
     source.setTelemetry(createTelemetry({ gondolas: createGondolas(10) }));
 

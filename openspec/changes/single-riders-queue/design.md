@@ -50,12 +50,16 @@ Group taking is by `GroupId` because the coordinator picks a *specific* group ou
 SeatSingleRiders(
     IReadOnlyList<PassengerWeight> riders,
     Func<TimeSpan> restraintCloseDelay,
-    Func<int, int, IReadOnlyList<int>>? selectSeats = null)
+    Func<int, int, IReadOnlyList<int>>? selectIndices = null)
 ```
 
 which seats each rider into a distinct free seat and requires `riders.Count <= FreeSeatCount`, throwing `DomainValidationException` otherwise exactly as `BoardGroup` does. `Ride.FreeSeats` today returns `EmptyGondolaCount * SeatsPerGondola` — a group-oriented figure — and is renamed `GroupBoardableSeats` so the new, literal `FreeSeatCount` can take the honest name.
 
-Introducing a second measure rather than redefining `EmptyGondolaCount` is what keeps the relaxation surgical: group boarding keeps asking "how many *whole* gondolas are free", single-rider boarding asks "how many *seats* are free", and the no-mixing rule is relaxed by exactly one caller. Seat selection is injected the way `BoardGroup` injects gondola selection, so production randomizes which seats singles take while tests fill in natural order.
+Introducing a second measure rather than redefining `EmptyGondolaCount` is what keeps the relaxation surgical: group boarding keeps asking "how many *whole* gondolas are free", single-rider boarding asks "how many *seats* are free", and the no-mixing rule is relaxed by exactly one caller.
+
+Singles use as few gondolas as possible, so empty gondolas stay free for later groups: every free seat beside an already seated passenger is filled first, and only then are empty gondolas opened, two singles per gondola (left, then right). Selection is injected the way `BoardGroup` injects gondola selection and is asked twice — which beside-seats to fill, then which empty gondolas to open — so production randomizes *within* each tier while tests take natural order. A uniform pick over all free seats was rejected: it could seat two singles in separate empty gondolas, or open an empty gondola while a lone group member's neighbouring seat stayed empty.
+
+`SeatSingleRiders` is atomic. It draws and validates the whole plan — distinct, in-range selections and a non-negative restraint delay per rider — before touching any seat, so a rejected call seats nobody. Without that, a failure part-way through would leave earlier riders seated while the coordinator returns the whole batch to the line, putting those riders in two places at once.
 
 - *Alternative — let `BoardGroup` also use free seats:* would silently let two different groups share a gondola. Rejected outright; that rule is the point of the gondola-boarding capability.
 - *Alternative — the coordinator computes seat coordinates and calls `BoardPassenger` per seat:* leaks seat allocation out of the aggregate and races the simulation. Rejected per ADR-0003.
@@ -79,12 +83,15 @@ Because `TakeUpTo` returns at most what was asked and `SeatSingleRiders` re-vali
 
 If seating throws after a take, the riders have already left the queue. The coordinator returns any un-seated rider to the **front** of the singles line through `ISingleRiderQueue`-backed `RequeueSingleRidersAsync(rideId, people, ct)` on the contract, rather than dropping guests on the floor. Given the clamp in decision 4 this path is practically unreachable; it exists so that a future concurrent writer cannot silently vanish a guest, and it is cheap to keep correct now.
 
+The background filler keeps adding singles while a take is in flight, so returning riders unconditionally could push the line past its maximum. `TakeUpTo` therefore **reserves** the places it frees: they count against `MaxPeople` until the take is settled, either by `ConfirmBoarded(count)` once riders are seated or by `RequeueFront`, which returns riders into their own reserved places. The coordinator settles every take, confirming the seated riders first and then requeueing any leftover. A new arrival can never take a reserved place, so the line never exceeds its maximum and returning riders never lose their place at the front.
+
 ### 6. Queue contract and DTO layout
 
 `IRideQueueService` gains:
 
 - `Task<PersonDto> EnqueueSingleRiderAsync(Guid rideId, CancellationToken ct)` — generates one person, appends them to the singles line, publishes `SingleRiderQueuedIntegrationEvent`.
 - `Task<IReadOnlyList<PersonDto>> TakeSingleRidersAsync(Guid rideId, int count, CancellationToken ct)` — up to `count` from the front; returns empty rather than throwing when the line is empty.
+- `Task ConfirmSingleRidersBoardedAsync(Guid rideId, int count, CancellationToken ct)` — settles a successful take by releasing the reserved places of the riders seated (decision 5).
 - `Task RequeueSingleRidersAsync(Guid rideId, IReadOnlyList<PersonDto> people, CancellationToken ct)` — the compensation of decision 5.
 
 `GetStatus` reports the singles line alongside the groups. Per the repo's DTO rule the Queue contract moves under `DataTransferObjects/`, with the response in a per-feature namespace (`DataTransferObjects/GetQueueStatus/GetQueueStatusResponse.cs`) and the shapes reused across features (`PersonDto`, `QueuedGroupDto`) directly under `DataTransferObjects`. `QueueStatusDto` is superseded by:

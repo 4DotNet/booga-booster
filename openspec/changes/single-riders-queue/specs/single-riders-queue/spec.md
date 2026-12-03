@@ -80,6 +80,20 @@ When individuals have been taken from the single-riders queue but could not be s
 - **WHEN** individuals A and B are taken while C is still waiting, and A and B cannot be seated
 - **THEN** A and B are returned to the front, and the line reads A, B, C
 
+### Requirement: Places of individuals being boarded stay reserved
+
+The places of individuals taken from the single-riders queue SHALL stay reserved against the line's capacity until their boarding is settled — released once they are seated, or turned back into waiting places when they are returned to the front. While places are reserved, a new arrival SHALL NOT be admitted into them, so returning un-seated individuals SHALL never take the line beyond its maximum.
+
+#### Scenario: Arrivals during boarding cannot overfill the line
+
+- **WHEN** the line's maximum is two, A and B are taken for boarding, C and D arrive, and A and B cannot be seated
+- **THEN** C and D are not added, A and B are back at the front, and no more than two people wait
+
+#### Scenario: Seated individuals free their places
+
+- **WHEN** individuals taken for boarding are seated
+- **THEN** their places are released and new arrivals may join the line up to its maximum
+
 ### Requirement: The queue state reports both lines
 
 The queue state reported for a ride SHALL include the single-riders line — the number of individuals waiting and the individuals themselves — alongside the existing group information. The reported count of people waiting in groups SHALL continue to count only people in groups, so that single riders are reported as their own figure and never conflated with group members.

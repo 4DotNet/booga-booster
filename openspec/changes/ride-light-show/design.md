@@ -2,14 +2,20 @@
 
 ## Context
 
-`ride-visualization.ts` builds the rig from boxes and cylinders in code and animates
-three kinds of pivot (mill, hub, gondola) from telemetry inputs. The designed model in
-`designs/3d/ride-design.blend` keeps the same pivot hierarchy and names (`MainPivot`,
-`HubPivot_<i>`, `GondolaPivot_<i>_<j>`), but its bulbs are merged into a few large
-meshes per part (`MainArmLights_<i>`, `HubArmLights_<i>_<j>`, `HubLights_<i>`,
-`MainCrownLights`, `BaseLights`, `BackdropLights`, `PoleBulbs_<k>`, plus the bulbs on the
-`mesh_gondola` rim) — several thousand bulbs that cannot be addressed one by one. The
-poles carry Blender spot lights `PoleSpot_<k>` under `PoleLamp_<k>` heads.
+This change builds on `turbo-polyp-style`. After that change:
+
+- The visualization loads `public/3dmodels/booga-booster.glb`, which is exported by
+  `designs/3d/export_web_model.py`, through `scenery/ride-model.ts`.
+- It finds the pivots with `scenery/rig-lookup.ts`: `MainPivot`, `HubPivot_<i>`,
+  `GondolaPivot_<i>_<j>` and `LapBarPivot_<i>_<j>`.
+- It drives those pivots from telemetry.
+
+The bulbs, re-laid along the arched arms, are still merged into a few large meshes per
+part (`MainArmLights_<i>`, `HubArmLights_<i>_<j>`, `HubLights_<i>`, `MainCrownLights`,
+`BaseLights`, `BackdropLights`, `PoleBulbs_<k>`, plus the bulbs on each gondola's rim).
+That makes several thousand bulbs that cannot be addressed one by one, exported as static
+geometry. The poles carry Blender spotlights `PoleSpot_<k>` under `PoleLamp_<k>` heads;
+the export does not include them yet.
 
 ## Goals / Non-Goals
 
@@ -26,18 +32,18 @@ poles carry Blender spot lights `PoleSpot_<k>` under `PoleLamp_<k>` heads.
 
 ## Decisions
 
-### D1. Export a GLB with bulb metadata in glTF extras
+### D1. Extend the export with bulb metadata in glTF extras
 
-`designs/3d/export_web_model.py` (run in Blender, headless or through the Blender MCP
-server) sets the frame to 0 so every driven pivot is at rest, strips the bulb
+`designs/3d/export_web_model.py` (from `turbo-polyp-style`) already exports the rig at
+rest with the downscaled backdrop. This change adds a step that strips the bulb
 spheres out of each light mesh (keeping the chrome sockets), and stores the bulbs on
 that node as a custom property `bulbs`: a flat array `[x, y, z, radius, colour, …]` in
 glTF (Y-up) node-local coordinates, `colour` ∈ {0 warm, 1 pink, 2 cyan}. The glTF
 exporter writes custom properties as `extras`, which three.js exposes as
 `userData`. Gondola rim bulbs move to a `GondolaBulbs_<i>_<j>` node under each gondola.
 The spot heads get `extras.theme_color` and their `KHR_lights_punctual` spots are
-exported. The 16k backdrop JPEG is swapped for an 8192×2048 copy during export
-(most GPUs cap textures at 8192 or 16384) and restored after.
+exported, which means the export now includes those lights. The pivot-count report gains
+a bulb count per group.
 
 *Alternatives:* a side-car JSON (two files to keep in step); `EXT_mesh_gpu_instancing`
 via geometry nodes (fragile exporter path); keeping merged bulb meshes and animating a

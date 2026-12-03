@@ -61,6 +61,28 @@ public sealed class RideStore : IRideStore, IRideTelemetryProvider
         }
     }
 
+    public int FreeSeatCount
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _ride.FreeSeatCount;
+            }
+        }
+    }
+
+    public RideTelemetry SeatSingleRiders(IReadOnlyList<PassengerWeight> riders)
+    {
+        ArgumentNullException.ThrowIfNull(riders);
+
+        lock (_gate)
+        {
+            _ride.SeatSingleRiders(riders, _sampler.NextRestraintCloseDelay, _sampler.NextGondolaSelection);
+            return _ride.ToTelemetry();
+        }
+    }
+
     public RideTelemetry Advance(TimeSpan dt)
     {
         lock (_gate)

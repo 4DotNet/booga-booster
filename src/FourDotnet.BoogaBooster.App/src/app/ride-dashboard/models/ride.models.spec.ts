@@ -8,6 +8,8 @@ import {
   RideTelemetryHubStreamDto,
   RideTelemetryStreamDto,
   SEATS_PER_GONDOLA,
+  SeatState,
+  lapBarLowered,
   mapRideTelemetry,
 } from './ride.models';
 
@@ -235,5 +237,24 @@ describe('mapRideTelemetry', () => {
     const model = mapRideTelemetry(buildDto());
     expect(model.gondolas).toHaveLength(GONDOLA_COUNT);
     model.gondolas.forEach((gondola) => expect(gondola.seats).toHaveLength(SEATS_PER_GONDOLA));
+  });
+});
+
+describe('lapBarLowered', () => {
+  const seats = (...states: SeatState[]) => states.map((state) => ({ state }));
+
+  it('lowers the bar when every occupied seat is secured', () => {
+    expect(lapBarLowered(seats('secured', 'secured'))).toBe(true);
+    expect(lapBarLowered(seats('secured', 'empty'))).toBe(true);
+  });
+
+  it('raises the bar while any occupied seat is not secured', () => {
+    expect(lapBarLowered(seats('secured', 'occupied-unsecured'))).toBe(false);
+    expect(lapBarLowered(seats('occupied-unsecured', 'empty'))).toBe(false);
+  });
+
+  it('raises the bar on an empty gondola', () => {
+    expect(lapBarLowered(seats('empty', 'empty'))).toBe(false);
+    expect(lapBarLowered([])).toBe(false);
   });
 });
