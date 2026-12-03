@@ -20,7 +20,7 @@ save after every sub-step.
 
 - [x] 3.1 Add `visualization/scenery/rig-lookup.ts` (`findRig`, D5). Verify with a Vitest spec over a hand-built `Object3D` tree: every pivot family is found and keyed by gondola id `(i−1)·4 + j`, and missing names are skipped without throwing.
 - [x] 3.2 Add `visualization/scenery/lap-bar.ts` (`lapBarLowered`, `stepLapBar`, D5). Verify with a spec covering every scenario of the *Lap bars follow restraint state* requirement: all secured, one unsecured, empty, a smooth raise over several steps, and the snap under reduced motion.
-- [ ] 3.3 Add `visualization/scenery/ride-model.ts` (async GLTF load, error swallowed and logged). Verify with a spec that a failed load resolves to "no model" without throwing.
+- [x] 3.3 Add `visualization/scenery/ride-model.ts` (async GLTF load, error swallowed and logged). Verify with a spec that a failed load resolves to "no model" without throwing.
 - [ ] 3.4 Rework `ride-visualization.ts`. Remove the code-built rig, load the model, drive the found pivots with the existing `angularVelocity`/`podFreeAngle` maths, add the `lapBarsLowered` input driving the bars through `stepLapBar`, and re-frame the camera. Verify the existing `ride-visualization.spec.ts` passes and that new cases cover mounting without WebGL (no model requested) and the new input's default.
 - [ ] 3.5 Compute the per-gondola lap-bar state in the dashboard from telemetry with `lapBarLowered` and bind it in `ride-dashboard.html`. Verify with a dashboard/state spec that 16 booleans in gondola-id order reach the visualization.
 - [ ] 3.6 Run `npm run build` and `npm test` (including the a11y specs) in the Angular app. Verify both pass.
