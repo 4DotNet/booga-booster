@@ -172,6 +172,40 @@ public class QueueDomainTests
             m => Assert.InRange(m.WeightInKilograms, Person.MinWeightInKilograms, Person.MaxWeightInKilograms));
     }
 
+    private const int GeneratedPeopleForRangeCheck = 1000;
+
+    [Fact]
+    public void PersonGenerator_Next_DrawsMoodWithinTheArrivalRanges()
+    {
+        var generator = QueueTestData.Generator();
+
+        var people = Enumerable.Range(0, GeneratedPeopleForRangeCheck).Select(_ => generator.Next()).ToArray();
+
+        Assert.All(people, p =>
+        {
+            Assert.InRange(p.ArrivalHappiness, Person.ArrivalHappinessMin, Person.ArrivalHappinessMax);
+            Assert.InRange(p.PreferredRideIntensity, Person.PreferredIntensityMin, Person.PreferredIntensityMax);
+            Assert.Equal(0, p.Nausea);
+        });
+        Assert.True(people.Select(p => p.ArrivalHappiness).Distinct().Count() > 1);
+        Assert.True(people.Select(p => p.PreferredRideIntensity).Distinct().Count() > 1);
+    }
+
+    [Fact]
+    public void PersonGenerator_WithTheSameSeed_ReproducesTheSameMoods()
+    {
+        const int count = 10;
+        var first = QueueTestData.Generator(seed: 7);
+        var second = QueueTestData.Generator(seed: 7);
+
+        var a = Enumerable.Range(0, count).Select(_ => first.Next()).ToArray();
+        var b = Enumerable.Range(0, count).Select(_ => second.Next()).ToArray();
+
+        Assert.Equal(a.Select(p => p.ArrivalHappiness), b.Select(p => p.ArrivalHappiness));
+        Assert.Equal(a.Select(p => p.PreferredRideIntensity), b.Select(p => p.PreferredRideIntensity));
+        Assert.Equal(a.Select(p => p.Name), b.Select(p => p.Name));
+    }
+
     [Fact]
     public void RideQueue_WithEmptyRideId_Throws()
     {
