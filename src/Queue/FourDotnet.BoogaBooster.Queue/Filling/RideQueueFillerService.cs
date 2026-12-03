@@ -107,54 +107,15 @@ internal sealed class RideQueueFillerService : BackgroundService
 
         var groupsAdded = 0;
         var peopleAdded = 0;
+        var singleRidersAdded = 0;
 
         try
         {
-            var baseCount = ArrivalPlanner.PlanArrivalCount(
-                _options.MinArrivalsPerCycle,
-                _options.MaxArrivalsPerCycle,
-                _rng);
+            (groupsAdded, peopleAdded) = await FillGroupsAsync(rideId, cancellationToken);
 
-            // Track the crowd to the weather: scale the planned headcount by the latest
-            // NiceWeather indicator before partitioning into groups. In the worst
-            // weather this floors to zero and nobody arrives this cycle.
-            var totalPeople = ArrivalPlanner.ScaleForWeather(
-                baseCount,
-                _weatherInfluence.Current,
-                _options);
-
-            if (totalPeople == 0)
-            {
-                return;
-            }
-
-            var groupSizes = ArrivalPlanner.PlanGroupSizes(
-                totalPeople,
-                _options.MinGroupSize,
-                _options.MaxGroupSize,
-                _rng);
-
-            var queue = _store.GetOrCreate(rideId);
-
-            foreach (var size in groupSizes)
-            {
-                if (!queue.CanAccept(size))
-                {
-                    _logger.LogDebug(
-                        "Ride {RideId} queue is full ({PeopleWaiting}/{Max}); skipping remaining arrivals.",
-                        rideId,
-                        queue.PeopleWaiting,
-                        queue.MaxPeople);
-                    break;
-                }
-
-                var enqueued = await _queueService.EnqueueGroupAsync(rideId, size, cancellationToken);
-
-                // A party too large to board in one pass joins as several groups, so
-                // count what actually went into the line rather than what was planned.
-                groupsAdded += enqueued.Count;
-                peopleAdded += enqueued.Sum(group => group.Size);
-            }
+            // The singles stream is planned after the groups, off the same random
+            // source and the same weather reading, and shares no budget with them.
+            singleRidersAdded = await FillSingleRidersAsync(rideId, cancellationToken);
         }
         catch (Exception exception)
         {
@@ -168,7 +129,100 @@ internal sealed class RideQueueFillerService : BackgroundService
             {
                 activity.SetTag(QueueTelemetryAttributes.GroupsAdded, groupsAdded);
                 activity.SetTag(QueueTelemetryAttributes.PeopleAdded, peopleAdded);
+                activity.SetTag(QueueTelemetryAttributes.SingleRidersAdded, singleRidersAdded);
             }
         }
+    }
+
+    private async Task<(int GroupsAdded, int PeopleAdded)> FillGroupsAsync(
+        Guid rideId,
+        CancellationToken cancellationToken)
+    {
+        var groupsAdded = 0;
+        var peopleAdded = 0;
+
+        var baseCount = ArrivalPlanner.PlanArrivalCount(
+            _options.MinArrivalsPerCycle,
+            _options.MaxArrivalsPerCycle,
+            _rng);
+
+        // Track the crowd to the weather: scale the planned headcount by the latest
+        // NiceWeather indicator before partitioning into groups. In the worst
+        // weather this floors to zero and nobody arrives this cycle.
+        var totalPeople = ArrivalPlanner.ScaleForWeather(
+            baseCount,
+            _weatherInfluence.Current,
+            _options);
+
+        if (totalPeople == 0)
+        {
+            return (0, 0);
+        }
+
+        var groupSizes = ArrivalPlanner.PlanGroupSizes(
+            totalPeople,
+            _options.MinGroupSize,
+            _options.MaxGroupSize,
+            _rng);
+
+        var queue = _store.GetOrCreate(rideId);
+
+        foreach (var size in groupSizes)
+        {
+            if (!queue.CanAccept(size))
+            {
+                _logger.LogDebug(
+                    "Ride {RideId} queue is full ({PeopleWaiting}/{Max}); skipping remaining arrivals.",
+                    rideId,
+                    queue.PeopleWaiting,
+                    queue.MaxPeople);
+                break;
+            }
+
+            var enqueued = await _queueService.EnqueueGroupAsync(rideId, size, cancellationToken);
+
+            // A party too large to board in one pass joins as several groups, so
+            // count what actually went into the line rather than what was planned.
+            groupsAdded += enqueued.Count;
+            peopleAdded += enqueued.Sum(group => group.Size);
+        }
+
+        return (groupsAdded, peopleAdded);
+    }
+
+    private async Task<int> FillSingleRidersAsync(Guid rideId, CancellationToken cancellationToken)
+    {
+        var baseCount = ArrivalPlanner.PlanArrivalCount(
+            _options.MinSingleArrivalsPerCycle,
+            _options.MaxSingleArrivalsPerCycle,
+            _rng);
+
+        // Bad weather suppresses lone guests exactly as it suppresses parties.
+        var count = ArrivalPlanner.ScaleForWeather(baseCount, _weatherInfluence.Current, _options);
+        if (count == 0)
+        {
+            return 0;
+        }
+
+        var line = _store.GetOrCreateSingles(rideId);
+        var added = 0;
+
+        for (var i = 0; i < count; i++)
+        {
+            if (!line.CanAccept(1))
+            {
+                _logger.LogDebug(
+                    "Ride {RideId} single-riders line is full ({PeopleWaiting}/{Max}); skipping remaining arrivals.",
+                    rideId,
+                    line.PeopleWaiting,
+                    line.MaxPeople);
+                break;
+            }
+
+            await _queueService.EnqueueSingleRiderAsync(rideId, cancellationToken);
+            added++;
+        }
+
+        return added;
     }
 }

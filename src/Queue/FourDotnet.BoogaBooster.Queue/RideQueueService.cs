@@ -100,21 +100,91 @@ internal sealed class RideQueueService : IRideQueueService
 
     public GetQueueStatusResponse GetStatus(Guid rideId)
     {
-        var queue = _store.Find(rideId);
-        if (queue is null)
-        {
-            return new GetQueueStatusResponse(rideId, GroupCount: 0, PeopleWaiting: 0, Groups: []);
-        }
-
-        var groups = queue.SnapshotGroups()
-            .Select(ToDto)
-            .ToArray();
+        var groups = _store.Find(rideId)?.SnapshotGroups().Select(ToDto).ToArray() ?? [];
+        var singles = _store.FindSingles(rideId)?.SnapshotPeople().Select(ToDto).ToArray() ?? [];
 
         return new GetQueueStatusResponse(
             rideId,
             GroupCount: groups.Length,
             PeopleWaiting: groups.Sum(g => g.Size),
-            Groups: groups);
+            Groups: groups,
+            SingleRidersWaiting: singles.Length,
+            SingleRiders: singles);
+    }
+
+    public async Task<PersonDto> EnqueueSingleRiderAsync(Guid rideId, CancellationToken cancellationToken)
+    {
+        var line = _store.GetOrCreateSingles(rideId);
+        var person = _personGenerator.Next();
+        line.Enqueue(person);
+
+        _logger.LogInformation(
+            "Single rider {PersonNumber} ({Weight} kg) joined ride {RideId}'s single-riders line; {SingleRidersWaiting} now waiting.",
+            person.Number,
+            person.WeightInKilograms,
+            rideId,
+            line.PeopleWaiting);
+
+        // Untagged, like the group counters: the ride id is on the enclosing span.
+        BoogaBoosterTelemetry.QueuePeopleQueued.Add(1);
+
+        await _publisher.PublishAsync(
+            new SingleRiderQueuedIntegrationEvent(rideId, person.Number, _timeProvider.GetUtcNow()),
+            cancellationToken);
+
+        return ToDto(person);
+    }
+
+    public Task<IReadOnlyList<PersonDto>> TakeSingleRidersAsync(
+        Guid rideId,
+        int count,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var line = _store.FindSingles(rideId);
+        if (line is null)
+        {
+            return Task.FromResult<IReadOnlyList<PersonDto>>([]);
+        }
+
+        var taken = line.TakeUpTo(count);
+        if (taken.Count == 0)
+        {
+            return Task.FromResult<IReadOnlyList<PersonDto>>([]);
+        }
+
+        _logger.LogInformation(
+            "{Count} single rider(s) left ride {RideId}'s line to board; {SingleRidersWaiting} still waiting.",
+            taken.Count,
+            rideId,
+            line.PeopleWaiting);
+
+        return Task.FromResult<IReadOnlyList<PersonDto>>([.. taken.Select(ToDto)]);
+    }
+
+    public Task RequeueSingleRidersAsync(
+        Guid rideId,
+        IReadOnlyList<PersonDto> people,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(people);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (people.Count == 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        var members = people.Select(p => new Person(p.Number, p.Name, p.WeightInKilograms)).ToArray();
+        _store.GetOrCreateSingles(rideId).RequeueFront(members);
+
+        _logger.LogInformation(
+            "{Count} single rider(s) returned to the front of ride {RideId}'s line.",
+            members.Length,
+            rideId);
+
+        return Task.CompletedTask;
     }
 
     public Task<QueuedGroupDto?> TakeGroupAsync(
@@ -140,6 +210,9 @@ internal sealed class RideQueueService : IRideQueueService
 
         return Task.FromResult<QueuedGroupDto?>(ToDto(removed));
     }
+
+    private static PersonDto ToDto(Person person) =>
+        new(person.Number, person.Name, person.WeightInKilograms);
 
     private static QueuedGroupDto ToDto(QueuedGroup group)
     {
