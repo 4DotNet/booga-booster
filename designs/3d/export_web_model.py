@@ -15,8 +15,9 @@ the Blender MCP server)::
 
 What it does:
 
-1. Puts the rig in its rest pose. It goes to frame 0, mutes the ``RIDE_CTRL`` drivers
-   and zeroes the driven pivots, so the lap bars are lowered.
+1. Puts the rig in its rest pose. It goes to frame 0 and mutes the pivot drivers
+   (which read their speeds from ``RIDE_CTRL``). The mill and hubs keep their frame-0
+   angles. The gondola and lap-bar pivots are zeroed, so the lap bars are lowered.
 2. For the duration of the export, swaps the 16384x4096 backdrop artwork for an
    8192x2048 copy (most GPUs cap textures at 8192 or 16384), then restores it.
 3. Exports the ride, backdrop, floor and light poles as a Y-up GLB. It leaves out the
@@ -49,6 +50,7 @@ EXPECTED_PIVOTS = {
     r"LapBarPivot_\d+_\d+": 16,
 }
 DRIVEN = re.compile(r"^(MainPivot|HubPivot_\d+|GondolaPivot_\d+_\d+|LapBarPivot_\d+_\d+)$")
+ZEROED = re.compile(r"^(GondolaPivot_\d+_\d+|LapBarPivot_\d+_\d+)$")
 
 
 def repo_root():
@@ -59,7 +61,7 @@ def repo_root():
 
 
 def rest_pose(scene):
-    """Mute drivers and zero driven rotations; return a function that undoes it."""
+    """Mute the pivot drivers and settle the rest pose; return a function that undoes it."""
     frame = scene.frame_current
     scene.frame_set(0)
     saved = []
@@ -72,7 +74,12 @@ def rest_pose(scene):
                 muted.append((fc, fc.mute))
                 fc.mute = True
         saved.append((obj, tuple(obj.rotation_euler), muted))
-        obj.rotation_euler = (0.0, 0.0, 0.0)
+        # The mill and hubs keep their frame-0 pose: each hub's driver carries a
+        # constant 0/90/180/270 degree offset that places its gondolas, and the app
+        # rotates every pivot relative to the pose it was exported in. Gondolas
+        # (whose frame-0 pose is a swing offset) and lap bars (lowered) go to zero.
+        if ZEROED.match(obj.name):
+            obj.rotation_euler = (0.0, 0.0, 0.0)
 
     def restore():
         for obj, rot, muted in saved:
