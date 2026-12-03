@@ -44,4 +44,33 @@ public interface IRideQueueService
     /// treat <c>null</c> as "already gone" and move on rather than retry.
     /// </returns>
     Task<QueuedGroupDto?> TakeGroupAsync(Guid rideId, Guid groupId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Generates one individual guest, appends them to the back of the given ride's
+    /// single-riders line and publishes a single-rider-queued integration event.
+    /// </summary>
+    /// <returns>The person as enqueued.</returns>
+    /// <exception cref="System.Exception">
+    /// A <c>DomainValidationException</c> when the single-riders line is at its maximum length.
+    /// </exception>
+    Task<PersonDto> EnqueueSingleRiderAsync(Guid rideId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Removes up to <paramref name="count"/> single riders from the front of the
+    /// given ride's single-riders line, in arrival order, and returns them.
+    /// </summary>
+    /// <returns>
+    /// Up to <paramref name="count"/> people — fewer when the line is shorter, and an
+    /// empty list when the line is empty, the ride has no single-riders line yet, or
+    /// <paramref name="count"/> is zero or negative. Never throws for an empty line.
+    /// </returns>
+    Task<IReadOnlyList<PersonDto>> TakeSingleRidersAsync(Guid rideId, int count, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Returns single riders that were taken but could not be seated to the
+    /// <b>front</b> of the given ride's single-riders line, preserving their relative
+    /// order, so they are the next to be taken. A compensation for a failed boarding;
+    /// it bypasses the line's capacity limit because these guests already held a place.
+    /// </summary>
+    Task RequeueSingleRidersAsync(Guid rideId, IReadOnlyList<PersonDto> people, CancellationToken cancellationToken);
 }

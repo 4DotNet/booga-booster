@@ -56,6 +56,9 @@ internal static class RideTelemetryAttributes
     /// <summary>How many passengers are seated across all sixteen gondolas.</summary>
     internal const string PassengersBoarded = "ride.passengers.boarded";
 
+    /// <summary>How many single riders a loading pass topped up into free seats.</summary>
+    internal const string SingleRidersSeated = "ride.single_riders.seated";
+
     /// <summary>How many groups a loading pass seated.</summary>
     internal const string GroupsBoarded = "ride.groups.boarded";
 
