@@ -3,7 +3,7 @@
 ## 1. Mood model specification (docs)
 
 - [x] 1.1 Write `docs/06-rider-experience.md`, deriving: the queue-wait decline h(w) (D1, with the 10/15/20/25-minute table); intensity = √(F²+L²+1)/G_max (D5); the triangular happiness band (D6); the exact-step offset-exponential nausea (D6, with the 20/40/60 s table); and the once-per-episode over-G shock (D7). Also record the intensity range normal running reaches (about 22–62). Verify that every number in the doc matches the scenarios in `specs/guest-mood` and `specs/rider-experience`.
-- [ ] 1.2 Add every new constant (P, T, A, R_h, B, k, N₀, the over-G dwell of 1 s and shock of 25, the neutral mood 75/75/0) to `docs/appendix-parameters.md` with its value and rationale, and link doc 06 from `docs/README.md`. Verify that each constant name in the appendix appears in doc 06.
+- [x] 1.2 Add every new constant (P, T, A, R_h, B, k, N₀, the over-G dwell of 1 s and shock of 25, the neutral mood 75/75/0) to `docs/appendix-parameters.md` with its value and rationale, and link doc 06 from `docs/README.md`. Verify that each constant name in the appendix appears in doc 06.
 
 ## 2. Queue domain: guest mood
 
