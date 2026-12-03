@@ -13,7 +13,7 @@ save after every sub-step.
 
 ## 2. Web model export
 
-- [ ] 2.1 Add `designs/3d/export_web_model.py` implementing D4 (rest pose, drivers muted, 8192×2048 backdrop swap and restore, GLB of ride, backdrop, floor and poles without lights, camera or animation, pivot-count report that exits non-zero on a mismatch). Document how to run it in a header comment. Verify by running it and checking that the report shows 1 / 4 / 16 / 16.
+- [x] 2.1 Add `designs/3d/export_web_model.py` implementing D4 (rest pose, drivers muted, 8192×2048 backdrop swap and restore, GLB of ride, backdrop, floor and poles without lights, camera or animation, pivot-count report that exits non-zero on a mismatch). Document how to run it in a header comment. Verify by running it and checking that the report shows 1 / 4 / 16 / 16.
 - [ ] 2.2 Export `src/FourDotnet.BoogaBooster.App/public/3dmodels/booga-booster.glb` and remove the unreferenced `boogabooster.fbx`. Verify the GLB re-imports in Blender with the expected node names and that `grep` finds no reference to the `.fbx` in the app.
 
 ## 3. Visualization
