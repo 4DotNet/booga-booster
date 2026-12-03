@@ -57,6 +57,29 @@ For single riders only, the rule that members of different parties never share a
 - **WHEN** a gondola holds a single rider and its other seat is free, and a group of two is waiting
 - **THEN** the group is not seated in that gondola and needs an empty gondola instead
 
+### Requirement: Single riders use as few gondolas as possible
+
+Wherever their seats are chosen at random, single riders SHALL first fill the free seats beside already seated passengers, and only then open empty gondolas, filling each opened gondola with two single riders before opening another. An empty gondola SHALL NOT be opened for a single rider while a seat beside a seated passenger is free, so that empty gondolas stay available to later groups.
+
+#### Scenario: Seats beside seated passengers are filled first
+
+- **WHEN** two gondolas each hold one seated passenger with the other seat free, and three single riders are seated
+- **THEN** two of them take those two free seats and only the third opens an empty gondola
+
+#### Scenario: Singles are paired in opened gondolas
+
+- **WHEN** the ride is empty and ten single riders are seated
+- **THEN** they occupy exactly five gondolas
+
+### Requirement: Seating single riders is all or nothing
+
+Seating a batch of single riders SHALL either seat every rider in the batch or seat none of them. If any rider of the batch cannot be seated, no seat SHALL change, so the batch can be returned to the front of the single-riders queue without any of its riders also being on the ride.
+
+#### Scenario: A failure part-way through seats nobody
+
+- **WHEN** a batch of two single riders is being seated and the second rider cannot be seated
+- **THEN** neither rider is seated and the ride's seats are unchanged
+
 ### Requirement: The top-up fills every remaining free seat it can
 
 The top-up SHALL seat as many individuals as there are unoccupied seats on the ride, taking them from the front of the single-riders queue in arrival order. Every individual seated SHALL be removed from the single-riders queue.

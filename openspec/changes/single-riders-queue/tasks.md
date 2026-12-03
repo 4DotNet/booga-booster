@@ -60,6 +60,10 @@
 - [x] 9.3 Add a test that a rider joining mid-loading is seated on a subsequent pass, and one that a seating failure returns the riders to the front of the line.
 - [x] 9.4 Run `dotnet test BoogaBooster.slnx` and confirm the whole solution is green with DigitalTwin coverage at or above 80%.
 
+- [x] 9.5 Make `Ride.SeatSingleRiders` atomic: plan and validate every seat, selection and restraint delay before boarding anyone, and test that a failure part-way through seats nobody.
+- [x] 9.6 Seat singles in as few gondolas as possible (seats beside seated passengers first, then empty gondolas in pairs), with seeded random-sampler tests for pairing and beside-seat preference.
+- [x] 9.7 Reserve the places of taken single riders in `SingleRiderQueue` until they are settled by `ConfirmBoarded` or `RequeueFront`; add `ConfirmSingleRidersBoardedAsync` to the contract, call it from the coordinator, and test that arrivals during boarding cannot overfill the line.
+
 ## 10. Frontend
 
 - [x] 10.1 Add `singleRidersWaiting` to `QueueStatusDto` and `QueueStatus` in `queue.models.ts` and map it in `toQueueStatus`.
