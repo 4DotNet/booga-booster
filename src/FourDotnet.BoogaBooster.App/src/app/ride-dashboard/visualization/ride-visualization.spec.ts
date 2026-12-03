@@ -37,7 +37,7 @@ describe('RideVisualization', () => {
     load.mockRestore();
   });
 
-  it('defaults to every lap bar raised when no lap-bar state is given', () => {
+  it('defaults lapBarsLowered to an empty list', () => {
     const fixture = render();
 
     expect(fixture.componentInstance.lapBarsLowered()).toEqual([]);
