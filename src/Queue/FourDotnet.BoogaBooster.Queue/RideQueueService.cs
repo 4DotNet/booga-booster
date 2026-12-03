@@ -65,7 +65,8 @@ internal sealed class RideQueueService : IRideQueueService
         // Admit the whole party in one step so a split arrival is never half-admitted
         // when the line is nearly full.
         var arrivals = sizes.Select(_personGenerator.CreateGroup).ToArray();
-        var groups = queue.EnqueueAll(arrivals);
+        var queuedAt = _timeProvider.GetUtcNow();
+        var groups = queue.EnqueueAll(arrivals, queuedAt);
 
         var enqueued = new List<QueuedGroupDto>(groups.Count);
 
@@ -88,11 +89,11 @@ internal sealed class RideQueueService : IRideQueueService
                 RideId: rideId,
                 GroupId: group.GroupId,
                 PeopleCount: group.Size,
-                QueuedAt: _timeProvider.GetUtcNow());
+                QueuedAt: queuedAt);
 
             await _publisher.PublishAsync(integrationEvent, cancellationToken);
 
-            enqueued.Add(ToDto(group));
+            enqueued.Add(ToDto(group, queuedAt));
         }
 
         return enqueued;
@@ -100,7 +101,8 @@ internal sealed class RideQueueService : IRideQueueService
 
     public GetQueueStatusResponse GetStatus(Guid rideId)
     {
-        var groups = _store.Find(rideId)?.SnapshotGroups().Select(ToDto).ToArray() ?? [];
+        var now = _timeProvider.GetUtcNow();
+        var groups = _store.Find(rideId)?.SnapshotGroups().Select(g => ToDto(g, now)).ToArray() ?? [];
         var singles = _store.FindSingles(rideId)?.SnapshotPeople().Select(ToDto).ToArray() ?? [];
 
         return new GetQueueStatusResponse(
@@ -109,7 +111,8 @@ internal sealed class RideQueueService : IRideQueueService
             PeopleWaiting: groups.Sum(g => g.Size),
             Groups: groups,
             SingleRidersWaiting: singles.Length,
-            SingleRiders: singles);
+            SingleRiders: singles,
+            AverageHappiness: AverageHappiness(groups, singles));
     }
 
     public async Task<PersonDto> EnqueueSingleRiderAsync(Guid rideId, CancellationToken cancellationToken)
@@ -176,7 +179,15 @@ internal sealed class RideQueueService : IRideQueueService
             return Task.CompletedTask;
         }
 
-        var members = people.Select(p => new Person(p.Number, p.Name, p.WeightInKilograms)).ToArray();
+        var members = people
+            .Select(p => new Person(
+                p.Number,
+                p.Name,
+                p.WeightInKilograms,
+                (int)Math.Round(p.Happiness),
+                p.PreferredRideIntensity,
+                (int)Math.Round(p.Nausea)))
+            .ToArray();
         _store.GetOrCreateSingles(rideId).RequeueFront(members);
 
         _logger.LogInformation(
@@ -208,16 +219,48 @@ internal sealed class RideQueueService : IRideQueueService
             rideId,
             queue!.PeopleWaiting);
 
-        return Task.FromResult<QueuedGroupDto?>(ToDto(removed));
+        return Task.FromResult<QueuedGroupDto?>(ToDto(removed, _timeProvider.GetUtcNow()));
     }
 
+    /// <summary>
+    /// A single rider's mood. Single riders carry no queue time: they are a top-up taken
+    /// within a loading pass, so their happiness is the one they arrived with.
+    /// </summary>
     private static PersonDto ToDto(Person person) =>
-        new(person.Number, person.Name, person.WeightInKilograms);
+        new(
+            person.Number,
+            person.Name,
+            person.WeightInKilograms,
+            person.ArrivalHappiness,
+            person.PreferredRideIntensity,
+            person.Nausea);
 
-    private static QueuedGroupDto ToDto(QueuedGroup group)
+    /// <summary>The mean current happiness of everyone waiting, in groups or alone, or null when nobody waits.</summary>
+    private static double? AverageHappiness(IReadOnlyList<QueuedGroupDto> groups, IReadOnlyList<PersonDto> singles)
     {
+        var total = 0.0;
+        var count = 0;
+        foreach (var person in groups.SelectMany(g => g.People).Concat(singles))
+        {
+            total += person.Happiness;
+            count++;
+        }
+
+        return count == 0 ? null : total / count;
+    }
+
+    /// <summary>Projects a group, evaluating each member's happiness after the wait up to <paramref name="now"/>.</summary>
+    private static QueuedGroupDto ToDto(QueuedGroup group, DateTimeOffset now)
+    {
+        var wait = now - group.QueuedAt;
         var people = group.Members
-            .Select(p => new PersonDto(p.Number, p.Name, p.WeightInKilograms))
+            .Select(p => new PersonDto(
+                p.Number,
+                p.Name,
+                p.WeightInKilograms,
+                p.HappinessAfterWaiting(wait),
+                p.PreferredRideIntensity,
+                p.Nausea))
             .ToArray();
 
         return new QueuedGroupDto(group.GroupId, people);

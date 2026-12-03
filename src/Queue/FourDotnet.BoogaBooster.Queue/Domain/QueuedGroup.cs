@@ -10,15 +10,22 @@ public sealed class QueuedGroup
 {
     private readonly List<Person> _members;
 
-    internal QueuedGroup(GroupArrival arrival)
+    internal QueuedGroup(GroupArrival arrival, DateTimeOffset queuedAt)
     {
         ArgumentNullException.ThrowIfNull(arrival);
 
         GroupId = arrival.GroupId;
+        QueuedAt = queuedAt;
         _members = [.. arrival.Members];
     }
 
     public Guid GroupId { get; private set; }
+
+    /// <summary>
+    /// When the group joined the queue, as supplied by the caller: the domain never
+    /// reads a clock. A member's wait is the current time minus this value.
+    /// </summary>
+    public DateTimeOffset QueuedAt { get; private set; }
 
     public IReadOnlyList<Person> Members => _members;
 

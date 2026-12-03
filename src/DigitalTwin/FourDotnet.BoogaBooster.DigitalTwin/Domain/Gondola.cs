@@ -22,6 +22,8 @@ public sealed class Gondola : DomainModel
     private double _omega;       // ω_cart — emergent yaw rate (rad/s)
     private double _lateralG;
     private double _forwardG;
+    private double _overGSeconds;
+    private bool _overGEpisodeCharged;
 
     public Gondola(int hubIndex, int index)
         : base(isNew: true)
@@ -149,6 +151,7 @@ public sealed class Gondola : DomainModel
         var worldFacing = millAngle + hubAngle + RideKinematics.MountAngle(Index) + _angle;
 
         UpdateGForces(field, worldFacing, comAngle, comDistance);
+        AdvanceMood(_forwardG, _lateralG, dt);
 
         if (_brake == GondolaBrakeState.Engaged)
         {
@@ -170,6 +173,45 @@ public sealed class Gondola : DomainModel
         var alpha = torque / inertia;
         _omega += alpha * dt;                                   // semi-implicit Euler
         _angle = RotationalDynamics.Wrap(_angle + (_omega * dt));
+    }
+
+    /// <summary>
+    /// The G-force the riders feel including the resting 1 g (docs/06 §6.3):
+    /// <c>√(forward² + lateral² + 1²)</c>.
+    /// </summary>
+    internal static double FeltG(double forwardG, double lateralG) => Math.Sqrt(
+        (forwardG * forwardG) + (lateralG * lateralG) + (RideParameters.RestingFeltG * RideParameters.RestingFeltG));
+
+    /// <summary>The ride intensity score, 0–100: <c>min(100, 100·G_felt/MaxGForce)</c> (docs/06 §6.3).</summary>
+    internal static double IntensityOf(double forwardG, double lateralG) =>
+        Math.Min(RideParameters.MaxMoodScore, RideParameters.MaxMoodScore * FeltG(forwardG, lateralG) / RideParameters.MaxGForce);
+
+    /// <summary>
+    /// Lets both occupants ride the intensity of the given felt G for <paramref name="dt"/> seconds
+    /// and charges an over-G shock once per continuous episode (docs/06 §6.6).
+    /// </summary>
+    internal void AdvanceMood(double forwardG, double lateralG, double dt)
+    {
+        var intensity = IntensityOf(forwardG, lateralG);
+        _left.ExperienceIntensity(intensity, dt);
+        _right.ExperienceIntensity(intensity, dt);
+
+        if (FeltG(forwardG, lateralG) < RideParameters.MaxGForce)
+        {
+            _overGSeconds = 0d;
+            _overGEpisodeCharged = false;
+            return;
+        }
+
+        _overGSeconds += dt;
+        if (_overGEpisodeCharged || _overGSeconds <= RideParameters.OverGDwellSeconds)
+        {
+            return;
+        }
+
+        _overGEpisodeCharged = true;
+        _left.SufferOverGShock();
+        _right.SufferOverGShock();
     }
 
     /// <summary>Projects the gondola's state and sensors onto the telemetry DTO.</summary>

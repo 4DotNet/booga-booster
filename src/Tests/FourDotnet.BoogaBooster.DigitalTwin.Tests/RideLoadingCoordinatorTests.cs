@@ -43,7 +43,13 @@ public sealed class RideLoadingCoordinatorTests
     private static QueuedGroupDto MakeGroup(int size)
     {
         var people = Enumerable.Range(0, size)
-            .Select(_ => new PersonDto(_nextPersonNumber++, Faker.Name.FullName(), Faker.Random.Int(30, 150)))
+            .Select(_ => new PersonDto(
+                _nextPersonNumber++,
+                Faker.Name.FullName(),
+                Faker.Random.Int(30, 150),
+                Happiness: Faker.Random.Int(65, 85),
+                PreferredRideIntensity: Faker.Random.Int(50, 100),
+                Nausea: 0))
             .ToArray();
         return new QueuedGroupDto(Guid.NewGuid(), people);
     }
@@ -52,7 +58,9 @@ public sealed class RideLoadingCoordinatorTests
     private static void LeaveEmptyGondolas(RideStore store, int desiredEmpty)
     {
         var seats = (TotalGondolas - desiredEmpty) * RideParameters.SeatsPerGondola;
-        var members = Enumerable.Range(0, seats).Select(_ => new PassengerWeight(75d)).ToArray();
+        var members = Enumerable.Range(0, seats)
+            .Select(_ => PassengerProfile.Neutral(new PassengerWeight(75d)))
+            .ToArray();
         store.BoardGroup(members);
         Assert.Equal(desiredEmpty, store.EmptyGondolaCount);
     }
@@ -269,6 +277,37 @@ public sealed class RideLoadingCoordinatorTests
         Assert.Equal(RideState.Loading, store.CurrentState);
     }
 
+    [Fact]
+    public async Task RunLoadingPass_CarriesEachGuestsMoodOntoTheirSeat()
+    {
+        var store = new Moq.Mock<IRideStore>();
+        store.SetupGet(s => s.CurrentState).Returns(RideState.Loading);
+        store.SetupGet(s => s.EmptyGondolaCount).Returns(TotalGondolas);
+        IReadOnlyList<PassengerProfile>? boarded = null;
+        store.Setup(s => s.BoardGroup(Moq.It.IsAny<IReadOnlyList<PassengerProfile>>()))
+            .Callback<IReadOnlyList<PassengerProfile>>(members => boarded = members)
+            .Returns((RideTelemetry)null!);
+        var queue = new FakeRideQueueService();
+        queue.Enqueue(new QueuedGroupDto(
+            Guid.NewGuid(),
+            [
+                new PersonDto(1, "Ada", 64, Happiness: 41.5, PreferredRideIntensity: 88, Nausea: 7.25),
+                new PersonDto(2, "Bo", 91, Happiness: 99, PreferredRideIntensity: 12, Nausea: 0),
+            ]));
+        var coordinator = new RideLoadingCoordinator(store.Object, NullLogger<RideLoadingCoordinator>.Instance, queue);
+
+        await coordinator.RunLoadingPassAsync(Guid.NewGuid(), Ct);
+
+        Assert.NotNull(boarded);
+        Assert.Equal(2, boarded.Count);
+        Assert.Equal(64d, boarded[0].Weight.Kilograms);
+        Assert.Equal(41.5, boarded[0].Happiness);
+        Assert.Equal(88, boarded[0].PreferredRideIntensity);
+        Assert.Equal(7.25, boarded[0].Nausea);
+        Assert.Equal(91d, boarded[1].Weight.Kilograms);
+        Assert.Equal(12, boarded[1].PreferredRideIntensity);
+    }
+
     // Single-rider top-up.
 
     private const int TotalSeats = TotalGondolas * RideParameters.SeatsPerGondola;
@@ -430,7 +469,7 @@ public sealed class RideLoadingCoordinatorTests
         queue.EnqueueSingles(2);
         var waiting = queue.Singles;
         // A rider is seated elsewhere between the take and the seating, leaving one seat.
-        queue.OnSinglesTaken = () => store.SeatSingleRiders([new PassengerWeight(70d)]);
+        queue.OnSinglesTaken = () => store.SeatSingleRiders([PassengerProfile.Neutral(new PassengerWeight(70d))]);
 
         await coordinator.RunLoadingPassAsync(rideId, Ct);
 
@@ -448,7 +487,7 @@ public sealed class RideLoadingCoordinatorTests
         store.SetupGet(s => s.CurrentState).Returns(RideState.Loading);
         store.SetupGet(s => s.EmptyGondolaCount).Returns(0);
         store.SetupGet(s => s.FreeSeatCount).Returns(2);
-        store.Setup(s => s.SeatSingleRiders(It.IsAny<IReadOnlyList<PassengerWeight>>()))
+        store.Setup(s => s.SeatSingleRiders(It.IsAny<IReadOnlyList<PassengerProfile>>()))
             .Throws(new DomainValidationException("boom"));
         var coordinator = new RideLoadingCoordinator(store.Object, NullLogger<RideLoadingCoordinator>.Instance, queue);
 
@@ -495,11 +534,11 @@ public sealed class RideLoadingCoordinatorTests
             throw new NotSupportedException();
 
         public GetQueueStatusResponse GetStatus(Guid rideId) =>
-            new(rideId, _groups.Count, _groups.Sum(g => g.Size), [.. _groups], SingleRidersWaiting: 0, SingleRiders: []);
+            new(rideId, _groups.Count, _groups.Sum(g => g.Size), [.. _groups], SingleRidersWaiting: 0, SingleRiders: [], AverageHappiness: null);
 
         public Task<PersonDto> EnqueueSingleRiderAsync(Guid rideId, CancellationToken cancellationToken)
         {
-            var person = new PersonDto(_nextPersonNumber++, Faker.Name.FullName(), Faker.Random.Int(30, 150));
+            var person = new PersonDto(_nextPersonNumber++, Faker.Name.FullName(), Faker.Random.Int(30, 150), Happiness: 75, PreferredRideIntensity: 75, Nausea: 0);
             _singles.AddLast(person);
             return Task.FromResult(person);
         }

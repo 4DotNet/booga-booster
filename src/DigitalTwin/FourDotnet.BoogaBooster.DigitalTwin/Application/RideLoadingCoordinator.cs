@@ -96,9 +96,7 @@ public sealed class RideLoadingCoordinator
                     continue; // The group was already gone; re-read the line and retry.
                 }
 
-                var members = taken.People
-                    .Select(person => new PassengerWeight(person.WeightInKilograms))
-                    .ToArray();
+                var members = taken.People.Select(ToProfile).ToArray();
                 _store.BoardGroup(members);
 
                 activity ??= StartPassActivity(rideId);
@@ -184,10 +182,7 @@ public sealed class RideLoadingCoordinator
         {
             if (seatable > 0)
             {
-                var weights = seatedRiders
-                    .Select(person => new PassengerWeight(person.WeightInKilograms))
-                    .ToArray();
-                _store.SeatSingleRiders(weights);
+                _store.SeatSingleRiders([.. seatedRiders.Select(ToProfile)]);
             }
         }
         catch
@@ -221,6 +216,12 @@ public sealed class RideLoadingCoordinator
 
         return seatable;
     }
+
+    private static PassengerProfile ToProfile(PersonDto person) => new(
+        new PassengerWeight(person.WeightInKilograms),
+        person.Happiness,
+        person.PreferredRideIntensity,
+        person.Nausea);
 
     private static Activity? StartPassActivity(Guid rideId)
     {

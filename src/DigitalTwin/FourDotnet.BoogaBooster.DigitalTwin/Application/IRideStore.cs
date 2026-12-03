@@ -42,7 +42,7 @@ public interface IRideStore
     /// the seat beside a stranger. Throws when there are more riders than free seats, in
     /// which case nobody is seated. Restraint delays and seats are drawn from the sampler.
     /// </summary>
-    RideTelemetry SeatSingleRiders(IReadOnlyList<PassengerWeight> riders);
+    RideTelemetry SeatSingleRiders(IReadOnlyList<PassengerProfile> riders);
 
     /// <summary>Advances the simulation by one fixed <paramref name="dt"/> step.</summary>
     RideTelemetry Advance(TimeSpan dt);
@@ -72,7 +72,7 @@ public interface IRideStore
     /// <c>ceil(N / 2)</c> empty gondolas; otherwise the domain rejects it and nobody
     /// is seated. Each member's natural restraint-close delay is drawn from the sampler.
     /// </summary>
-    RideTelemetry BoardGroup(IReadOnlyList<PassengerWeight> members);
+    RideTelemetry BoardGroup(IReadOnlyList<PassengerProfile> members);
 
     /// <summary>Engages or releases a specific gondola's yaw brake.</summary>
     RideTelemetry SetGondolaBrake(int hubIndex, int gondolaIndex, GondolaBrakeState brake);

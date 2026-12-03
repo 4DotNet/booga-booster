@@ -27,6 +27,9 @@ export class QueueStateService {
   /** Number of individual people currently waiting. */
   readonly peopleWaiting = computed(() => this.queue()?.peopleWaiting ?? 0);
 
+  /** Mean current happiness (0–100) of everyone waiting; `null` when there is no data. */
+  readonly averageHappiness = computed(() => this.queue()?.averageHappiness ?? null);
+
   /** Number of single riders currently waiting in the single-riders line. */
   readonly singleRidersWaiting = computed(() => this.queue()?.singleRidersWaiting ?? 0);
 

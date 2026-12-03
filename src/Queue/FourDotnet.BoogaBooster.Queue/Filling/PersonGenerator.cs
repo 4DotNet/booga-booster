@@ -23,6 +23,9 @@ internal sealed class PersonGenerator : IPersonGenerator
     private const double MeanWeightInKilograms = 85.0;
     private const double WeightStandardDeviation = 12.0;
 
+    // Guests arrive without any nausea (docs/06 §6.1).
+    private const int ArrivalNausea = 0;
+
     private readonly Faker _faker;
     private long _lastNumber;
 
@@ -43,7 +46,12 @@ internal sealed class PersonGenerator : IPersonGenerator
         var name = _faker.Name.FullName();
         var weight = NextWeight();
 
-        return new Person(number, name, weight);
+        // Drawn after name and weight so a seeded first person keeps their name and
+        // weight (design D2).
+        var happiness = _faker.Random.Int(Person.ArrivalHappinessMin, Person.ArrivalHappinessMax);
+        var preferredIntensity = _faker.Random.Int(Person.PreferredIntensityMin, Person.PreferredIntensityMax);
+
+        return new Person(number, name, weight, happiness, preferredIntensity, ArrivalNausea);
     }
 
     public GroupArrival CreateGroup(int size)

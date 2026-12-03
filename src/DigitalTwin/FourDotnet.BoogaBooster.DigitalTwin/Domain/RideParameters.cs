@@ -118,4 +118,49 @@ public static class RideParameters
     public const int HubCount = 4;
     public const int GondolasPerHub = 4;
     public const int SeatsPerGondola = 2;
+
+    // --- Rider experience / guest mood (docs/06, appendix "Rider experience") ---
+    // Mood scores and ride intensity share one 0-100 scale.
+
+    /// <summary>The lowest mood score and ride intensity (docs/06 §6).</summary>
+    public const double MinMoodScore = 0d;
+
+    /// <summary>The highest mood score and ride intensity (docs/06 §6).</summary>
+    public const double MaxMoodScore = 100d;
+
+    /// <summary>The 1 g of gravity a rider feels on top of the horizontal specific force (docs/06 §6.3).</summary>
+    public const double RestingFeltG = 1d;
+
+    /// <summary>Happiness a seat-only boarded passenger starts with — the arrival-range midpoint (docs/06 §6.1).</summary>
+    public const double NeutralHappiness = 75d;
+
+    /// <summary>Preferred ride intensity of a seat-only boarded passenger (docs/06 §6.1).</summary>
+    public const int NeutralPreferredIntensity = 75;
+
+    /// <summary>Nausea of a seat-only boarded passenger (docs/06 §6.1).</summary>
+    public const double NeutralNausea = 0d;
+
+    /// <summary>Peak happiness gain (points per second) at a perfect intensity match (docs/06 §6.4, <c>R_h</c>).</summary>
+    public const double HappinessGainRate = 1d;
+
+    /// <summary>Intensity gap in percentage points at which the happiness gain reaches zero (docs/06 §6.4, <c>B</c>).</summary>
+    public const double HappinessBand = 15d;
+
+    /// <summary>Intensity excess in percentage points at which nausea starts to grow (docs/06 §6.5).</summary>
+    public const double NauseaGap = 30d;
+
+    /// <summary>The time over which offset nausea doubles, in seconds (docs/06 §6.5).</summary>
+    public const double NauseaDoublingSeconds = 10d;
+
+    /// <summary>Exponential nausea growth rate <c>k = ln 2 / 10 s</c>, per second (docs/06 §6.5).</summary>
+    public static readonly double NauseaGrowthRate = Math.Log(2d) / NauseaDoublingSeconds;
+
+    /// <summary>Offset that lets nausea grow away from zero (docs/06 §6.5, <c>N₀</c>).</summary>
+    public const double NauseaOffset = 1d;
+
+    /// <summary>How long felt G must stay at or above <see cref="MaxGForce"/> before the shock fires, in seconds (docs/06 §6.6).</summary>
+    public const double OverGDwellSeconds = 1d;
+
+    /// <summary>Nausea points added once per sustained over-G episode (docs/06 §6.6).</summary>
+    public const double OverGShock = 25d;
 }

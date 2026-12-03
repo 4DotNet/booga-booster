@@ -96,6 +96,25 @@ export interface Gondola {
   readonly angleDegrees: number;
 }
 
+/**
+ * Mean mood of everyone currently on the ride, each on a 0–100 scale. The
+ * averages are `null` when nobody is riding ("no data", not zero).
+ */
+export interface RiderExperience {
+  readonly riderCount: number;
+  readonly averageHappiness: number | null;
+  readonly averagePreferredRideIntensity: number | null;
+  readonly averageNausea: number | null;
+}
+
+/** The rider experience of an empty ride: nobody on board, no averages. */
+export const NO_RIDER_EXPERIENCE: RiderExperience = {
+  riderCount: 0,
+  averageHappiness: null,
+  averagePreferredRideIntensity: null,
+  averageNausea: null,
+};
+
 /** A full snapshot of ride telemetry. */
 export interface RideTelemetry {
   readonly state: RideState;
@@ -119,6 +138,8 @@ export interface RideTelemetry {
    * it is absent (see `RideStateService.occupiedSeats`).
    */
   readonly boardedPassengerCount?: number;
+  /** Average mood of the riders on board; averages are `null` when nobody rides. */
+  readonly riderExperience: RiderExperience;
 }
 
 /**
@@ -234,6 +255,29 @@ export interface RideTelemetryStreamDto {
   readonly gondolas: readonly RideTelemetryGondolaStreamDto[];
   readonly boardedPassengerCount: number;
   readonly brakesEngaged?: boolean;
+  /** Absent from an older server; {@link mapRideTelemetry} then yields {@link NO_RIDER_EXPERIENCE}. */
+  readonly riderExperience?: RiderExperienceStreamDto | null;
+}
+
+/** Raw wire shape of `RideTelemetry.riderExperience`; averages are `null` for an empty ride. */
+export interface RiderExperienceStreamDto {
+  readonly riderCount: number;
+  readonly averageHappiness?: number | null;
+  readonly averagePreferredRideIntensity?: number | null;
+  readonly averageNausea?: number | null;
+}
+
+/** Maps the wire rider experience, defaulting every missing value to `null` (riderCount to 0). */
+function mapRiderExperience(dto: RiderExperienceStreamDto | null | undefined): RiderExperience {
+  if (!dto) {
+    return NO_RIDER_EXPERIENCE;
+  }
+  return {
+    riderCount: dto.riderCount ?? 0,
+    averageHappiness: dto.averageHappiness ?? null,
+    averagePreferredRideIntensity: dto.averagePreferredRideIntensity ?? null,
+    averageNausea: dto.averageNausea ?? null,
+  };
 }
 
 /** The backend's `GondolaBrakeState` names in index order (`0=Engaged, 1=Released`). */
@@ -368,6 +412,7 @@ export function mapRideTelemetry(dto: RideTelemetryStreamDto): RideTelemetry {
     gondolaBrakeEngaged: dto.gondolas.every((gondola) => brakeEngaged(gondola.brake)),
     // Defaults to released for an older frame that doesn't carry the field.
     brakesEngaged: dto.brakesEngaged ?? false,
+    riderExperience: mapRiderExperience(dto.riderExperience),
   };
 }
 

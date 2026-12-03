@@ -12,8 +12,23 @@ namespace FourDotnet.BoogaBooster.Queue.Tests;
 internal static class QueueTestData
 {
     /// <summary>A valid person with sensible defaults; override any field as needed.</summary>
-    public static Person Person(long number = 1, string name = "Test Person", int weightInKilograms = 80) =>
-        new(number, name, weightInKilograms);
+    public static Person Person(
+        long number = 1,
+        string name = "Test Person",
+        int weightInKilograms = 80,
+        int arrivalHappiness = DefaultArrivalHappiness,
+        int preferredRideIntensity = DefaultPreferredRideIntensity,
+        int nausea = 0) =>
+        new(number, name, weightInKilograms, arrivalHappiness, preferredRideIntensity, nausea);
+
+    /// <summary>The enqueue time the tests stamp groups with.</summary>
+    public static readonly DateTimeOffset QueuedAt = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
+
+    /// <summary>The happiness <see cref="Person"/> arrives with unless overridden.</summary>
+    public const int DefaultArrivalHappiness = 75;
+
+    /// <summary>The preferred ride intensity <see cref="Person"/> has unless overridden.</summary>
+    public const int DefaultPreferredRideIntensity = 60;
 
     /// <summary>A group arrival of <paramref name="size"/> distinct, valid people.</summary>
     public static GroupArrival Group(int size) =>

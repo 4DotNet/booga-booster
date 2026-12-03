@@ -18,8 +18,8 @@ public sealed class RideSeatSingleRidersTests
 
     private static readonly Func<TimeSpan> NoDelay = () => TimeSpan.Zero;
 
-    private static IReadOnlyList<PassengerWeight> Riders(int count, double kilograms = 70d) =>
-        Enumerable.Range(0, count).Select(_ => new PassengerWeight(kilograms)).ToArray();
+    private static IReadOnlyList<PassengerProfile> Riders(int count, double kilograms = 70d) =>
+        Enumerable.Range(0, count).Select(_ => PassengerProfile.Neutral(new PassengerWeight(kilograms))).ToArray();
 
     private static Gondola FirstGondola(Ride ride) => ride.Mill.Hubs[0].Gondolas[0];
 
@@ -150,7 +150,7 @@ public sealed class RideSeatSingleRidersTests
     {
         var ride = Ride.Create();
 
-        ride.SeatSingleRiders([new PassengerWeight(60d), new PassengerWeight(90d)], NoDelay);
+        ride.SeatSingleRiders([PassengerProfile.Neutral(new PassengerWeight(60d)), PassengerProfile.Neutral(new PassengerWeight(90d))], NoDelay);
 
         Assert.Equal(150d, ride.Mill.PassengerLoadKg);
         Assert.Equal(RideState.Loading, ride.CurrentState);

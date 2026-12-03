@@ -36,6 +36,7 @@ export function createQueueStatus(overrides: Partial<QueueStatus> = {}): QueueSt
     groupCount: 12,
     peopleWaiting: 34,
     singleRidersWaiting: 5,
+    averageHappiness: 72.4,
     ...overrides,
   };
 }

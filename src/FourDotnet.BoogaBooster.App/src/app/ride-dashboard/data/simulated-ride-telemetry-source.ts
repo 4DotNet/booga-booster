@@ -9,6 +9,7 @@ import {
   Gondola,
   HUB_COUNT,
   MotorDirection,
+  NO_RIDER_EXPERIENCE,
   RideCommand,
   RideState,
   RideTelemetry,
@@ -175,6 +176,7 @@ export class SimulatedRideTelemetrySource implements RideTelemetrySource {
       gondolas,
       gondolaBrakeEngaged: this.commands.gondolaBrakeEngaged,
       brakesEngaged: this.commands.brakesEngaged,
+      riderExperience: NO_RIDER_EXPERIENCE,
     };
   }
 

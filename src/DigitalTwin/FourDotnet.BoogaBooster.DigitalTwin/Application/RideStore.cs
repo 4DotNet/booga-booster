@@ -72,7 +72,7 @@ public sealed class RideStore : IRideStore, IRideTelemetryProvider
         }
     }
 
-    public RideTelemetry SeatSingleRiders(IReadOnlyList<PassengerWeight> riders)
+    public RideTelemetry SeatSingleRiders(IReadOnlyList<PassengerProfile> riders)
     {
         ArgumentNullException.ThrowIfNull(riders);
 
@@ -132,14 +132,14 @@ public sealed class RideStore : IRideStore, IRideTelemetryProvider
     {
         lock (_gate)
         {
-            var passenger = new Passenger(weight ?? _sampler.NextPassengerWeight());
+            var passenger = new Passenger(PassengerProfile.Neutral(weight ?? _sampler.NextPassengerWeight()));
             var delay = _sampler.NextRestraintCloseDelay();
             _ride.BoardPassenger(hubIndex, gondolaIndex, seat, passenger, delay);
             return _ride.ToTelemetry();
         }
     }
 
-    public RideTelemetry BoardGroup(IReadOnlyList<PassengerWeight> members)
+    public RideTelemetry BoardGroup(IReadOnlyList<PassengerProfile> members)
     {
         ArgumentNullException.ThrowIfNull(members);
 

@@ -4,6 +4,7 @@ import {
   HUB_COUNT,
   HUB_MAX_POWER_WATTS,
   MILL_MAX_POWER_WATTS,
+  NO_RIDER_EXPERIENCE,
   RideTelemetryGondolaStreamDto,
   RideTelemetryHubStreamDto,
   RideTelemetryStreamDto,
@@ -229,6 +230,52 @@ describe('mapRideTelemetry', () => {
     // `buildDto` doesn't set `brakesEngaged`, simulating an older frame.
     const model = mapRideTelemetry(dto);
     expect(model.brakesEngaged).toBe(false);
+  });
+
+  it('maps a present riderExperience, keeping null averages as null', () => {
+    const present = mapRideTelemetry(
+      buildDto({
+        riderExperience: {
+          riderCount: 2,
+          averageHappiness: 81.6,
+          averagePreferredRideIntensity: 64.2,
+          averageNausea: 12.5,
+        },
+      }),
+    );
+    expect(present.riderExperience).toEqual({
+      riderCount: 2,
+      averageHappiness: 81.6,
+      averagePreferredRideIntensity: 64.2,
+      averageNausea: 12.5,
+    });
+
+    const empty = mapRideTelemetry(
+      buildDto({
+        riderExperience: {
+          riderCount: 0,
+          averageHappiness: null,
+          averagePreferredRideIntensity: null,
+          averageNausea: null,
+        },
+      }),
+    );
+    expect(empty.riderExperience).toEqual(NO_RIDER_EXPERIENCE);
+  });
+
+  it('maps a missing riderExperience, or missing averages, to null', () => {
+    expect(mapRideTelemetry(buildDto()).riderExperience).toEqual(NO_RIDER_EXPERIENCE);
+    expect(mapRideTelemetry(buildDto({ riderExperience: null })).riderExperience).toEqual(
+      NO_RIDER_EXPERIENCE,
+    );
+
+    const partial = mapRideTelemetry(buildDto({ riderExperience: { riderCount: 1 } }));
+    expect(partial.riderExperience).toEqual({
+      riderCount: 1,
+      averageHappiness: null,
+      averagePreferredRideIntensity: null,
+      averageNausea: null,
+    });
   });
 
   it('preserves the gondola and seat counts', () => {

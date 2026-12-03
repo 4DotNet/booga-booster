@@ -27,6 +27,9 @@ public sealed class Seat : DomainModel
     /// <summary><c>true</c> when a passenger is boarded.</summary>
     public bool IsOccupied => _occupant is not null;
 
+    /// <summary>The boarded passenger, or <c>null</c> when the seat is empty.</summary>
+    public Passenger? Occupant => _occupant;
+
     /// <summary>Weight measured by the load cell (0 when empty).</summary>
     public double OccupiedKg => _occupant?.Weight.Kilograms ?? 0d;
 
@@ -152,6 +155,16 @@ public sealed class Seat : DomainModel
 
         SecureRestraint();
     }
+
+    /// <summary>
+    /// Lets the occupant ride for <paramref name="dt"/> seconds at the gondola's
+    /// <paramref name="intensity"/> (docs/06 §6.4–6.5). Does nothing on an empty seat.
+    /// </summary>
+    public void ExperienceIntensity(double intensity, double dt) =>
+        _occupant?.ExperienceIntensity(intensity, dt);
+
+    /// <summary>Applies the over-G shock to the occupant (docs/06 §6.6). Does nothing on an empty seat.</summary>
+    public void SufferOverGShock() => _occupant?.SufferOverGShock();
 
     /// <summary>Projects the seat's sensors onto the telemetry DTO.</summary>
     public SeatTelemetry ToTelemetry() => new(Position, OccupiedKg, _restraint, IsOccupied, IsSecured);

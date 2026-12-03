@@ -26,7 +26,18 @@ const TELEMETRY_URL = '/api/ride/telemetry';
 describe('RideDashboard accessibility', () => {
   it('has no AXE violations', async () => {
     const source = new FakeRideTelemetrySource();
-    source.setTelemetry(createTelemetry({ state: 'started', gondolas: createGondolas(10, true) }));
+    source.setTelemetry(
+      createTelemetry({
+        state: 'started',
+        gondolas: createGondolas(10, true),
+        riderExperience: {
+          riderCount: 20,
+          averageHappiness: 81.6,
+          averagePreferredRideIntensity: 64.2,
+          averageNausea: 12.5,
+        },
+      }),
+    );
     const weather = new FakeWeatherSource();
     weather.setStatus('ready');
     weather.setConditions(createConditions());

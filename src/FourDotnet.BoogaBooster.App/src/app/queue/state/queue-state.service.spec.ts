@@ -47,6 +47,16 @@ describe('QueueStateService', () => {
     expect(service.summary()).toContain('1 single rider.');
   });
 
+  it('exposes the average happiness, or null before data and for an empty queue', () => {
+    expect(service.averageHappiness()).toBeNull();
+
+    source.setQueue(createQueueStatus({ averageHappiness: 72.4 }));
+    expect(service.averageHappiness()).toBe(72.4);
+
+    source.setQueue(createQueueStatus({ peopleWaiting: 0, averageHappiness: null }));
+    expect(service.averageHappiness()).toBeNull();
+  });
+
   it('reports the underlying load status, including error', () => {
     source.setStatus('error');
 
