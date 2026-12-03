@@ -86,7 +86,8 @@ the per-seat state.
 
 The existing bulb strings (`MainArmLights_<i>`, `HubArmLights_<i>_<j>`, `HubLights_<i>`)
 are rebuilt along the new curves at the same bulb spacing and with the same colour
-materials, keeping their names. This change exports them as ordinary meshes.
+materials, keeping their names. The new gondola shell keeps a string of rim bulbs, as the
+old gondola had. This change exports them as ordinary meshes.
 `ride-light-show` later extracts them into addressable bulbs from these same objects.
 
 ### D4. Export script and GLB
