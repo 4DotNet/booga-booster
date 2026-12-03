@@ -15,7 +15,7 @@
 ## 3. Queue contract and service
 
 - [x] 3.1 Add `Happiness`, `PreferredRideIntensity` and `Nausea` to `PersonDto` and `AverageHappiness` (nullable) to `GetQueueStatusResponse` (D3). Run the `dto-organization` skill check, and verify that the solution builds.
-- [ ] 3.2 In `RideQueueService`, stamp `QueuedAt` from `TimeProvider` on enqueue. Evaluate `HappinessAfterWaiting` at `GetUtcNow()` in `ToDto`, and compute the average (`null` when empty) in `GetStatus`. Verify with `FakeTimeProvider` tests that status and `TakeGroupAsync` report the declined happiness and the correct average, and `null` for an empty queue.
+- [x] 3.2 In `RideQueueService`, stamp `QueuedAt` from `TimeProvider` on enqueue. Evaluate `HappinessAfterWaiting` at `GetUtcNow()` in `ToDto`, and compute the average (`null` when empty) in `GetStatus`. Verify with `FakeTimeProvider` tests that status and `TakeGroupAsync` report the declined happiness and the correct average, and `null` for an empty queue.
 - [ ] 3.3 Verify that the Queue module library is still at or above 80 % line coverage (`test-coverage` skill or `test-runner`).
 
 ## 4. DigitalTwin domain: passenger mood on the ride

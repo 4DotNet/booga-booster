@@ -65,7 +65,8 @@ internal sealed class RideQueueService : IRideQueueService
         // Admit the whole party in one step so a split arrival is never half-admitted
         // when the line is nearly full.
         var arrivals = sizes.Select(_personGenerator.CreateGroup).ToArray();
-        var groups = queue.EnqueueAll(arrivals, _timeProvider.GetUtcNow());
+        var queuedAt = _timeProvider.GetUtcNow();
+        var groups = queue.EnqueueAll(arrivals, queuedAt);
 
         var enqueued = new List<QueuedGroupDto>(groups.Count);
 
@@ -88,11 +89,11 @@ internal sealed class RideQueueService : IRideQueueService
                 RideId: rideId,
                 GroupId: group.GroupId,
                 PeopleCount: group.Size,
-                QueuedAt: _timeProvider.GetUtcNow());
+                QueuedAt: queuedAt);
 
             await _publisher.PublishAsync(integrationEvent, cancellationToken);
 
-            enqueued.Add(ToDto(group));
+            enqueued.Add(ToDto(group, queuedAt));
         }
 
         return enqueued;
@@ -106,8 +107,9 @@ internal sealed class RideQueueService : IRideQueueService
             return new GetQueueStatusResponse(rideId, GroupCount: 0, PeopleWaiting: 0, Groups: [], AverageHappiness: null);
         }
 
+        var now = _timeProvider.GetUtcNow();
         var groups = queue.SnapshotGroups()
-            .Select(ToDto)
+            .Select(g => ToDto(g, now))
             .ToArray();
 
         return new GetQueueStatusResponse(
@@ -115,7 +117,7 @@ internal sealed class RideQueueService : IRideQueueService
             GroupCount: groups.Length,
             PeopleWaiting: groups.Sum(g => g.Size),
             Groups: groups,
-            AverageHappiness: null);
+            AverageHappiness: AverageHappiness(groups));
     }
 
     public Task<QueuedGroupDto?> TakeGroupAsync(
@@ -139,17 +141,36 @@ internal sealed class RideQueueService : IRideQueueService
             rideId,
             queue!.PeopleWaiting);
 
-        return Task.FromResult<QueuedGroupDto?>(ToDto(removed));
+        return Task.FromResult<QueuedGroupDto?>(ToDto(removed, _timeProvider.GetUtcNow()));
     }
 
-    private static QueuedGroupDto ToDto(QueuedGroup group)
+    /// <summary>The mean current happiness of everyone in <paramref name="groups"/>, or null when nobody waits.</summary>
+    private static double? AverageHappiness(IReadOnlyList<QueuedGroupDto> groups)
     {
+        var total = 0.0;
+        var count = 0;
+        foreach (var group in groups)
+        {
+            foreach (var person in group.People)
+            {
+                total += person.Happiness;
+                count++;
+            }
+        }
+
+        return count == 0 ? null : total / count;
+    }
+
+    /// <summary>Projects a group, evaluating each member's happiness after the wait up to <paramref name="now"/>.</summary>
+    private static QueuedGroupDto ToDto(QueuedGroup group, DateTimeOffset now)
+    {
+        var wait = now - group.QueuedAt;
         var people = group.Members
             .Select(p => new PersonDto(
                 p.Number,
                 p.Name,
                 p.WeightInKilograms,
-                p.ArrivalHappiness,
+                p.HappinessAfterWaiting(wait),
                 p.PreferredRideIntensity,
                 p.Nausea))
             .ToArray();
