@@ -1,3 +1,4 @@
+using FourDotnet.BoogaBooster.Core;
 using FourDotnet.BoogaBooster.DigitalTwin.Domain;
 using Xunit;
 
@@ -166,6 +167,20 @@ public sealed class PassengerMoodTests
         Ride(passenger, intensity: 100d, seconds: 60d);
 
         Assert.Equal(100d, passenger.Nausea);
+    }
+
+    [Theory]
+    [InlineData(double.NaN, 1d)]
+    [InlineData(double.PositiveInfinity, 1d)]
+    [InlineData(50d, double.NaN)]
+    [InlineData(50d, double.NegativeInfinity)]
+    [InlineData(50d, -0.01d)]
+    public void ExperienceIntensity_RejectsInvalidInput(double intensity, double dt)
+    {
+        var passenger = Rider();
+
+        Assert.Throws<DomainValidationException>(() => passenger.ExperienceIntensity(intensity, dt));
+        Assert.Equal(50d, passenger.Happiness);
     }
 
     [Fact]

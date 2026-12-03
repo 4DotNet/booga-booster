@@ -151,7 +151,7 @@ public sealed class Gondola : DomainModel
         var worldFacing = millAngle + hubAngle + RideKinematics.MountAngle(Index) + _angle;
 
         UpdateGForces(field, worldFacing, comAngle, comDistance);
-        AdvanceMood(dt);
+        AdvanceMood(_forwardG, _lateralG, dt);
 
         if (_brake == GondolaBrakeState.Engaged)
         {
@@ -179,24 +179,24 @@ public sealed class Gondola : DomainModel
     /// The G-force the riders feel including the resting 1 g (docs/06 §6.3):
     /// <c>√(forward² + lateral² + 1²)</c>.
     /// </summary>
-    internal double FeltG => Math.Sqrt(
-        (_forwardG * _forwardG) + (_lateralG * _lateralG) + (RideParameters.RestingFeltG * RideParameters.RestingFeltG));
+    internal static double FeltG(double forwardG, double lateralG) => Math.Sqrt(
+        (forwardG * forwardG) + (lateralG * lateralG) + (RideParameters.RestingFeltG * RideParameters.RestingFeltG));
 
     /// <summary>The ride intensity score, 0–100: <c>min(100, 100·G_felt/MaxGForce)</c> (docs/06 §6.3).</summary>
-    internal double Intensity =>
-        Math.Min(RideParameters.MaxMoodScore, RideParameters.MaxMoodScore * FeltG / RideParameters.MaxGForce);
+    internal static double IntensityOf(double forwardG, double lateralG) =>
+        Math.Min(RideParameters.MaxMoodScore, RideParameters.MaxMoodScore * FeltG(forwardG, lateralG) / RideParameters.MaxGForce);
 
     /// <summary>
-    /// Lets both occupants ride the current intensity for <paramref name="dt"/> seconds and
-    /// charges an over-G shock once per continuous episode (docs/06 §6.6).
+    /// Lets both occupants ride the intensity of the given felt G for <paramref name="dt"/> seconds
+    /// and charges an over-G shock once per continuous episode (docs/06 §6.6).
     /// </summary>
-    internal void AdvanceMood(double dt)
+    internal void AdvanceMood(double forwardG, double lateralG, double dt)
     {
-        var intensity = Intensity;
+        var intensity = IntensityOf(forwardG, lateralG);
         _left.ExperienceIntensity(intensity, dt);
         _right.ExperienceIntensity(intensity, dt);
 
-        if (FeltG < RideParameters.MaxGForce)
+        if (FeltG(forwardG, lateralG) < RideParameters.MaxGForce)
         {
             _overGSeconds = 0d;
             _overGEpisodeCharged = false;
@@ -212,13 +212,6 @@ public sealed class Gondola : DomainModel
         _overGEpisodeCharged = true;
         _left.SufferOverGShock();
         _right.SufferOverGShock();
-    }
-
-    /// <summary>Test hook: sets the felt forward/lateral G directly.</summary>
-    internal void SetGForcesForTest(double forwardG, double lateralG)
-    {
-        _forwardG = forwardG;
-        _lateralG = lateralG;
     }
 
     /// <summary>Projects the gondola's state and sensors onto the telemetry DTO.</summary>

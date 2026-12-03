@@ -25,49 +25,39 @@ public sealed class GondolaMoodTests
 
     private static void Hold(Gondola gondola, double seconds, double forwardG)
     {
-        gondola.SetGForcesForTest(forwardG, lateralG: 0d);
         var steps = (int)Math.Round(seconds / Step);
         for (var i = 0; i < steps; i++)
         {
-            gondola.AdvanceMood(Step);
+            gondola.AdvanceMood(forwardG, lateralG: 0d, Step);
         }
     }
 
     [Fact]
     public void Intensity_AtRest_IsAboutTwentyTwo()
     {
-        var gondola = new Gondola(0, 0);
-
-        Assert.Equal(100d / RideParameters.MaxGForce, gondola.Intensity, Tolerance);
+        Assert.Equal(100d / RideParameters.MaxGForce, Gondola.IntensityOf(0d, 0d), Tolerance);
     }
 
     [Fact]
     public void Intensity_AtTwoPointTwoFiveG_IsFifty()
     {
-        var gondola = new Gondola(0, 0);
         var forward = Math.Sqrt((2.25d * 2.25d) - 1d);
-        gondola.SetGForcesForTest(forward, 0d);
 
-        Assert.Equal(50d, gondola.Intensity, Tolerance);
+        Assert.Equal(50d, Gondola.IntensityOf(forward, 0d), Tolerance);
     }
 
     [Fact]
     public void Intensity_CombinesForwardAndLateral()
     {
-        var gondola = new Gondola(0, 0);
         var half = Math.Sqrt(((2.25d * 2.25d) - 1d) / 2d);
-        gondola.SetGForcesForTest(half, half);
 
-        Assert.Equal(50d, gondola.Intensity, Tolerance);
+        Assert.Equal(50d, Gondola.IntensityOf(half, half), Tolerance);
     }
 
     [Fact]
     public void Intensity_IsCappedAtOneHundred()
     {
-        var gondola = new Gondola(0, 0);
-        gondola.SetGForcesForTest(forwardG: 5d, lateralG: 0d);
-
-        Assert.Equal(100d, gondola.Intensity);
+        Assert.Equal(100d, Gondola.IntensityOf(5d, 0d));
     }
 
     [Fact]

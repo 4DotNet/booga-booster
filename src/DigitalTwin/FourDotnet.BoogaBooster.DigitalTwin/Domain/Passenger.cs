@@ -49,30 +49,53 @@ public sealed class Passenger : DomainModel
     /// exponentially (the exact solution over the step, so it does not depend on
     /// <paramref name="dt"/>); otherwise it holds.
     /// </summary>
+    /// <exception cref="DomainValidationException">
+    /// <paramref name="intensity"/> or <paramref name="dt"/> is not finite, or <paramref name="dt"/> is negative.
+    /// </exception>
     public void ExperienceIntensity(double intensity, double dt)
     {
+        if (!double.IsFinite(intensity) || !double.IsFinite(dt) || dt < 0d)
+        {
+            throw new DomainValidationException("Ride intensity and the time step must be finite, and the step must not be negative.");
+        }
+
         var gap = intensity - PreferredRideIntensity;
+        var happiness = Happiness;
+        var nausea = Nausea;
 
         var match = Math.Max(0d, 1d - (Math.Abs(gap) / RideParameters.HappinessBand));
         if (match > 0d)
         {
-            Happiness = ClampScore(Happiness + (RideParameters.HappinessGainRate * match * dt));
+            happiness = ClampScore(happiness + (RideParameters.HappinessGainRate * match * dt));
         }
 
         if (gap >= RideParameters.NauseaGap)
         {
-            var grown = ((Nausea + RideParameters.NauseaOffset) * Math.Exp(RideParameters.NauseaGrowthRate * dt))
+            var grown = ((nausea + RideParameters.NauseaOffset) * Math.Exp(RideParameters.NauseaGrowthRate * dt))
                 - RideParameters.NauseaOffset;
-            Nausea = ClampScore(grown);
+            nausea = ClampScore(grown);
         }
 
+        if (happiness == Happiness && nausea == Nausea)
+        {
+            return;
+        }
+
+        Happiness = happiness;
+        Nausea = nausea;
         MarkChanged();
     }
 
     /// <summary>Adds the over-G shock (docs/06 §6.6) to the passenger's nausea.</summary>
     public void SufferOverGShock()
     {
-        Nausea = ClampScore(Nausea + RideParameters.OverGShock);
+        var nausea = ClampScore(Nausea + RideParameters.OverGShock);
+        if (nausea == Nausea)
+        {
+            return;
+        }
+
+        Nausea = nausea;
         MarkChanged();
     }
 
