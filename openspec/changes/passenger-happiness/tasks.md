@@ -37,8 +37,8 @@
 
 ## 6. Frontend contract
 
-- [ ] 6.1 Run `api-contract-guardian` in fix mode for the new `PersonDto`, `GetQueueStatusResponse` and `RideTelemetry` fields. It updates the TypeScript DTO interfaces and mappers, mapping missing fields to `null`. Verify that the guardian reports no drift and that the mapper specs cover both present and missing values.
-- [ ] 6.2 Expose `averageHappiness` on `QueueStateService` and a `riderExperience` computed signal on `RideStateService`. Verify with state-service specs.
+- [x] 6.1 Run `api-contract-guardian` in fix mode for the new `PersonDto`, `GetQueueStatusResponse` and `RideTelemetry` fields. It updates the TypeScript DTO interfaces and mappers, mapping missing fields to `null`. Verify that the guardian reports no drift and that the mapper specs cover both present and missing values.
+- [x] 6.2 Expose `averageHappiness` on `QueueStateService` and a `riderExperience` computed signal on `RideStateService`. Verify with state-service specs.
 
 ## 7. Rider Experience panel
 

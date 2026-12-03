@@ -107,6 +107,20 @@ describe('RideStateService', () => {
     expect(service.totalLoadKg()).toBe(1400);
   });
 
+  it('exposes the rider experience, with null averages for an empty ride', () => {
+    expect(service.riderExperience().averageHappiness).toBeNull();
+
+    const riderExperience = {
+      riderCount: 2,
+      averageHappiness: 81.6,
+      averagePreferredRideIntensity: 64.2,
+      averageNausea: 12.5,
+    };
+    source.setTelemetry(createTelemetry({ riderExperience }));
+
+    expect(service.riderExperience()).toEqual(riderExperience);
+  });
+
   it('reports a safe load balance for an empty ride', () => {
     expect(service.loadBalanceState()).toBe('safe');
   });

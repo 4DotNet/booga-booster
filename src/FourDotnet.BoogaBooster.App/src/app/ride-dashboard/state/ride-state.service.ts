@@ -8,6 +8,7 @@ import {
   Mill,
   MotorDirection,
   RideState,
+  RiderExperience,
   SecurityState,
   clampPower,
   loadBalanceState,
@@ -97,6 +98,11 @@ export class RideStateService {
    * brake torque is applied, bringing the ride to a fast, complete stop.
    */
   readonly brakesEngaged: Signal<boolean> = computed(() => this.telemetry().brakesEngaged);
+
+  /** Average mood of the riders on board; averages are `null` when nobody rides. */
+  readonly riderExperience: Signal<RiderExperience> = computed(
+    () => this.telemetry().riderExperience,
+  );
 
   /** Set the central mill power; value is clamped to 0–100 before dispatch. */
   setMillPower(value: number): void {
