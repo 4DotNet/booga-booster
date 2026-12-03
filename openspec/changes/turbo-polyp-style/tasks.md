@@ -23,7 +23,7 @@ save after every sub-step.
 - [x] 3.3 Add `visualization/scenery/ride-model.ts` (async GLTF load, error swallowed and logged). Verify with a spec that a failed load resolves to "no model" without throwing.
 - [x] 3.4 Rework `ride-visualization.ts`. Remove the code-built rig, load the model, drive the found pivots with the existing `angularVelocity`/`podFreeAngle` maths, add the `lapBarsLowered` input driving the bars through `stepLapBar`, and re-frame the camera. Verify the existing `ride-visualization.spec.ts` passes and that new cases cover mounting without WebGL (no model requested) and the new input's default.
 - [x] 3.5 Compute the per-gondola lap-bar state in the dashboard from telemetry with `lapBarLowered` and bind it in `ride-dashboard.html`. Verify with a dashboard/state spec that 16 booleans in gondola-id order reach the visualization.
-- [ ] 3.6 Run `npm run build` and `npm test` (including the a11y specs) in the Angular app. Verify both pass.
+- [x] 3.6 Run `npm run build` and `npm test` (including the a11y specs) in the Angular app. Verify both pass.
 
 ## 4. Integration
 
