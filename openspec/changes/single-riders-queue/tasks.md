@@ -67,7 +67,7 @@
 - [x] 10.3 Add a `singleRidersWaiting` computed to `QueueStateService`.
 - [x] 10.4 Add a "Single riders" metric row to `QueuePanel`, matching the existing metric markup and styling.
 - [x] 10.5 Add `singleRidersWaiting` to `createQueueStatus` in `testing/fake-queue-source.ts`.
-- [ ] 10.6 Extend the model, state, panel and a11y specs for the new figure and summary wording; run `npm test` and confirm the panel still passes the AXE checks.
+- [x] 10.6 Extend the model, state, panel and a11y specs for the new figure and summary wording; run `npm test` and confirm the panel still passes the AXE checks.
 
 ## 11. Wrap-up
 
