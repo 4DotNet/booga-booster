@@ -22,7 +22,7 @@
 
 - [x] 4.1 Add the mood constants to `DigitalTwin/Domain/RideParameters.cs` with doc comments that point to `docs/06`. Verify that no literal tuning number appears in the new domain code (critic check in 4.7).
 - [x] 4.2 Add the `PassengerProfile` value object with [0, 100] validation and `Neutral(weight)` (D4). Verify with validation and factory unit tests.
-- [ ] 4.3 Build `Passenger` from a `PassengerProfile`. Add private-set `Happiness`/`Nausea`, `ExperienceIntensity(intensity, dt)` (D6) and `SufferOverGShock()` (D7), clamped to [0, 100], and keep `OfWeight` working. Verify with tests for the spec scenarios: full, partial and no gain; nausea of 15 after 40 s at gap 30; no nausea at gap 29 or with a negative gap; the caps.
+- [x] 4.3 Build `Passenger` from a `PassengerProfile`. Add private-set `Happiness`/`Nausea`, `ExperienceIntensity(intensity, dt)` (D6) and `SufferOverGShock()` (D7), clamped to [0, 100], and keep `OfWeight` working. Verify with tests for the spec scenarios: full, partial and no gain; nausea of 15 after 40 s at gap 30; no nausea at gap 29 or with a negative gap; the caps.
 - [ ] 4.4 Add `Seat.ExperienceIntensity` and `Seat.SufferOverGShock` pass-throughs that do nothing on an empty seat. Verify with seat unit tests.
 - [ ] 4.5 In `Gondola.AdvancePhysics`, compute `G_felt` and `Intensity` after `UpdateGForces`, apply them to both seats, and track the over-G episode accumulator (D5, D7). Verify with tests for: 2.25 g → 50, 5 g → 100, rest → about 22; 3 s at 4.6 g → +25 once; 0.9 s → no shock; two episodes → +50.
 - [ ] 4.6 Verify with a `Ride` test that a seated passenger's mood is unchanged after advancing in `Loading`, `Safe` and `Offloading`, and changes in `Started` (D8).
