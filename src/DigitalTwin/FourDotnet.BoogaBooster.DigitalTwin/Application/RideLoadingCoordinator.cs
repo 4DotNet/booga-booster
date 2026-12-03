@@ -65,7 +65,7 @@ public sealed class RideLoadingCoordinator
         Activity? activity = null;
         var groupsBoarded = 0;
         var passengersBoarded = 0;
-
+        var singleRidersSeated = 0;
         try
         {
             while (!cancellationToken.IsCancellationRequested)
@@ -73,19 +73,19 @@ public sealed class RideLoadingCoordinator
                 var emptyGondolas = _store.EmptyGondolaCount;
                 if (emptyGondolas <= 0)
                 {
-                    return; // The ride is full — no empty gondola left to seat a fresh group.
+                    break; // The ride is full — no empty gondola left to seat a fresh group.
                 }
 
                 var status = _queueService.GetStatus(rideId);
                 if (status.Groups.Count == 0)
                 {
-                    return; // Nobody waiting.
+                    break; // Nobody waiting.
                 }
 
                 var chosen = FirstFittingGroup(status.Groups, emptyGondolas);
                 if (chosen is null)
                 {
-                    return; // None of the first three waiting groups fit — the ride is full.
+                    break; // None of the first three waiting groups fit — no group fits.
                 }
 
                 var taken = await _queueService
@@ -114,6 +114,16 @@ public sealed class RideLoadingCoordinator
                     rideId,
                     _store.EmptyGondolaCount);
             }
+
+            // Top-up: groups always go first. Once no group fits (or none wait), any seats
+            // still free — including the one beside a lone rider — go to single riders.
+            var seated = await TopUpWithSingleRidersAsync(rideId, cancellationToken).ConfigureAwait(false);
+            if (seated > 0)
+            {
+                activity ??= StartPassActivity(rideId);
+                singleRidersSeated = seated;
+                passengersBoarded += seated;
+            }
         }
         catch (Exception exception)
         {
@@ -130,9 +140,86 @@ public sealed class RideLoadingCoordinator
             {
                 activity.SetTag(RideTelemetryAttributes.GroupsBoarded, groupsBoarded);
                 activity.SetTag(RideTelemetryAttributes.PassengersBoarded, passengersBoarded);
+                activity.SetTag(RideTelemetryAttributes.SingleRidersSeated, singleRidersSeated);
                 activity.Dispose();
             }
         }
+    }
+
+    /// <summary>
+    /// Seats waiting single riders into the seats still free after the group loop and
+    /// returns how many were seated. A silent no-op unless the ride is still loading
+    /// with free seats and riders waiting. Riders that could not be seated are returned
+    /// to the front of the line so nobody is lost.
+    /// </summary>
+    private async Task<int> TopUpWithSingleRidersAsync(Guid rideId, CancellationToken cancellationToken)
+    {
+        if (_queueService is null
+            || cancellationToken.IsCancellationRequested
+            || _store.CurrentState != RideState.Loading)
+        {
+            return 0;
+        }
+
+        var freeSeats = _store.FreeSeatCount;
+        if (freeSeats <= 0)
+        {
+            return 0;
+        }
+
+        var taken = await _queueService
+            .TakeSingleRidersAsync(rideId, freeSeats, cancellationToken)
+            .ConfigureAwait(false);
+        if (taken.Count == 0)
+        {
+            return 0;
+        }
+
+        // The ride may have filled between the read and the take; never seat more than fit.
+        var seatable = Math.Min(taken.Count, _store.FreeSeatCount);
+        var seatedRiders = taken.Count == seatable ? taken : taken.Take(seatable).ToArray();
+        var leftover = taken.Count == seatable ? Array.Empty<PersonDto>() : taken.Skip(seatable).ToArray();
+
+        try
+        {
+            if (seatable > 0)
+            {
+                var weights = seatedRiders
+                    .Select(person => new PassengerWeight(person.WeightInKilograms))
+                    .ToArray();
+                _store.SeatSingleRiders(weights);
+            }
+        }
+        catch
+        {
+            // Seating validates before it seats, so nobody was seated: put everyone back first.
+            await _queueService
+                .RequeueSingleRidersAsync(rideId, taken, CancellationToken.None)
+                .ConfigureAwait(false);
+            throw;
+        }
+
+        if (leftover.Length > 0)
+        {
+            await _queueService
+                .RequeueSingleRidersAsync(rideId, leftover, CancellationToken.None)
+                .ConfigureAwait(false);
+        }
+
+        if (seatable == 0)
+        {
+            return 0;
+        }
+
+        BoogaBoosterTelemetry.PassengersBoarded.Add(seatable);
+
+        _logger.LogInformation(
+            "Seated {Count} single rider(s) onto ride {RideId}; {FreeSeats} seat(s) still free.",
+            seatable,
+            rideId,
+            _store.FreeSeatCount);
+
+        return seatable;
     }
 
     private static Activity? StartPassActivity(Guid rideId)
