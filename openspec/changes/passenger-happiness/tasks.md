@@ -26,14 +26,14 @@
 - [x] 4.4 Add `Seat.ExperienceIntensity` and `Seat.SufferOverGShock` pass-throughs that do nothing on an empty seat. Verify with seat unit tests.
 - [x] 4.5 In `Gondola.AdvancePhysics`, compute `G_felt` and `Intensity` after `UpdateGForces`, apply them to both seats, and track the over-G episode accumulator (D5, D7). Verify with tests for: 2.25 g → 50, 5 g → 100, rest → about 22; 3 s at 4.6 g → +25 once; 0.9 s → no shock; two episodes → +50.
 - [x] 4.6 Verify with a `Ride` test that a seated passenger's mood is unchanged after advancing in `Loading`, `Safe` and `Offloading`, and changes in `Started` (D8).
-- [ ] 4.7 Run the `csharp-critic` agent on groups 2–4 and fix every blocking or major finding.
+- [x] 4.7 Run the `csharp-critic` agent on groups 2–4 and fix every blocking or major finding.
 
 ## 5. DigitalTwin boarding and telemetry
 
 - [x] 5.1 Change `Ride.BoardGroup` and `IRideStore.BoardGroup`/`RideStore` from `PassengerWeight` to `PassengerProfile`. In `RideLoadingCoordinator`, map each `PersonDto`'s mood and weight onto a profile. `BoardPassenger` uses `PassengerProfile.Neutral`. Verify by updating the existing boarding tests and adding a coordinator test showing that the taken guest's happiness, preference and nausea arrive on the seat.
 - [x] 5.2 Add `RiderExperienceTelemetry` to `DigitalTwin.Abstractions`, append `RiderExperience` to `RideTelemetry`, and build it in `Ride.ToTelemetry()` with `null` averages for an empty ride (D9). Verify with tests for the two-rider averages scenario and the empty-ride scenario, and check that `RiderCount == BoardedPassengerCount`.
 - [x] 5.3 Verify with an endpoint or stream test that the GET telemetry and the SSE frame both serialise `riderExperience` in camelCase.
-- [ ] 5.4 Verify that the DigitalTwin module library is still at or above 80 % line coverage, then run `csharp-critic` on group 5 and fix every blocking or major finding.
+- [x] 5.4 Verify that the DigitalTwin module library is still at or above 80 % line coverage, then run `csharp-critic` on group 5 and fix every blocking or major finding.
 
 ## 6. Frontend contract
 
@@ -50,5 +50,5 @@
 
 ## 8. Integration check
 
-- [ ] 8.1 Run `dotnet test BoogaBooster.slnx` and `npm test` (through `test-runner`). Verify that both are green and that the Queue and DigitalTwin libraries are at or above 80 % line coverage.
+- [x] 8.1 Run `dotnet test BoogaBooster.slnx` and `npm test` (through `test-runner`). Verify that both are green and that the Queue and DigitalTwin libraries are at or above 80 % line coverage.
 - [ ] 8.2 Run the AppHost, start the ride with a loaded queue, and confirm that the Rider Experience panel shows queue happiness falling after 5 minutes, rider bars filling after boarding, and no-data states when the queue or ride is empty.
