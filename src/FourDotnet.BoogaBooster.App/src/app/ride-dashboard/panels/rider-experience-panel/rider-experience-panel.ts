@@ -1,17 +1,17 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  Directive,
-  ElementRef,
-  afterEveryRender,
-  computed,
-  inject,
-  input,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
 import { ProgressBar } from 'primeng/progressbar';
+
+import { NoAriaLevel } from './no-aria-level';
 
 /** Upper bound of every bar's scale. */
 const SCALE_MAX = 100;
+
+/**
+ * Smallest change (in whole points) of any bar, since the last announcement,
+ * that is worth re-announcing. Telemetry arrives at 30 Hz; without this a
+ * screen reader would be flooded.
+ */
+export const ANNOUNCE_THRESHOLD = 5;
 
 interface BarView {
   readonly key: string;
@@ -23,19 +23,10 @@ interface BarView {
   readonly valueText: string | null;
 }
 
-/**
- * PrimeNG's progressbar host stamps `aria-level="72%"`, which is not a valid
- * ARIA value (axe `aria-valid-attr-value`) and means nothing on a progressbar.
- * A host binding cannot beat the component's own, so the directive strips the
- * attribute after every render instead.
- */
-@Directive({ selector: 'p-progressbar[bbNoAriaLevel]' })
-export class NoAriaLevel {
-  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-
-  constructor() {
-    afterEveryRender(() => this.element.removeAttribute('aria-level'));
-  }
+/** What the live region last announced: the values it was built from, and its text. */
+interface Announcement {
+  readonly values: readonly (number | null)[];
+  readonly text: string;
 }
 
 /** Rounds to a whole number and clamps into the 0–100 scale; `null` stays `null`. */
@@ -47,21 +38,43 @@ export function toBarValue(value: number | null | undefined): number | null {
 }
 
 /**
+ * Whether the live region should speak again: any bar moved by at least
+ * {@link ANNOUNCE_THRESHOLD} points since the last announcement, or flipped
+ * between "no data" and a value.
+ */
+export function shouldAnnounce(
+  last: readonly (number | null)[],
+  next: readonly (number | null)[],
+): boolean {
+  return next.some((value, i) => {
+    const before = last[i] ?? null;
+    if (value === null || before === null) {
+      return value !== before;
+    }
+    return Math.abs(value - before) >= ANNOUNCE_THRESHOLD;
+  });
+}
+
+/**
  * Rider Experience panel: four labelled PrimeNG progress bars on a 0–100
  * scale — queue happiness, and the riders' happiness, preferred intensity and
  * nausea. Purely presentational: the averages arrive as inputs, and a `null`
  * input (empty queue / empty ride) swaps its bar for a "No data" message
  * rather than drawing a misleading zero. Each bar is a `progressbar` named by
- * its visible label (`aria-labelledby`) with a "N out of 100" value text, and
- * the rows sit in a polite live region like the other telemetry panels.
+ * its visible label (`aria-labelledby`) with a "N out of 100" value text.
+ * The bars are not live; a visually hidden polite summary is the live region
+ * and only changes on a meaningful move (see {@link shouldAnnounce}).
  */
 @Component({
   selector: 'bb-rider-experience-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ProgressBar, NoAriaLevel],
   template: `
-    <section class="rider-experience" aria-labelledby="rider-experience-heading" aria-live="polite">
+    <section class="rider-experience" aria-labelledby="rider-experience-heading">
       <h2 id="rider-experience-heading">Rider experience</h2>
+      <p class="sr-only announcement" aria-live="polite" aria-atomic="true">
+        {{ announcement().text }}
+      </p>
       <ul class="bars">
         @for (bar of bars(); track bar.key) {
           <li class="bar" [attr.data-kind]="bar.key">
@@ -85,6 +98,17 @@ export function toBarValue(value: number | null | undefined): number | null {
     </section>
   `,
   styles: `
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
     .rider-experience {
       display: grid;
       gap: 0.5rem;
@@ -155,6 +179,23 @@ export class RiderExperiencePanel {
     this.bar('intensity', 'Rider intensity', this.riderIntensity()),
     this.bar('nausea', 'Rider nausea', this.riderNausea()),
   ]);
+
+  /**
+   * The live-region text. Re-derived from the bars only when
+   * {@link shouldAnnounce} says a value moved enough; otherwise the previous
+   * announcement is kept, so the DOM text (and the screen reader) stays quiet.
+   */
+  protected readonly announcement = linkedSignal<readonly BarView[], Announcement>({
+    source: this.bars,
+    computation: (bars, previous) => {
+      const values = bars.map((bar) => bar.value);
+      if (previous && !shouldAnnounce(previous.value.values, values)) {
+        return previous.value;
+      }
+      const text = bars.map((bar) => `${bar.label}: ${bar.valueText ?? 'no data'}.`).join(' ');
+      return { values, text };
+    },
+  });
 
   private bar(key: string, label: string, raw: number | null): BarView {
     const value = toBarValue(raw);

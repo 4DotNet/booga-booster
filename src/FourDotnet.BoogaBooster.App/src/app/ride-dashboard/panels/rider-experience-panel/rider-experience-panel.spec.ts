@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { RiderExperiencePanel, toBarValue } from './rider-experience-panel';
+import { RiderExperiencePanel, shouldAnnounce, toBarValue } from './rider-experience-panel';
 
 describe('toBarValue', () => {
   it('rounds to a whole number', () => {
@@ -84,8 +84,22 @@ describe('RiderExperiencePanel', () => {
   it('draws the fill to the value', async () => {
     await render({ queueHappiness: 72.4, riderHappiness: 0, riderIntensity: 0, riderNausea: 0 });
 
-    const fill = barFor('Queue happiness')?.querySelector<HTMLElement>('.p-progressbar-value');
-    expect(fill?.style.width).toBe('72%');
+    const bar = barFor('Queue happiness')?.querySelector('[role="progressbar"]');
+    expect(bar?.getAttribute('aria-valuenow')).toBe('72');
+    expect(bar?.getAttribute('aria-valuemax')).toBe('100');
+  });
+
+  it('never leaves an aria-level on the progressbars, on first render or after a change', async () => {
+    const levels = () =>
+      Array.from(el.querySelectorAll('[role="progressbar"]')).map((b) =>
+        b.hasAttribute('aria-level'),
+      );
+
+    await render({ queueHappiness: 10, riderHappiness: 20, riderIntensity: 30, riderNausea: 40 });
+    expect(levels()).toEqual([false, false, false, false]);
+
+    await render({ queueHappiness: 55, riderHappiness: 66, riderIntensity: 77, riderNausea: 88 });
+    expect(levels()).toEqual([false, false, false, false]);
   });
 
   it('replaces a bar with "No data" when its value is null, but keeps zero as a bar', async () => {
@@ -101,11 +115,71 @@ describe('RiderExperiencePanel', () => {
     expect(barFor('Rider nausea')?.querySelector('[role="progressbar"]')).not.toBeNull();
   });
 
-  it('wraps the rows in a polite live region', async () => {
-    await fixture.whenStable();
-    const region = el.querySelector('section');
+  describe('live region', () => {
+    const region = () => el.querySelector('[aria-live]');
+    const all = (v: number | null) => ({
+      queueHappiness: v,
+      riderHappiness: v,
+      riderIntensity: v,
+      riderNausea: v,
+    });
 
-    expect(region?.getAttribute('aria-live')).toBe('polite');
-    expect(region?.getAttribute('aria-labelledby')).toBe('rider-experience-heading');
+    it('is a single polite, visually hidden summary; the bars are not live', async () => {
+      await render(all(50));
+
+      expect(el.querySelectorAll('[aria-live]')).toHaveLength(1);
+      expect(region()?.getAttribute('aria-live')).toBe('polite');
+      expect(region()?.classList.contains('sr-only')).toBe(true);
+      expect(el.querySelector('section')?.hasAttribute('aria-live')).toBe(false);
+      expect(region()?.textContent).toContain('Rider nausea: 50 out of 100.');
+    });
+
+    it('stays unchanged for small moves and speaks again at 5 points', async () => {
+      await render(all(50));
+      const first = region()?.textContent;
+
+      await render(all(52));
+      await render(all(54));
+      expect(region()?.textContent).toBe(first);
+      // The bars themselves still follow the data.
+      expect(barFor('Rider nausea')?.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')).toBe('54');
+
+      await render(all(55));
+      expect(region()?.textContent).toContain('Rider nausea: 55 out of 100.');
+      expect(region()?.textContent).not.toBe(first);
+    });
+
+    it('measures the threshold from the last announcement, not the last frame', async () => {
+      await render(all(50));
+      await render(all(53));
+      await render(all(56)); // 6 from the announced 50
+      expect(region()?.textContent).toContain('56 out of 100');
+    });
+
+    it('speaks on a no-data <-> value transition, even for a tiny change', async () => {
+      await render(all(50));
+      await render({ ...all(50), riderNausea: null });
+      expect(region()?.textContent).toContain('Rider nausea: no data.');
+
+      await render(all(50));
+      expect(region()?.textContent).toContain('Rider nausea: 50 out of 100.');
+    });
+  });
+});
+
+describe('shouldAnnounce', () => {
+  it('is false for no change and for sub-threshold change', () => {
+    expect(shouldAnnounce([50, null], [50, null])).toBe(false);
+    expect(shouldAnnounce([50, 10], [54, 6])).toBe(false);
+  });
+
+  it('is true at the threshold in either direction', () => {
+    expect(shouldAnnounce([50], [55])).toBe(true);
+    expect(shouldAnnounce([50], [45])).toBe(true);
+  });
+
+  it('is true when a value appears or disappears', () => {
+    expect(shouldAnnounce([null], [0])).toBe(true);
+    expect(shouldAnnounce([0], [null])).toBe(true);
   });
 });
