@@ -8,7 +8,7 @@
 ## 2. Queue domain: guest mood
 
 - [x] 2.1 Extend `Queue/Domain/Person` with `ArrivalHappiness`, `PreferredRideIntensity` and `Nausea`, validated to [0, 100] (`DomainValidationException`), plus the named arrival-range constants (D2). Update the existing `Person` tests and add out-of-range cases. Verify `dotnet test` passes for `FourDotnet.BoogaBooster.Queue.Tests`.
-- [ ] 2.2 Add `Person.HappinessAfterWaiting(TimeSpan wait)` implementing D1 with named constants. Verify with tests at 4:59, 10, 15, 20, 25 and 30 minutes (expected 75, 70, 60, 40, 0 and 0 for h₀ = 75).
+- [x] 2.2 Add `Person.HappinessAfterWaiting(TimeSpan wait)` implementing D1 with named constants. Verify with tests at 4:59, 10, 15, 20, 25 and 30 minutes (expected 75, 70, 60, 40, 0 and 0 for h₀ = 75).
 - [ ] 2.3 Add `QueuedAt` to `QueuedGroup` and pass the enqueue time through `RideQueue.EnqueueAll`, without the domain reading a clock. Verify with a `RideQueue` test that every group from one `EnqueueAll` call has the supplied time.
 - [ ] 2.4 Draw happiness (65–85) and preferred intensity (50–100) in `PersonGenerator.Next()` after name and weight, with nausea 0 (D2). Verify with a 1,000-person range test and a same-seed reproducibility test, and update any seeded expectations that shift.
 

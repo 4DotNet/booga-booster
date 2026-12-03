@@ -37,6 +37,20 @@ public sealed class Person : DomainModel
     /// <summary>The highest preferred ride intensity a person may arrive with (docs/06 §6.1).</summary>
     public const int PreferredIntensityMax = 100;
 
+    /// <summary>How long a guest waits before their happiness starts to fall (docs/06 §6.2, <c>P</c>).</summary>
+    public static readonly TimeSpan QueuePatience = TimeSpan.FromMinutes(5);
+
+    /// <summary>The time over which the excess loss doubles (docs/06 §6.2, <c>T</c>).</summary>
+    public static readonly TimeSpan QueueLossDoublingTime = TimeSpan.FromMinutes(5);
+
+    /// <summary>The happiness lost, in points, when the doubling is first reached (docs/06 §6.2, <c>A</c>).</summary>
+    public const double QueueLossScale = 5.0;
+
+    /// <summary>
+    /// The base of the loss curve: the loss doubles every <see cref="QueueLossDoublingTime"/>.
+    /// </summary>
+    private const double LossGrowthBase = 2.0;
+
     public Person(
         long number,
         string name,
@@ -95,6 +109,25 @@ public sealed class Person : DomainModel
 
     /// <summary>How nauseous the person is, within [0, 100]. Waiting does not change it.</summary>
     public int Nausea { get; private set; }
+
+    /// <summary>
+    /// The person's happiness after <paramref name="wait"/> in the queue (docs/06 §6.2):
+    /// unchanged for the first <see cref="QueuePatience"/>, then falling at an
+    /// accelerating rate, never below <see cref="MinScore"/>. A pure function of the
+    /// arrival happiness and the wait; it does not mutate the person.
+    /// </summary>
+    public double HappinessAfterWaiting(TimeSpan wait)
+    {
+        if (wait <= QueuePatience)
+        {
+            return ArrivalHappiness;
+        }
+
+        var doublings = (wait - QueuePatience) / QueueLossDoublingTime;
+        var loss = QueueLossScale * (Math.Pow(LossGrowthBase, doublings) - 1.0);
+
+        return Math.Max(MinScore, ArrivalHappiness - loss);
+    }
 
     private static void EnsureScore(int score, string label)
     {

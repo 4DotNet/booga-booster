@@ -80,6 +80,50 @@ public class QueueDomainTests
         Assert.Equal(DomainModelState.New, person.State);
     }
 
+    [Theory]
+    [InlineData(0, 75)]
+    [InlineData(4 * 60 + 59, 75)]
+    [InlineData(5 * 60, 75)]
+    [InlineData(10 * 60, 70)]
+    [InlineData(15 * 60, 60)]
+    [InlineData(20 * 60, 40)]
+    [InlineData(25 * 60, 0)]
+    [InlineData(30 * 60, 0)]
+    public void Person_HappinessAfterWaiting_FollowsTheLossCurve(int waitSeconds, double expected)
+    {
+        var person = QueueTestData.Person(arrivalHappiness: 75);
+
+        Assert.Equal(expected, person.HappinessAfterWaiting(TimeSpan.FromSeconds(waitSeconds)), precision: 9);
+    }
+
+    [Fact]
+    public void Person_HappinessAfterWaiting_BottomsOutAtZero()
+    {
+        var person = QueueTestData.Person(arrivalHappiness: 65);
+
+        Assert.Equal(0, person.HappinessAfterWaiting(TimeSpan.FromMinutes(30)));
+    }
+
+    [Fact]
+    public void Person_HappinessAfterWaiting_NegativeWaitKeepsArrivalHappiness()
+    {
+        var person = QueueTestData.Person(arrivalHappiness: 80);
+
+        Assert.Equal(80, person.HappinessAfterWaiting(TimeSpan.FromMinutes(-1)));
+    }
+
+    [Fact]
+    public void Person_HappinessAfterWaiting_DoesNotChangeTheOtherScores()
+    {
+        var person = QueueTestData.Person(arrivalHappiness: 80, preferredRideIntensity: 60, nausea: 5);
+
+        _ = person.HappinessAfterWaiting(TimeSpan.FromMinutes(20));
+
+        Assert.Equal(80, person.ArrivalHappiness);
+        Assert.Equal(60, person.PreferredRideIntensity);
+        Assert.Equal(5, person.Nausea);
+    }
+
     [Fact]
     public void GroupArrival_WithEmptyGroupId_Throws()
     {
