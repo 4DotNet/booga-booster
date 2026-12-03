@@ -56,7 +56,9 @@ public sealed class RideLoadingCoordinatorTests
     private static void LeaveEmptyGondolas(RideStore store, int desiredEmpty)
     {
         var seats = (TotalGondolas - desiredEmpty) * RideParameters.SeatsPerGondola;
-        var members = Enumerable.Range(0, seats).Select(_ => new PassengerWeight(75d)).ToArray();
+        var members = Enumerable.Range(0, seats)
+            .Select(_ => PassengerProfile.Neutral(new PassengerWeight(75d)))
+            .ToArray();
         store.BoardGroup(members);
         Assert.Equal(desiredEmpty, store.EmptyGondolaCount);
     }
@@ -271,6 +273,37 @@ public sealed class RideLoadingCoordinatorTests
 
         Assert.Equal(TotalGondolas, store.EmptyGondolaCount);
         Assert.Equal(RideState.Loading, store.CurrentState);
+    }
+
+    [Fact]
+    public async Task RunLoadingPass_CarriesEachGuestsMoodOntoTheirSeat()
+    {
+        var store = new Moq.Mock<IRideStore>();
+        store.SetupGet(s => s.CurrentState).Returns(RideState.Loading);
+        store.SetupGet(s => s.EmptyGondolaCount).Returns(TotalGondolas);
+        IReadOnlyList<PassengerProfile>? boarded = null;
+        store.Setup(s => s.BoardGroup(Moq.It.IsAny<IReadOnlyList<PassengerProfile>>()))
+            .Callback<IReadOnlyList<PassengerProfile>>(members => boarded = members)
+            .Returns((RideTelemetry)null!);
+        var queue = new FakeRideQueueService();
+        queue.Enqueue(new QueuedGroupDto(
+            Guid.NewGuid(),
+            [
+                new PersonDto(1, "Ada", 64, Happiness: 41.5, PreferredRideIntensity: 88, Nausea: 7.25),
+                new PersonDto(2, "Bo", 91, Happiness: 99, PreferredRideIntensity: 12, Nausea: 0),
+            ]));
+        var coordinator = new RideLoadingCoordinator(store.Object, NullLogger<RideLoadingCoordinator>.Instance, queue);
+
+        await coordinator.RunLoadingPassAsync(Guid.NewGuid(), Ct);
+
+        Assert.NotNull(boarded);
+        Assert.Equal(2, boarded.Count);
+        Assert.Equal(64d, boarded[0].Weight.Kilograms);
+        Assert.Equal(41.5, boarded[0].Happiness);
+        Assert.Equal(88, boarded[0].PreferredRideIntensity);
+        Assert.Equal(7.25, boarded[0].Nausea);
+        Assert.Equal(91d, boarded[1].Weight.Kilograms);
+        Assert.Equal(12, boarded[1].PreferredRideIntensity);
     }
 
     /// <summary>

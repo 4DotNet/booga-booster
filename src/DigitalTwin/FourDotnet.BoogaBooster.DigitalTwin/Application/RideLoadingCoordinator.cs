@@ -97,7 +97,11 @@ public sealed class RideLoadingCoordinator
                 }
 
                 var members = taken.People
-                    .Select(person => new PassengerWeight(person.WeightInKilograms))
+                    .Select(person => new PassengerProfile(
+                        new PassengerWeight(person.WeightInKilograms),
+                        person.Happiness,
+                        person.PreferredRideIntensity,
+                        person.Nausea))
                     .ToArray();
                 _store.BoardGroup(members);
 

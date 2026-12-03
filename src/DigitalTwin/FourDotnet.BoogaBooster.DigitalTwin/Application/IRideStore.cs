@@ -59,7 +59,7 @@ public interface IRideStore
     /// <c>ceil(N / 2)</c> empty gondolas; otherwise the domain rejects it and nobody
     /// is seated. Each member's natural restraint-close delay is drawn from the sampler.
     /// </summary>
-    RideTelemetry BoardGroup(IReadOnlyList<PassengerWeight> members);
+    RideTelemetry BoardGroup(IReadOnlyList<PassengerProfile> members);
 
     /// <summary>Engages or releases a specific gondola's yaw brake.</summary>
     RideTelemetry SetGondolaBrake(int hubIndex, int gondolaIndex, GondolaBrakeState brake);
