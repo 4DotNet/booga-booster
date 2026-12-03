@@ -214,6 +214,16 @@ public sealed class GreatMill : DomainModel
         }
     }
 
+    /// <summary>
+    /// How many seats across the ride are unoccupied, whether or not their gondola
+    /// is partly occupied — the capacity a single rider may use, as opposed to
+    /// <see cref="EmptyGondolaCount"/>, which only counts <em>entirely</em> empty
+    /// gondolas for whole-group boarding.
+    /// </summary>
+    public int FreeSeatCount =>
+        (RideParameters.HubCount * RideParameters.GondolasPerHub * RideParameters.SeatsPerGondola)
+        - BoardedPassengerCount;
+
     /// <summary>The empty gondolas across the ride, hub by hub, in a stable order.</summary>
     public IEnumerable<Gondola> EmptyGondolas()
     {
@@ -224,6 +234,30 @@ public sealed class GreatMill : DomainModel
                 if (gondola.IsEmpty)
                 {
                     yield return gondola;
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Every unoccupied seat across the ride as a gondola/seat pair, in the same
+    /// stable hub-then-gondola order as <see cref="EmptyGondolas"/> (left seat before
+    /// right). Includes the free seat beside an already seated rider.
+    /// </summary>
+    public IEnumerable<(Gondola Gondola, SeatPosition Seat)> FreeSeats()
+    {
+        foreach (var hub in _hubs)
+        {
+            foreach (var gondola in hub.Gondolas)
+            {
+                if (!gondola.GetSeat(SeatPosition.Left).IsOccupied)
+                {
+                    yield return (gondola, SeatPosition.Left);
+                }
+
+                if (!gondola.GetSeat(SeatPosition.Right).IsOccupied)
+                {
+                    yield return (gondola, SeatPosition.Right);
                 }
             }
         }

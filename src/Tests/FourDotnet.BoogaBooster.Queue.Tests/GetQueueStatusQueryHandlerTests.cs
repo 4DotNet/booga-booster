@@ -25,6 +25,8 @@ public sealed class GetQueueStatusQueryHandlerTests
             GroupCount: 1,
             PeopleWaiting: groupSize,
             Groups: groups,
+            SingleRidersWaiting: 0,
+            SingleRiders: [],
             AverageHappiness: 75);
     }
 
@@ -51,7 +53,7 @@ public sealed class GetQueueStatusQueryHandlerTests
         // The service reports an empty line for an unknown ride rather than failing,
         // and the handler passes that through untouched.
         var rideId = Guid.NewGuid();
-        var empty = new GetQueueStatusResponse(rideId, GroupCount: 0, PeopleWaiting: 0, Groups: [], AverageHappiness: null);
+        var empty = new GetQueueStatusResponse(rideId, GroupCount: 0, PeopleWaiting: 0, Groups: [], SingleRidersWaiting: 0, SingleRiders: [], AverageHappiness: null);
         var service = new Mock<IRideQueueService>();
         service.Setup(s => s.GetStatus(rideId)).Returns(empty);
         var handler = new GetQueueStatusQueryHandler(service.Object);

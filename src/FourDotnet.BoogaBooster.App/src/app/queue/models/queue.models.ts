@@ -26,6 +26,7 @@ export interface QueueStatusDto {
   readonly rideId: string;
   readonly groupCount: number;
   readonly peopleWaiting: number;
+  readonly singleRidersWaiting: number;
   readonly groups?: readonly QueuedGroupDto[];
   readonly averageHappiness?: number | null;
 }
@@ -34,6 +35,7 @@ export interface QueueStatusDto {
 export interface QueueStatus {
   readonly groupCount: number;
   readonly peopleWaiting: number;
+  readonly singleRidersWaiting: number;
   /** Mean current happiness (0–100) of everyone waiting; `null` when no data. */
   readonly averageHappiness: number | null;
 }
@@ -43,6 +45,7 @@ export function toQueueStatus(dto: QueueStatusDto): QueueStatus {
   return {
     groupCount: dto.groupCount,
     peopleWaiting: dto.peopleWaiting,
+    singleRidersWaiting: dto.singleRidersWaiting,
     averageHappiness: dto.averageHappiness ?? null,
   };
 }
@@ -63,5 +66,6 @@ export function summaryText(queue: QueueStatus | null): string {
   }
   const groups = `${queue.groupCount} ${pluralize(queue.groupCount, 'group')} queued`;
   const people = `${queue.peopleWaiting} ${pluralize(queue.peopleWaiting, 'person', 'people')} waiting`;
-  return `${groups}, ${people}.`;
+  const singles = `${queue.singleRidersWaiting} ${pluralize(queue.singleRidersWaiting, 'single rider')}`;
+  return `${groups}, ${people}, ${singles}.`;
 }

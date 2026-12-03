@@ -6,9 +6,15 @@ describe('queue.models', () => {
       rideId: '11111111-1111-1111-1111-111111111111',
       groupCount: 12,
       peopleWaiting: 34,
+      singleRidersWaiting: 5,
     });
 
-    expect(queue).toEqual({ groupCount: 12, peopleWaiting: 34, averageHappiness: null });
+    expect(queue).toEqual({
+      groupCount: 12,
+      peopleWaiting: 34,
+      singleRidersWaiting: 5,
+      averageHappiness: null,
+    });
   });
 
   it('maps a present average happiness through unchanged', () => {
@@ -16,6 +22,7 @@ describe('queue.models', () => {
       rideId: '11111111-1111-1111-1111-111111111111',
       groupCount: 1,
       peopleWaiting: 2,
+      singleRidersWaiting: 0,
       groups: [
         {
           groupId: '22222222-2222-2222-2222-222222222222',
@@ -42,6 +49,7 @@ describe('queue.models', () => {
       rideId: '11111111-1111-1111-1111-111111111111',
       groupCount: 0,
       peopleWaiting: 0,
+      singleRidersWaiting: 0,
       averageHappiness: null,
     });
 
@@ -67,11 +75,18 @@ describe('queue.models', () => {
     });
 
     it('summarizes groups and people, pluralized', () => {
-      expect(summaryText({ groupCount: 12, peopleWaiting: 34, averageHappiness: null })).toBe(
-        '12 groups queued, 34 people waiting.',
+      const avg = (groupCount: number, peopleWaiting: number, singleRidersWaiting: number) => ({
+        groupCount,
+        peopleWaiting,
+        singleRidersWaiting,
+        averageHappiness: null,
+      });
+      expect(summaryText(avg(12, 34, 5))).toBe(
+        '12 groups queued, 34 people waiting, 5 single riders.',
       );
-      expect(summaryText({ groupCount: 1, peopleWaiting: 1, averageHappiness: null })).toBe(
-        '1 group queued, 1 person waiting.',
+      expect(summaryText(avg(1, 1, 1))).toBe('1 group queued, 1 person waiting, 1 single rider.');
+      expect(summaryText(avg(0, 0, 0))).toBe(
+        '0 groups queued, 0 people waiting, 0 single riders.',
       );
     });
   });

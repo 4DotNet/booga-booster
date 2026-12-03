@@ -31,6 +31,19 @@ public interface IRideStore
     /// </summary>
     int EmptyGondolaCount { get; }
 
+    /// <summary>
+    /// The number of unoccupied seats across the whole mill, including the seat beside
+    /// a lone rider — the capacity available to single riders.
+    /// </summary>
+    int FreeSeatCount { get; }
+
+    /// <summary>
+    /// Seats single riders, each into a distinct free seat (idle/loading only), including
+    /// the seat beside a stranger. Throws when there are more riders than free seats, in
+    /// which case nobody is seated. Restraint delays and seats are drawn from the sampler.
+    /// </summary>
+    RideTelemetry SeatSingleRiders(IReadOnlyList<PassengerProfile> riders);
+
     /// <summary>Advances the simulation by one fixed <paramref name="dt"/> step.</summary>
     RideTelemetry Advance(TimeSpan dt);
 

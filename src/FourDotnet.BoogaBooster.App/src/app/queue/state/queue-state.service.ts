@@ -30,6 +30,9 @@ export class QueueStateService {
   /** Mean current happiness (0–100) of everyone waiting; `null` when there is no data. */
   readonly averageHappiness = computed(() => this.queue()?.averageHappiness ?? null);
 
+  /** Number of single riders currently waiting in the single-riders line. */
+  readonly singleRidersWaiting = computed(() => this.queue()?.singleRidersWaiting ?? 0);
+
   /** A worded, one-line summary for a live region. */
   readonly summary = computed(() => summaryText(this.queue()));
 
