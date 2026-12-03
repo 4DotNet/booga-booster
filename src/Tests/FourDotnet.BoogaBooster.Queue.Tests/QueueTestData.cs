@@ -21,6 +21,9 @@ internal static class QueueTestData
         int nausea = 0) =>
         new(number, name, weightInKilograms, arrivalHappiness, preferredRideIntensity, nausea);
 
+    /// <summary>The enqueue time the tests stamp groups with.</summary>
+    public static readonly DateTimeOffset QueuedAt = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
+
     /// <summary>The happiness <see cref="Person"/> arrives with unless overridden.</summary>
     public const int DefaultArrivalHappiness = 75;
 
