@@ -538,3 +538,19 @@ export function toRideStateName(state: RideState): string {
 export function rideStateLabel(state: RideState): string {
   return RIDE_STATE_LABELS[state];
 }
+
+/**
+ * Whether a gondola's single front lap bar is down: only while at least one
+ * seat is occupied and every occupied seat is secured. An empty gondola, or one
+ * with any rider not yet secured, has its bar raised.
+ */
+export function lapBarLowered(seats: readonly Pick<Seat, 'state'>[]): boolean {
+  let occupied = false;
+  for (const seat of seats) {
+    if (seat.state === 'occupied-unsecured') {
+      return false;
+    }
+    occupied ||= seat.state === 'secured';
+  }
+  return occupied;
+}

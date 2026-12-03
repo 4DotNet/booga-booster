@@ -1,6 +1,7 @@
 import { provideHttpClient, withFetch } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
@@ -12,6 +13,7 @@ import { FakeWeatherSource } from '../weather/testing/fake-weather-source';
 import { RIDE_TELEMETRY_SOURCE } from './data/ride-telemetry-source';
 import { RideTelemetryDto } from './models/ride.models';
 import { RideDashboard } from './ride-dashboard';
+import { RideVisualization } from './visualization/ride-visualization';
 import {
   createGondolas,
   createTelemetry,
@@ -73,5 +75,19 @@ describe('RideDashboard', () => {
     expect(text).toContain('Started');
     expect(text).toContain('20');
     expect(text).toContain('Secured');
+  });
+
+  it('passes each gondola’s lap-bar state to the 3D visualization', () => {
+    source.setTelemetry(createTelemetry({ gondolas: createGondolas(3) }));
+    const fixture = TestBed.createComponent(RideDashboard);
+    http.expectOne(TELEMETRY_URL).flush({
+      state: 'Loading',
+      availableTransitions: [],
+    } satisfies RideTelemetryDto);
+    fixture.detectChanges();
+
+    const viz = fixture.debugElement.query(By.directive(RideVisualization))
+      .componentInstance as RideVisualization;
+    expect(viz.lapBarsLowered()).toEqual(Array.from({ length: 16 }, (_, i) => i < 3));
   });
 });

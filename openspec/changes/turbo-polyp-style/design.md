@@ -95,8 +95,10 @@ old gondola had. This change exports them as ordinary meshes.
 `designs/3d/export_web_model.py` runs inside Blender, headless
 (`blender -b ride-design.blend -P export_web_model.py`) or through the MCP server. It:
 
-1. sets the frame to 0 and mutes the `RIDE_CTRL` drivers, so every pivot is at its rest
-   pose and lap bars are lowered;
+1. sets the frame to 0 and mutes the pivot drivers. The mill and hubs keep their frame-0
+   angles: each hub's driver carries a constant 0/90/180/270° offset that places its
+   gondolas. The gondola and lap-bar pivots are zeroed, so the lap bars are lowered. The
+   app turns every pivot relative to the rest orientation it was exported in;
 2. swaps the 16k backdrop image for an 8192×2048 copy for the duration of the export (most
    GPUs cap textures at 8192 or 16384), then restores it;
 3. exports the ride, the backdrop, the floor and the poles as
@@ -115,19 +117,26 @@ testable without WebGL:
 - **`rig-lookup.ts`: `findRig(root)`.** It walks a loaded `Object3D` tree and returns
   `{ mainPivot, hubPivots[4], gondolaPivots[16], lapBars[16] }`, keyed by gondola id
   `(i−1)·4 + j`, which is the telemetry's id. Missing names are skipped, not thrown.
-- **`lap-bar.ts`.**
-  - `lapBarLowered(seats)` is `true` when at least one seat is occupied and every
-    occupied seat is `secured`.
-  - `stepLapBar(current, target, dtSeconds, reducedMotion)` moves an angle toward its
-    target at a fixed rate (full travel ≈ 1.2 s). It snaps under reduced motion.
+- **`lap-bar.ts`.** `stepLapBar(current, target, dtSeconds, reducedMotion)` moves an
+  angle toward its target at a fixed rate (full travel ≈ 1.2 s). It snaps under reduced
+  motion.
+- **`rig-driver.ts`.**
+  - `driveRig(rig, lowered)` captures each pivot's rest quaternion.
+  - `poseRig(rig, frame)` sets every pivot to `rest × R(axis, angle)`, using the
+    unchanged `podFreeAngle` and brake logic, and steps the lap bars.
 - **`ride-model.ts`.** It loads the GLB with `GLTFLoader` after the scene is up. On error,
   it logs to the console and leaves the scene empty.
 
+`lapBarLowered(seats)` is `true` when at least one seat is occupied and every occupied
+seat is `secured`. It lives in `models/ride.models.ts` next to the other seat-state
+derivations, so the state layer does not depend on the visualization.
+
 The component deletes its hand-built rig (the box rig code and its dimension table). It
-drives the found pivots with the unchanged `angularVelocity`/`podFreeAngle` maths. It
-gains one input, `lapBarsLowered = input<readonly boolean[]>([])`, indexed by
-gondola id − 1. The dashboard computes that input from the telemetry gondolas with
-`lapBarLowered`, so seat semantics stay in one tested function and no contract changes.
+calls `poseRig` once per frame. It gains one input,
+`lapBarsLowered = input<readonly boolean[]>([])`, indexed by gondola id − 1.
+`RideStateService.lapBarsLowered` computes that input from the telemetry gondolas with
+`lapBarLowered`, collapsing unchanged values. Seat semantics stay in one tested function,
+and no contract changes.
 The camera is pulled back and raised so the arch tops stay in frame.
 
 *Alternative:* pass the full gondola telemetry into the visualization. Rejected, because
