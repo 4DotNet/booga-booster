@@ -13,13 +13,13 @@ public class QueueDomainTests
     [Fact]
     public void Person_WithNonPositiveNumber_Throws()
     {
-        Assert.Throws<DomainValidationException>(() => new Person(0, "Alice", 80));
+        Assert.Throws<DomainValidationException>(() => QueueTestData.Person(number: 0));
     }
 
     [Fact]
     public void Person_WithBlankName_Throws()
     {
-        Assert.Throws<DomainValidationException>(() => new Person(1, "  ", 80));
+        Assert.Throws<DomainValidationException>(() => QueueTestData.Person(name: "  "));
     }
 
     [Theory]
@@ -27,17 +27,56 @@ public class QueueDomainTests
     [InlineData(Person.MaxWeightInKilograms + 1)]
     public void Person_WithWeightOutOfRange_Throws(int weight)
     {
-        Assert.Throws<DomainValidationException>(() => new Person(1, "Alice", weight));
+        Assert.Throws<DomainValidationException>(() => QueueTestData.Person(weightInKilograms: weight));
+    }
+
+    [Theory]
+    [InlineData(Person.MinScore - 1)]
+    [InlineData(Person.MaxScore + 1)]
+    public void Person_WithHappinessOutOfRange_Throws(int happiness)
+    {
+        Assert.Throws<DomainValidationException>(() => QueueTestData.Person(arrivalHappiness: happiness));
+    }
+
+    [Theory]
+    [InlineData(Person.MinScore - 1)]
+    [InlineData(Person.MaxScore + 1)]
+    public void Person_WithPreferredIntensityOutOfRange_Throws(int intensity)
+    {
+        Assert.Throws<DomainValidationException>(() => QueueTestData.Person(preferredRideIntensity: intensity));
+    }
+
+    [Theory]
+    [InlineData(Person.MinScore - 1)]
+    [InlineData(Person.MaxScore + 1)]
+    public void Person_WithNauseaOutOfRange_Throws(int nausea)
+    {
+        Assert.Throws<DomainValidationException>(() => QueueTestData.Person(nausea: nausea));
+    }
+
+    [Theory]
+    [InlineData(Person.MinScore)]
+    [InlineData(Person.MaxScore)]
+    public void Person_WithScoresOnTheBounds_IsAccepted(int score)
+    {
+        var person = QueueTestData.Person(arrivalHappiness: score, preferredRideIntensity: score, nausea: score);
+
+        Assert.Equal(score, person.ArrivalHappiness);
+        Assert.Equal(score, person.PreferredRideIntensity);
+        Assert.Equal(score, person.Nausea);
     }
 
     [Fact]
-    public void Person_WithValidValues_HasIdentityAndStartsNew()
+    public void Person_WithValidValues_HasIdentityMoodAndStartsNew()
     {
-        var person = new Person(42, "Alice", 80);
+        var person = QueueTestData.Person(42, "Alice", 80, arrivalHappiness: 70, preferredRideIntensity: 90, nausea: 0);
 
         Assert.Equal(42, person.Number);
         Assert.Equal("Alice", person.Name);
         Assert.Equal(80, person.WeightInKilograms);
+        Assert.Equal(70, person.ArrivalHappiness);
+        Assert.Equal(90, person.PreferredRideIntensity);
+        Assert.Equal(0, person.Nausea);
         Assert.Equal(DomainModelState.New, person.State);
     }
 

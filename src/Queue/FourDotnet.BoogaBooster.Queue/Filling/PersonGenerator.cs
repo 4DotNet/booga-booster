@@ -43,7 +43,13 @@ internal sealed class PersonGenerator : IPersonGenerator
         var name = _faker.Name.FullName();
         var weight = NextWeight();
 
-        return new Person(number, name, weight);
+        return new Person(
+            number,
+            name,
+            weight,
+            Person.ArrivalHappinessMin,
+            Person.PreferredIntensityMin,
+            nausea: 0);
     }
 
     public GroupArrival CreateGroup(int size)
