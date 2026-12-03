@@ -103,7 +103,7 @@ internal sealed class RideQueueService : IRideQueueService
         var queue = _store.Find(rideId);
         if (queue is null)
         {
-            return new GetQueueStatusResponse(rideId, GroupCount: 0, PeopleWaiting: 0, Groups: []);
+            return new GetQueueStatusResponse(rideId, GroupCount: 0, PeopleWaiting: 0, Groups: [], AverageHappiness: null);
         }
 
         var groups = queue.SnapshotGroups()
@@ -114,7 +114,8 @@ internal sealed class RideQueueService : IRideQueueService
             rideId,
             GroupCount: groups.Length,
             PeopleWaiting: groups.Sum(g => g.Size),
-            Groups: groups);
+            Groups: groups,
+            AverageHappiness: null);
     }
 
     public Task<QueuedGroupDto?> TakeGroupAsync(
@@ -144,7 +145,13 @@ internal sealed class RideQueueService : IRideQueueService
     private static QueuedGroupDto ToDto(QueuedGroup group)
     {
         var people = group.Members
-            .Select(p => new PersonDto(p.Number, p.Name, p.WeightInKilograms))
+            .Select(p => new PersonDto(
+                p.Number,
+                p.Name,
+                p.WeightInKilograms,
+                p.ArrivalHappiness,
+                p.PreferredRideIntensity,
+                p.Nausea))
             .ToArray();
 
         return new QueuedGroupDto(group.GroupId, people);
