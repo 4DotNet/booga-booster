@@ -2,6 +2,7 @@ import { Injectable, Signal, computed, inject } from '@angular/core';
 
 import { RIDE_TELEMETRY_SOURCE } from '../data/ride-telemetry-source';
 import {
+  GONDOLA_COUNT,
   Gondola,
   Hub,
   LoadBalanceState,
@@ -10,6 +11,7 @@ import {
   RideState,
   SecurityState,
   clampPower,
+  lapBarLowered,
   loadBalanceState,
   totalLoadKg,
 } from '../models/ride.models';
@@ -86,6 +88,25 @@ export class RideStateService {
     }
     return hubs.reduce((total, hub) => total + hub.speedRpm, 0) / hubs.length;
   });
+
+  /**
+   * Per gondola (index = gondola id − 1), whether its lap bar is down: every
+   * occupied seat secured. Drives the lap bars in the 3D visualization. Equal
+   * consecutive values are collapsed so a steady state does not re-render it.
+   */
+  readonly lapBarsLowered: Signal<readonly boolean[]> = computed(
+    () => {
+      const lowered = Array.from({ length: GONDOLA_COUNT }, () => false);
+      for (const gondola of this.gondolas()) {
+        const index = gondola.id - 1;
+        if (index >= 0 && index < GONDOLA_COUNT) {
+          lowered[index] = lapBarLowered(gondola.seats);
+        }
+      }
+      return lowered;
+    },
+    { equal: (a, b) => a.length === b.length && a.every((value, i) => value === b[i]) },
+  );
 
   /** Whether the gondola brakes are engaged (pods held) or released (pods swing free). */
   readonly gondolaBrakeEngaged: Signal<boolean> = computed(

@@ -1,31 +1,12 @@
-import type { SeatState } from '../../models/ride.models';
 import {
   LAP_BAR_LOWERED_RAD,
   LAP_BAR_RAISED_RAD,
   LAP_BAR_TRAVEL_S,
-  lapBarLowered,
   lapBarTargetAngle,
   stepLapBar,
 } from './lap-bar';
 
-const seats = (...states: SeatState[]) => states.map((state) => ({ state }));
-
-describe('lapBarLowered', () => {
-  it('lowers the bar when every occupied seat is secured', () => {
-    expect(lapBarLowered(seats('secured', 'secured'))).toBe(true);
-    expect(lapBarLowered(seats('secured', 'empty'))).toBe(true);
-  });
-
-  it('raises the bar while any occupied seat is not secured', () => {
-    expect(lapBarLowered(seats('secured', 'occupied-unsecured'))).toBe(false);
-    expect(lapBarLowered(seats('occupied-unsecured', 'empty'))).toBe(false);
-  });
-
-  it('raises the bar on an empty gondola', () => {
-    expect(lapBarLowered(seats('empty', 'empty'))).toBe(false);
-    expect(lapBarLowered([])).toBe(false);
-  });
-
+describe('lapBarTargetAngle', () => {
   it('maps lowered/raised onto the hinge angles', () => {
     expect(lapBarTargetAngle(true)).toBe(LAP_BAR_LOWERED_RAD);
     expect(lapBarTargetAngle(false)).toBe(LAP_BAR_RAISED_RAD);

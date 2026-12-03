@@ -1,5 +1,3 @@
-import type { Seat } from '../../models/ride.models';
-
 /**
  * Lap-bar hinge angle (radians, about the hinge's local X axis) when the bar is
  * lowered onto the riders' laps. The model is exported with the bar lowered.
@@ -14,22 +12,6 @@ export const LAP_BAR_TRAVEL_S = 1.2;
 
 const LAP_BAR_RATE_RAD_PER_S =
   Math.abs(LAP_BAR_RAISED_RAD - LAP_BAR_LOWERED_RAD) / LAP_BAR_TRAVEL_S;
-
-/**
- * Whether a gondola's single front lap bar is down: only while at least one
- * seat is occupied and every occupied seat is secured. An empty gondola, or one
- * with any rider not yet secured, has its bar raised.
- */
-export function lapBarLowered(seats: readonly Pick<Seat, 'state'>[]): boolean {
-  let occupied = false;
-  for (const seat of seats) {
-    if (seat.state === 'occupied-unsecured') {
-      return false;
-    }
-    occupied ||= seat.state === 'secured';
-  }
-  return occupied;
-}
 
 /** The hinge angle a lap bar heads for. */
 export function lapBarTargetAngle(lowered: boolean): number {
