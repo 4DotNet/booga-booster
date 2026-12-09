@@ -12,7 +12,8 @@ namespace FourDotnet.BoogaBooster.Queue.Filling;
 /// distribution centred in the typical 70–100 kg band so most guests are average
 /// while lighter and heavier exceptions still occur across the full
 /// <c>[<see cref="Person.MinWeightInKilograms"/>, <see cref="Person.MaxWeightInKilograms"/>]</c>
-/// range. Registered as a singleton so the unique-number counter is shared; its
+/// range. Each guest also gets an initial <see cref="GuestMood"/> drawn from the same
+/// randomizer. Registered as a singleton so the unique-number counter is shared; its
 /// randomness honours <see cref="QueueModuleOptions.RandomSeed"/> for deterministic tests.
 /// </summary>
 internal sealed class PersonGenerator : IPersonGenerator
@@ -22,6 +23,16 @@ internal sealed class PersonGenerator : IPersonGenerator
     // of the mass yet the clamped tails still reach 30 kg and 150 kg on occasion.
     private const double MeanWeightInKilograms = 85.0;
     private const double WeightStandardDeviation = 12.0;
+
+    // Initial mood (guest-mood spec). Guests arrive in a good mood — happy, but with
+    // room both to be delighted by the ride and to sour in the queue — and want at
+    // least a moderate ride: nobody queues for a carnival spinner hoping it stands
+    // still. Nausea always starts at zero.
+    internal const double MinInitialHappiness = 65.0;
+    internal const double MaxInitialHappiness = 85.0;
+    internal const double MinPreferredIntensity = 50.0;
+    internal const double MaxPreferredIntensity = 100.0;
+    internal const double InitialNausea = 0.0;
 
     private readonly Faker _faker;
     private long _lastNumber;
@@ -43,7 +54,12 @@ internal sealed class PersonGenerator : IPersonGenerator
         var name = _faker.Name.FullName();
         var weight = NextWeight();
 
-        return new Person(number, name, weight, GuestMood.Of(happiness: 75, preferredIntensity: 75, nausea: 0));
+        // Draw order is fixed (weight, then happiness, then preferred intensity) so a
+        // seed reproduces the same guests, and the weight draw is unchanged from
+        // before guests had a mood.
+        var mood = NextMood();
+
+        return new Person(number, name, weight, mood);
     }
 
     public GroupArrival CreateGroup(int size)
@@ -60,6 +76,19 @@ internal sealed class PersonGenerator : IPersonGenerator
         }
 
         return new GroupArrival(Guid.NewGuid(), members);
+    }
+
+    /// <summary>
+    /// Draws the guest's initial mood: happiness uniformly from
+    /// <c>[65, 85]</c>, preferred intensity uniformly from <c>[50, 100]</c>, and no
+    /// nausea. Happiness is drawn before preferred intensity.
+    /// </summary>
+    private GuestMood NextMood()
+    {
+        var happiness = _faker.Random.Double(MinInitialHappiness, MaxInitialHappiness);
+        var preferredIntensity = _faker.Random.Double(MinPreferredIntensity, MaxPreferredIntensity);
+
+        return GuestMood.Of(happiness, preferredIntensity, InitialNausea);
     }
 
     /// <summary>
