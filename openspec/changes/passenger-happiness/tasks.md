@@ -27,7 +27,7 @@
 - [x] 4.1 In the gondola step, after `UpdateGForces`, evolve each occupant's mood and track max-G episodes (`_timeAtMaxG`, once-per-episode +25); verify with gondola tests: 3 s at max → +25 once, 0.5 s → none, two 1.5 s episodes → +50, nausea 90 → 100, and a stationary ride → intensity 0.
 - [x] 4.2 Change `IRideStore.BoardGroup` and `RideLoadingCoordinator` to carry the mood from `PersonDto` onto the `Passenger`; verify with a coordinator test that a boarded passenger has the queue-reported happiness, preference and nausea.
 - [x] 4.3 Add `RiderExperienceTelemetry` to `DigitalTwin.Abstractions` and a `RiderExperience` member on `RideTelemetry`, built in the telemetry snapshot (null averages when empty); verify with tests (2 riders 60/80, 50/90, 0/40 → 70/70/20; empty → 0 riders, null averages).
-- [ ] 4.4 Add a determinism test: the same seeded ride with identical inputs run twice yields identical moods at every tick.
+- [x] 4.4 Add a determinism test: the same seeded ride with identical inputs run twice yields identical moods at every tick.
 - [ ] 4.5 Verify DigitalTwin module line coverage stays ≥ 80 % and run `csharp-critic` over the backend diff; address blocking/major findings.
 
 ## 5. Angular — contract and state
