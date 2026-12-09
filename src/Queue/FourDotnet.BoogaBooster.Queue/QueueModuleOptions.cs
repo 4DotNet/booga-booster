@@ -67,6 +67,26 @@ public sealed class QueueModuleOptions
     public int MaxBoardableGroupSize { get; set; } = 32;
 
     /// <summary>
+    /// Minimum number of single riders to add to each ride's single-riders line per
+    /// fill cycle. This is an additional arrival stream: it never reduces the group
+    /// headcount drawn from <see cref="MinArrivalsPerCycle"/> /
+    /// <see cref="MaxArrivalsPerCycle"/>, and it is scaled by the weather in the same
+    /// way. Defaults to one.
+    /// </summary>
+    public int MinSingleArrivalsPerCycle { get; set; } = 1;
+
+    /// <summary>Maximum number of single riders to add per fill cycle. Defaults to three.</summary>
+    public int MaxSingleArrivalsPerCycle { get; set; } = 3;
+
+    /// <summary>
+    /// Maximum number of single riders allowed to wait in a single ride's
+    /// single-riders line, independent of <see cref="MaxQueueLength"/>. Single riders
+    /// only board once no group fits, so they can starve behind a busy group line;
+    /// the cap stops a starved line growing without bound. Defaults to 200.
+    /// </summary>
+    public int MaxSingleRiderQueueLength { get; set; } = 200;
+
+    /// <summary>
     /// Optional fixed seed for the arrival randomness. Set for deterministic
     /// behaviour (tests); leave null to use a time-varying source in production.
     /// </summary>
@@ -76,7 +96,7 @@ public sealed class QueueModuleOptions
     /// The <c>NiceWeather</c> indicator (in <c>[0, 1]</c>) assumed before any
     /// weather-update event has been received. Defaults to <c>1.0</c> so that,
     /// together with the default <see cref="WeatherMultiplierCeiling"/> of
-    /// <c>1.0</c>, the pre-event fill rate matches the unscaled base rate â the
+    /// <c>1.0</c>, the pre-event fill rate matches the unscaled base rate — the
     /// weather neither suppresses nor inflates arrivals until real weather arrives.
     /// </summary>
     public double NeutralWeatherDefault { get; set; } = 1.0;
