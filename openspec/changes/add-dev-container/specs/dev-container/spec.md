@@ -67,9 +67,9 @@ While the system runs inside the container, the Aspire dashboard and the Angular
 ### Requirement: AI tooling is available in the container
 The container SHALL provide the Claude Code CLI and the GitHub Copilot CLI. Every MCP server declared in the repository's `.mcp.json` MUST be launchable from the container. The container MUST NOT contain any AI service credentials; each developer signs in with their own account.
 
-#### Scenario: Style-guide MCP server resolves
+#### Scenario: Coding-standards MCP server resolves
 - **WHEN** an AI agent inside the container starts the MCP servers from `.mcp.json`
-- **THEN** the `4dotnet-csharp-style-guide` executable is found on `PATH` and the server starts
+- **THEN** the `hexmaster-coding-standards` HTTP server (`https://standards-mcp.hexmaster.nl`) is reachable and nothing needs installing for it
 
 #### Scenario: No credentials are baked in
 - **WHEN** a freshly created container is inspected
