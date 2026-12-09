@@ -145,7 +145,7 @@ public sealed class RideStore : IRideStore, IRideTelemetryProvider
 
         lock (_gate)
         {
-            _ride.SeatSingleRiders(riders, _sampler.NextRestraintCloseDelay, _sampler.NextSeatSelection);
+            _ride.SeatSingleRiders(riders, _sampler.NextRestraintCloseDelay, _sampler.NextGondolaSelection);
             return _ride.ToTelemetry();
         }
     }

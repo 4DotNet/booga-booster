@@ -36,11 +36,7 @@ public sealed class RandomRideEventSampler : IRideEventSampler
         return TimeSpan.FromSeconds(seconds);
     }
 
-    public IReadOnlyList<int> NextGondolaSelection(int total, int count) => NextDistinctSelection(total, count);
-
-    public IReadOnlyList<int> NextSeatSelection(int total, int count) => NextDistinctSelection(total, count);
-
-    private int[] NextDistinctSelection(int total, int count)
+    public IReadOnlyList<int> NextGondolaSelection(int total, int count)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(count);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(count, total);

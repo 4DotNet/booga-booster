@@ -256,26 +256,27 @@ public sealed class GreatMill : DomainModel
     }
 
     /// <summary>
-    /// Every unoccupied seat across the ride as a gondola/seat pair, in the same
-    /// stable hub-then-gondola order as <see cref="EmptyGondolas"/>, left seat before
-    /// right — including the free seat of a partly-occupied gondola.
+    /// The gondolas that hold someone but still have a free seat — the stranded
+    /// seats a group can never use — hub by hub, in the same stable order as
+    /// <see cref="EmptyGondolas"/>.
     /// </summary>
-    public IEnumerable<(Gondola Gondola, SeatPosition Seat)> FreeSeats()
+    public IEnumerable<Gondola> PartlyOccupiedGondolas()
     {
         foreach (var hub in _hubs)
         {
             foreach (var gondola in hub.Gondolas)
             {
-                foreach (var position in SeatOrder)
+                if (gondola.OccupiedSeatCount is > 0 and < RideParameters.SeatsPerGondola)
                 {
-                    if (!gondola.GetSeat(position).IsOccupied)
-                    {
-                        yield return (gondola, position);
-                    }
+                    yield return gondola;
                 }
             }
         }
     }
+
+    /// <summary>The first unoccupied seat of <paramref name="gondola"/>, left before right.</summary>
+    internal static SeatPosition FirstFreeSeat(Gondola gondola) =>
+        Array.Find(SeatOrder, position => !gondola.GetSeat(position).IsOccupied);
 
     /// <summary>Returns the hub at <paramref name="index"/>.</summary>
     public Hub GetHub(int index)

@@ -27,6 +27,17 @@ public sealed class RideSeatSingleRidersTests
     private static bool IsOccupied(Ride ride, int hub, int gondola, SeatPosition seat) =>
         GondolaAt(ride, hub, gondola).GetSeat(seat).IsOccupied;
 
+    /// <summary>
+    /// Boards a group of <paramref name="size"/> into the named empty gondolas, so a
+    /// test can arrange exactly which gondolas are full or hold a lone rider.
+    /// </summary>
+    private static void BoardAt(Ride ride, int size, params (int Hub, int Gondola)[] gondolas)
+    {
+        var empty = ride.Mill.EmptyGondolas().ToList();
+        int[] picks = [.. gondolas.Select(t => empty.FindIndex(g => g.HubIndex == t.Hub && g.Index == t.Gondola))];
+        ride.BoardGroup(Riders(size), NoDelay, (_, _) => picks);
+    }
+
     [Fact]
     public void AnEmptyRide_HasEverySeatFree()
     {
@@ -34,7 +45,7 @@ public sealed class RideSeatSingleRidersTests
 
         Assert.Equal(TotalSeats, ride.FreeSeatCount);
         Assert.Equal(TotalSeats, ride.GroupBoardableSeats);
-        Assert.Equal(TotalSeats, ride.Mill.FreeSeats().Count());
+        Assert.Empty(ride.Mill.PartlyOccupiedGondolas());
     }
 
     [Fact]
@@ -50,16 +61,16 @@ public sealed class RideSeatSingleRidersTests
     }
 
     [Fact]
-    public void FreeSeats_FollowsHubThenGondolaOrder_LeftBeforeRight()
+    public void PartlyOccupiedGondolas_ListsOnlyGondolasWithOneFreeSeat_InStableOrder()
     {
         var ride = Ride.Create();
-        ride.BoardGroup(Riders(1), NoDelay); // hub 0, gondola 0, left seat
+        BoardAt(ride, 1, (1, 1)); // alone
+        BoardAt(ride, 2, (0, 0)); // full
+        BoardAt(ride, 1, (0, 2)); // alone
 
-        var free = ride.Mill.FreeSeats().Take(3).ToArray();
+        var partly = ride.Mill.PartlyOccupiedGondolas().Select(g => (g.HubIndex, g.Index)).ToArray();
 
-        Assert.Equal((0, 0, SeatPosition.Right), (free[0].Gondola.HubIndex, free[0].Gondola.Index, free[0].Seat));
-        Assert.Equal((0, 1, SeatPosition.Left), (free[1].Gondola.HubIndex, free[1].Gondola.Index, free[1].Seat));
-        Assert.Equal((0, 1, SeatPosition.Right), (free[2].Gondola.HubIndex, free[2].Gondola.Index, free[2].Seat));
+        Assert.Equal([(0, 2), (1, 1)], partly);
     }
 
     [Fact]
@@ -125,41 +136,102 @@ public sealed class RideSeatSingleRidersTests
     }
 
     [Fact]
-    public void SeatSelection_IsHonoured()
+    public void StrandedSeats_AreFilledBeforeAnEmptyGondolaIsOpened()
     {
         var ride = Ride.Create();
+        BoardAt(ride, 1, (0, 3)); // alone
+        BoardAt(ride, 3, (1, 3), (2, 1)); // pair in hub 1 gondola 3, odd member alone in hub 2 gondola 1
 
-        // Free-seat indices 5 and 0: hub 0 gondola 2 right seat, then hub 0 gondola 0 left seat.
-        ride.SeatSingleRiders([new PassengerWeight(60d), new PassengerWeight(90d)], NoDelay, (_, _) => [5, 0]);
+        ride.SeatSingleRiders(Riders(3), NoDelay);
 
-        Assert.Equal(60d, GondolaAt(ride, 0, 2).GetSeat(SeatPosition.Right).OccupiedKg);
-        Assert.Equal(90d, GondolaAt(ride, 0, 0).GetSeat(SeatPosition.Left).OccupiedKg);
-        Assert.Equal(TotalSeats - 2, ride.FreeSeatCount);
+        // Both stranded seats are filled; only the third rider opens an empty gondola.
+        Assert.Single(ride.Mill.PartlyOccupiedGondolas()); // only the third rider, alone in a fresh gondola
+        Assert.Equal(2, GondolaAt(ride, 0, 3).OccupiedSeatCount);
+        Assert.Equal(2, ride.Mill.GetHub(2).GetGondola(1).OccupiedSeatCount);
+        Assert.Equal(TotalGondolas - 4, ride.EmptyGondolaCount);
     }
 
     [Fact]
-    public void RandomSeatSelection_SeatsEveryRiderInADistinctFreeSeat()
+    public void TheSelector_ChoosesWhichStrandedSeat_WhenThereAreMoreThanRiders()
     {
         var ride = Ride.Create();
-        var sampler = new RandomRideEventSampler(seed: 11);
-        ride.BoardGroup(Riders(7), NoDelay);
+        BoardAt(ride, 1, (0, 0));
+        BoardAt(ride, 1, (1, 1));
 
-        ride.SeatSingleRiders(Riders(10), NoDelay, sampler.NextSeatSelection);
+        ride.SeatSingleRiders(Riders(1), NoDelay, (total, count) =>
+        {
+            Assert.Equal((2, 1), (total, count));
+            return [1];
+        });
 
-        Assert.Equal(17, ride.Mill.BoardedPassengerCount);
-        Assert.Equal(TotalSeats - 17, ride.FreeSeatCount);
+        Assert.Equal(2, ride.Mill.GetHub(1).GetGondola(1).OccupiedSeatCount);
+        Assert.Equal(1, GondolaAt(ride, 0, 0).OccupiedSeatCount);
+    }
+
+    [Fact]
+    public void TheSelector_ChoosesWhichEmptyGondolas_PairsFill_WithAnOddLastRiderAlone()
+    {
+        var ride = Ride.Create();
+
+        ride.SeatSingleRiders(
+            [new PassengerWeight(60d), new PassengerWeight(70d), new PassengerWeight(90d)],
+            NoDelay,
+            (total, count) =>
+            {
+                Assert.Equal((TotalGondolas, 2), (total, count));
+                return [5, 2];
+            });
+
+        var paired = ride.Mill.GetHub(1).GetGondola(1);
+        Assert.Equal(60d, paired.GetSeat(SeatPosition.Left).OccupiedKg);
+        Assert.Equal(70d, paired.GetSeat(SeatPosition.Right).OccupiedKg);
+        Assert.Equal(90d, GondolaAt(ride, 0, 2).GetSeat(SeatPosition.Left).OccupiedKg);
+        Assert.False(IsOccupied(ride, 0, 2, SeatPosition.Right));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(7)]
+    [InlineData(42)]
+    [InlineData(2024)]
+    public void ThroughTheStore_WithTheRealSampler_ASingleRiderAlwaysFillsTheStrandedSeat(int seed)
+    {
+        // Production path: random gondola choice for the group, random choice for the
+        // single — yet the single must still land beside the lone group member.
+        var store = new RideStore(new RandomRideEventSampler(seed));
+        store.RequestStateTransition(RideState.Loading);
+        store.BoardGroup(Riders(3));
+        Assert.Equal(TotalSeats - 3, store.FreeSeatCount);
+
+        store.SeatSingleRiders(Riders(1));
+
+        var telemetry = store.GetTelemetry();
+        Assert.DoesNotContain(telemetry.Gondolas, g => g.Seats.Count(s => s.IsOccupied) == 1);
+        Assert.Equal(TotalSeats - 4, store.FreeSeatCount);
+    }
+
+    [Fact]
+    public void ThroughTheStore_TwoSingleRidersShareAnEmptyGondola()
+    {
+        var store = new RideStore(new RandomRideEventSampler(seed: 3));
+        store.RequestStateTransition(RideState.Loading);
+
+        store.SeatSingleRiders(Riders(2));
+
+        Assert.Equal(TotalSeats - 2, store.FreeSeatCount);
+        Assert.Equal(TotalGondolas - 1, store.EmptyGondolaCount);
     }
 
     [Theory]
     [InlineData(new[] { 0 })] // too few picks
     [InlineData(new[] { 0, 0 })] // not distinct
-    [InlineData(new[] { 0, 32 })] // out of range
+    [InlineData(new[] { 0, 16 })] // out of range
     [InlineData(new[] { -1, 0 })] // negative
-    public void AnInvalidSeatSelection_Throws_AndSeatsNobody(int[] picks)
+    public void AnInvalidGondolaSelection_Throws_AndSeatsNobody(int[] picks)
     {
         var ride = Ride.Create();
 
-        Assert.Throws<DomainValidationException>(() => ride.SeatSingleRiders(Riders(2), NoDelay, (_, _) => picks));
+        Assert.Throws<DomainValidationException>(() => ride.SeatSingleRiders(Riders(3), NoDelay, (_, _) => picks));
         Assert.True(ride.Mill.IsEmpty);
         Assert.Equal(RideState.Idle, ride.CurrentState);
     }
