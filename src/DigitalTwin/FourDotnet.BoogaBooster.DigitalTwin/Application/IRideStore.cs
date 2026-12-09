@@ -31,6 +31,12 @@ public interface IRideStore
     /// </summary>
     int EmptyGondolaCount { get; }
 
+    /// <summary>
+    /// The number of unoccupied seats on the ride, including the free seat beside a
+    /// lone rider — the capacity single riders can be seated into.
+    /// </summary>
+    int FreeSeatCount { get; }
+
     /// <summary>Advances the simulation by one fixed <paramref name="dt"/> step.</summary>
     RideTelemetry Advance(TimeSpan dt);
 
@@ -60,6 +66,15 @@ public interface IRideStore
     /// is seated. Each member's natural restraint-close delay is drawn from the sampler.
     /// </summary>
     RideTelemetry BoardGroup(IReadOnlyList<PassengerWeight> members);
+
+    /// <summary>
+    /// Seats single riders (idle/loading only), each into a distinct free seat —
+    /// possibly beside a stranger. Capacity is re-validated against the live ride
+    /// under the store lock: when there are more riders than free seats the domain
+    /// rejects the call and nobody is seated. The seats taken and each rider's
+    /// natural restraint-close delay are drawn from the sampler.
+    /// </summary>
+    RideTelemetry SeatSingleRiders(IReadOnlyList<PassengerWeight> riders);
 
     /// <summary>Engages or releases a specific gondola's yaw brake.</summary>
     RideTelemetry SetGondolaBrake(int hubIndex, int gondolaIndex, GondolaBrakeState brake);

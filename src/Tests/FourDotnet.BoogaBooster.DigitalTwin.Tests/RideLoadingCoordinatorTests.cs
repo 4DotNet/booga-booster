@@ -1,4 +1,5 @@
 using Bogus;
+using FourDotnet.BoogaBooster.Core;
 using FourDotnet.BoogaBooster.DigitalTwin.Abstractions;
 using FourDotnet.BoogaBooster.DigitalTwin.Application;
 using FourDotnet.BoogaBooster.DigitalTwin.Domain;
@@ -6,6 +7,7 @@ using FourDotnet.BoogaBooster.Queue.Abstractions;
 using FourDotnet.BoogaBooster.Queue.Abstractions.DataTransferObjects;
 using FourDotnet.BoogaBooster.Queue.Abstractions.DataTransferObjects.GetQueueStatus;
 using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
 using Xunit;
 
 namespace FourDotnet.BoogaBooster.DigitalTwin.Tests;
@@ -265,6 +267,232 @@ public sealed class RideLoadingCoordinatorTests
 
         Assert.Equal(TotalGondolas, store.EmptyGondolaCount);
         Assert.Equal(RideState.Loading, store.CurrentState);
+    }
+
+    // Single-rider top-up (single-rider-loading spec).
+
+    private const int TotalSeats = TotalGondolas * RideParameters.SeatsPerGondola;
+
+    private static PersonDto MakeSingle() =>
+        new(_nextPersonNumber++, Faker.Name.FullName(), Faker.Random.Int(30, 150));
+
+    private static IReadOnlyList<PersonDto> EnqueueSingles(FakeRideQueueService queue, int count) =>
+        [.. Enumerable.Range(0, count).Select(_ => queue.EnqueueSingle(MakeSingle()))];
+
+    [Fact]
+    public async Task TopUp_AFittingGroupBoardsBeforeAnySingleRider()
+    {
+        var (coordinator, store, queue, rideId) = Loading();
+        LeaveEmptyGondolas(store, 2); // four free seats
+        queue.Enqueue(MakeGroup(3));  // needs both empty gondolas
+        EnqueueSingles(queue, 5);
+
+        await coordinator.RunLoadingPassAsync(rideId, Ct);
+
+        // Had singles gone first, the group of three would no longer fit.
+        Assert.Empty(queue.Groups);
+        Assert.Equal(0, store.FreeSeatCount);
+        Assert.Equal(4, queue.SingleRiders.Count); // one single filled the seat beside the lone member
+    }
+
+    [Fact]
+    public async Task TopUp_TheLookAheadWindowIsUnchanged()
+    {
+        var (coordinator, store, queue, rideId) = Loading();
+        LeaveEmptyGondolas(store, 2);
+        var big = queue.Enqueue(MakeGroup(6)); // needs 3 — does not fit
+        var mid = queue.Enqueue(MakeGroup(4)); // needs 2 — fits by backfill
+        EnqueueSingles(queue, 3);
+
+        await coordinator.RunLoadingPassAsync(rideId, Ct);
+
+        Assert.DoesNotContain(queue.Groups, g => g.GroupId == mid.GroupId);
+        Assert.Equal(big.GroupId, Assert.Single(queue.Groups).GroupId);
+        Assert.Equal(3, queue.SingleRiders.Count); // no free seat left for singles
+    }
+
+    [Fact]
+    public async Task TopUp_NeverSplitsAGroupThatDoesNotFit()
+    {
+        var (coordinator, store, queue, rideId) = Loading();
+        LeaveEmptyGondolas(store, 1);
+        var group = queue.Enqueue(MakeGroup(3)); // needs 2 — does not fit
+        EnqueueSingles(queue, 1);
+
+        await coordinator.RunLoadingPassAsync(rideId, Ct);
+
+        Assert.Equal(group.GroupId, Assert.Single(queue.Groups).GroupId);
+        Assert.Equal(1, store.FreeSeatCount); // one single took one seat; no group member did
+        Assert.Empty(queue.SingleRiders);
+    }
+
+    [Fact]
+    public async Task TopUp_RunsWhenNoGroupFits_InTheSamePass()
+    {
+        var (coordinator, store, queue, rideId) = Loading();
+        LeaveEmptyGondolas(store, 1);
+        queue.Enqueue(MakeGroup(5)); // needs 3 — does not fit
+        EnqueueSingles(queue, 2);
+
+        await coordinator.RunLoadingPassAsync(rideId, Ct);
+
+        Assert.Equal(0, store.FreeSeatCount);
+        Assert.Empty(queue.SingleRiders);
+        Assert.Single(queue.Groups);
+    }
+
+    [Fact]
+    public async Task TopUp_RunsWhenTheGroupQueueIsEmpty()
+    {
+        var (coordinator, store, queue, rideId) = Loading();
+        EnqueueSingles(queue, 3);
+
+        await coordinator.RunLoadingPassAsync(rideId, Ct);
+
+        Assert.Equal(TotalSeats - 3, store.FreeSeatCount);
+        Assert.Empty(queue.SingleRiders);
+    }
+
+    [Fact]
+    public async Task TopUp_FillsEveryFreeSeat_InArrivalOrder()
+    {
+        var (coordinator, store, queue, rideId) = Loading();
+        LeaveEmptyGondolas(store, 2); // four free seats
+        var singles = EnqueueSingles(queue, 10);
+
+        await coordinator.RunLoadingPassAsync(rideId, Ct);
+
+        Assert.Equal(0, store.FreeSeatCount);
+        Assert.Equal(TotalSeats, store.GetTelemetry().BoardedPassengerCount);
+        // The four longest-waiting boarded; the rest keep their places.
+        Assert.Equal(singles.Skip(4), queue.SingleRiders);
+    }
+
+    [Fact]
+    public async Task TopUp_WithFewerRidersThanSeats_LeavesSeatsFree()
+    {
+        var (coordinator, store, queue, rideId) = Loading();
+        LeaveEmptyGondolas(store, 2); // four free seats
+        EnqueueSingles(queue, 2);
+
+        await coordinator.RunLoadingPassAsync(rideId, Ct);
+
+        Assert.Equal(2, store.FreeSeatCount);
+        Assert.Empty(queue.SingleRiders);
+    }
+
+    [Fact]
+    public async Task TopUp_OnAFullRide_TakesNobody()
+    {
+        var (coordinator, store, queue, rideId) = Loading();
+        LeaveEmptyGondolas(store, 0);
+        EnqueueSingles(queue, 3);
+
+        await coordinator.RunLoadingPassAsync(rideId, Ct);
+
+        Assert.Equal(0, queue.SingleRiderTakeCount);
+        Assert.Equal(3, queue.SingleRiders.Count);
+    }
+
+    [Fact]
+    public async Task TopUp_WithAnEmptySinglesLine_SeatsNobody()
+    {
+        var (coordinator, store, queue, rideId) = Loading();
+        LeaveEmptyGondolas(store, 2);
+
+        await coordinator.RunLoadingPassAsync(rideId, Ct);
+
+        Assert.Equal(1, queue.SingleRiderTakeCount);
+        Assert.Equal(4, store.FreeSeatCount);
+        Assert.Equal(RideState.Loading, store.CurrentState);
+    }
+
+    [Theory]
+    [InlineData(RideState.Idle)]
+    [InlineData(RideState.Safe)]
+    [InlineData(RideState.Started)]
+    public async Task TopUp_TakesAndSeatsNobody_WhenTheRideIsNotLoading(RideState state)
+    {
+        var store = NewStore();
+        if (state != RideState.Idle)
+        {
+            store.RequestStateTransition(RideState.Loading);
+            store.RequestStateTransition(RideState.Safe);
+        }
+
+        if (state == RideState.Started)
+        {
+            store.RequestStateTransition(RideState.Started);
+        }
+
+        var queue = new FakeRideQueueService();
+        EnqueueSingles(queue, 3);
+
+        await NewCoordinator(store, queue).RunLoadingPassAsync(Guid.NewGuid(), Ct);
+
+        Assert.Equal(state, store.CurrentState);
+        Assert.Equal(0, queue.SingleRiderTakeCount);
+        Assert.Equal(3, queue.SingleRiders.Count);
+        Assert.Equal(TotalSeats, store.FreeSeatCount);
+    }
+
+    [Fact]
+    public async Task TopUp_SeatsARiderWhoJoinsMidLoading_OnALaterPass()
+    {
+        var (coordinator, store, queue, rideId) = Loading();
+        LeaveEmptyGondolas(store, 1);
+        await coordinator.RunLoadingPassAsync(rideId, Ct);
+        Assert.Equal(2, store.FreeSeatCount);
+
+        var late = queue.EnqueueSingle(MakeSingle());
+        await coordinator.RunLoadingPassAsync(rideId, Ct);
+
+        Assert.Equal(1, store.FreeSeatCount);
+        Assert.DoesNotContain(late, queue.SingleRiders);
+    }
+
+    [Fact]
+    public async Task TopUp_WhenSeatingFails_ReturnsTheRidersToTheFront_InOrder()
+    {
+        var store = new Mock<IRideStore>();
+        store.SetupGet(s => s.CurrentState).Returns(RideState.Loading);
+        store.SetupGet(s => s.EmptyGondolaCount).Returns(0);
+        store.SetupGet(s => s.FreeSeatCount).Returns(2);
+        store
+            .Setup(s => s.SeatSingleRiders(It.IsAny<IReadOnlyList<PassengerWeight>>()))
+            .Throws(new DomainValidationException("no room after all"));
+        var queue = new FakeRideQueueService();
+        var singles = EnqueueSingles(queue, 3);
+        var coordinator = new RideLoadingCoordinator(store.Object, NullLogger<RideLoadingCoordinator>.Instance, queue);
+
+        await Assert.ThrowsAsync<DomainValidationException>(
+            () => coordinator.RunLoadingPassAsync(Guid.NewGuid(), Ct));
+
+        Assert.Equal(singles.Take(2), queue.Requeued);
+        Assert.Equal(singles, queue.SingleRiders);
+    }
+
+    [Fact]
+    public async Task TopUp_ClampsToTheSeatsFreeRightBeforeSeating_AndRequeuesTheRest()
+    {
+        var store = new Mock<IRideStore>();
+        store.SetupGet(s => s.CurrentState).Returns(RideState.Loading);
+        store.SetupGet(s => s.EmptyGondolaCount).Returns(0);
+        // Three seats when the take is sized, one by the time the riders are seated.
+        store.SetupSequence(s => s.FreeSeatCount).Returns(3).Returns(1).Returns(0);
+        IReadOnlyList<PassengerWeight>? seated = null;
+        store
+            .Setup(s => s.SeatSingleRiders(It.IsAny<IReadOnlyList<PassengerWeight>>()))
+            .Callback<IReadOnlyList<PassengerWeight>>(riders => seated = riders);
+        var queue = new FakeRideQueueService();
+        var singles = EnqueueSingles(queue, 4);
+        var coordinator = new RideLoadingCoordinator(store.Object, NullLogger<RideLoadingCoordinator>.Instance, queue);
+
+        await coordinator.RunLoadingPassAsync(Guid.NewGuid(), Ct);
+
+        Assert.Equal(singles[0].WeightInKilograms, Assert.Single(seated!).Kilograms);
+        Assert.Equal(singles.Skip(1).Take(2), queue.Requeued);
+        Assert.Equal(singles.Skip(1), queue.SingleRiders);
     }
 
     /// <summary>

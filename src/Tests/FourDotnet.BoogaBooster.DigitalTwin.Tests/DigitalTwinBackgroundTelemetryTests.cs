@@ -104,6 +104,36 @@ public sealed class DigitalTwinBackgroundTelemetryTests : IDisposable
         Assert.Equal(rideId, activity.GetTagItem("ride.id"));
         Assert.Equal(1, activity.GetTagItem("ride.groups.boarded"));
         Assert.Equal(4, activity.GetTagItem("ride.passengers.boarded"));
+        Assert.Equal(0, activity.GetTagItem("ride.single_riders.seated"));
+    }
+
+    [Fact]
+    public async Task ALoadingPassThatOnlySeatsSingleRiders_IsTraced_AndCounted()
+    {
+        var store = NewStore();
+        store.RequestStateTransition(RideState.Loading);
+        var queue = new StubQueue();
+        for (var number = 1; number <= 3; number++)
+        {
+            queue.EnqueueSingle(new PersonDto(number, $"Single {number}", 70));
+        }
+
+        var rideId = Guid.NewGuid();
+        var coordinator = Coordinator(store, queue);
+
+        using (_telemetry.Scope())
+        {
+            await coordinator.RunLoadingPassAsync(rideId, Ct);
+        }
+
+        var activity = _telemetry.Activity(LoadingPassOperation);
+        Assert.Equal(rideId, activity.GetTagItem("ride.id"));
+        Assert.Equal(0, activity.GetTagItem("ride.groups.boarded"));
+        Assert.Equal(3, activity.GetTagItem("ride.single_riders.seated"));
+        Assert.Equal(3, activity.GetTagItem("ride.passengers.boarded"));
+
+        var measurement = _telemetry.Measurement(BoardedCounter, recorded => recorded.Value == 3);
+        Assert.Empty(measurement.Tags);
     }
 
     [Fact]
@@ -208,8 +238,11 @@ public sealed class DigitalTwinBackgroundTelemetryTests : IDisposable
     private sealed class StubQueue : IRideQueueService
     {
         private readonly List<QueuedGroupDto> _groups = [];
+        private readonly Queue<PersonDto> _singles = new();
 
         internal void Enqueue(QueuedGroupDto group) => _groups.Add(group);
+
+        internal void EnqueueSingle(PersonDto person) => _singles.Enqueue(person);
 
         public Task<IReadOnlyList<QueuedGroupDto>> EnqueueGroupAsync(
             Guid rideId,
@@ -217,7 +250,7 @@ public sealed class DigitalTwinBackgroundTelemetryTests : IDisposable
             CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public GetQueueStatusResponse GetStatus(Guid rideId)
-            => new(rideId, _groups.Count, _groups.Sum(group => group.Size), [.. _groups], 0, []);
+            => new(rideId, _groups.Count, _groups.Sum(group => group.Size), [.. _groups], _singles.Count, [.. _singles]);
 
         public Task<PersonDto> EnqueueSingleRiderAsync(Guid rideId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
@@ -225,7 +258,16 @@ public sealed class DigitalTwinBackgroundTelemetryTests : IDisposable
         public Task<IReadOnlyList<PersonDto>> TakeSingleRidersAsync(
             Guid rideId,
             int count,
-            CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<PersonDto>>([]);
+            CancellationToken cancellationToken)
+        {
+            var taken = new List<PersonDto>();
+            while (taken.Count < count && _singles.TryDequeue(out var person))
+            {
+                taken.Add(person);
+            }
+
+            return Task.FromResult<IReadOnlyList<PersonDto>>(taken);
+        }
 
         public Task RequeueSingleRidersAsync(
             Guid rideId,
