@@ -23,6 +23,7 @@ The ride loads by whole groups only: a group boards just when `ceil(N/2)` **empt
 
 - `ride-loading`: boarding against an empty *group* queue no longer means nobody is seated — the single-rider top-up may still fill free seats.
 - `gondola-boarding`: an odd group member still never shares with another *group*, but a single rider may take the free seat beside them.
+- `weather-driven-queue-fill`: the 4–8 default budget and the capacity limit now apply to the group queue; single riders arrive on top from their own bounds and are capped by their own line's maximum.
 
 ## Impact
 
