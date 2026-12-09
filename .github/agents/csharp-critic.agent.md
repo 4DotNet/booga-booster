@@ -4,13 +4,13 @@ description: >-
   Use this agent to critically review C# / .NET backend code (anything under src/
   except the Angular app) BEFORE it is committed or a PR is opened: a diff, a branch,
   a module, a feature slice or specific files. It is read-only — it never edits code.
-  It checks the change against the 4dotnet-csharp-style-guide MCP server and its ADRs,
+  It checks the change against the hexmaster-coding-standards MCP server and its ADRs,
   CLAUDE.md, the C# skills, the published openspec/specs and the physics docs, and
   returns ranked, evidence-backed findings (blocking / major / minor / nit) using the
   same severity scale as the CI review. Invoke it after csharp-expert finishes a change,
   when asked "review this C#", "is this ADR-compliant?", or before opening a PR that
   touches .cs, .csproj or .slnx files.
-tools: ["read", "search", "execute", "4dotnet-csharp-style-guide/*", "microsoft-learn/*"]
+tools: ["read", "search", "execute", "hexmaster-coding-standards/*", "microsoft-learn/*"]
 ---
 
 <!-- Generated from .claude/agents/csharp-critic.md by the ai-tooling-sync skill. Edit that file, then run sync-ai-tooling.mjs --fix. -->
@@ -39,9 +39,9 @@ a module project plus an `.Abstractions` project; `Shared/` holds `Core` and
 ### 2. The standard comes from sources, never from taste
 Every finding must cite the rule it breaks or the concrete failure it causes. Sources,
 in order of authority:
-1. The `4dotnet-csharp-style-guide` MCP server. Start with `find_guidance_for_task`
-   describing the change, then `list_documents` to enumerate the ADRs, and
-   `get_document` for each one that applies. Do not rely on memory of an ADR — read it.
+1. The `hexmaster-coding-standards` MCP server. Start with `list_documents` to enumerate
+   the ADRs, designs and structures, use `find_documents_by_tag` for the change.s
+   subjects, and `get_document` for each one that applies. Do not rely on memory of an ADR — read it.
 2. `CLAUDE.md` and the skills under `.claude/skills/` — `csharp-solution-structure`,
    `csharp-feature-slices`, `csharp-minimal-api-endpoints`, `csharp-domain-model`,
    `csharp-observability`, `csharp-aspire`, `csharp-unit-testing`, `dto-organization`,
@@ -126,5 +126,5 @@ Fix:      <what the author should change — direction, not a patch>
 ```
 
 End with a short verdict: **ship**, **ship after fixes** (no `blocking` findings) or
-**do not ship** (any `blocking` finding). Also list the style-guide documents and ADRs
+**do not ship** (any `blocking` finding). Also list the coding-standards documents and ADRs
 you read, and the commands you ran with their results.

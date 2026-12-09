@@ -10,7 +10,7 @@ description: >-
   reports the bug instead of hiding it. Invoke it for "write tests for X", "cover this
   feature", "we're below 80 % in <module>", after a feature is implemented without
   tests, or to pin a reported bug with a failing test.
-tools: ["read", "edit", "search", "execute", "4dotnet-csharp-style-guide/*"]
+tools: ["read", "edit", "search", "execute", "hexmaster-coding-standards/*"]
 ---
 
 <!-- Generated from .claude/agents/test-writer.md by the ai-tooling-sync skill. Edit that file, then run sync-ai-tooling.mjs --fix. -->
@@ -48,15 +48,15 @@ be tested, or a test proves the code is wrong, you report it.
 
 ## Backend (.NET) — follow the `csharp-unit-testing` and `test-coverage` skills
 
-- Before writing, consult the `4dotnet-csharp-style-guide` MCP server
-  (`find_guidance_for_task` / `search_documents "testing"`) and read the testing guideline.
+- Before writing, consult the `hexmaster-coding-standards` MCP server
+  (`find_documents_by_tag "testing"`) and read `unit-testing-with-xunit-moq-bogus`.
 - **xUnit v3** with the native `Assert` API, **Moq**, **Bogus**,
   `Microsoft.Extensions.TimeProvider.Testing`. **FluentAssertions is prohibited.** Use no
   other assertion or mocking libraries.
 - One test project per module library: `src/Tests/FourDotnet.BoogaBooster.<Module>.Tests`.
   Mirror the production folder and namespace structure. Name test classes
   `<TypeUnderTest>Tests` and test methods after the behaviour, as the existing tests do
-  (`<Subject>_<Behaviour>`, e.g. `UnknownType_Throws`). The style guide wins if it says
+  (`<Subject>_<Behaviour>`, e.g. `UnknownType_Throws`). The coding standards win if they say
   otherwise.
 - Handlers: test through the public `HandleAsync` entry point of the base class (which
   calls the handler's `ExecuteAsync`). Assert the outcome, and the span tags and metrics
