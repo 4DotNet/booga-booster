@@ -3,7 +3,7 @@ using FourDotnet.BoogaBooster.Weather.Abstractions;
 namespace FourDotnet.BoogaBooster.Weather.Application;
 
 /// <summary>
-/// Exposes the current conditions to other modules (ADR-0004) by reading the
+/// Exposes the current conditions to other modules (modular-monolith-project-structure) by reading the
 /// consistent snapshot from the <see cref="IWeatherStore"/>.
 /// </summary>
 public sealed class WeatherConditionProvider : IWeatherConditionProvider

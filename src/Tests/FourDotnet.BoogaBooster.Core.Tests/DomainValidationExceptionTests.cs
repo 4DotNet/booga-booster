@@ -4,7 +4,7 @@ using Xunit;
 namespace FourDotnet.BoogaBooster.Core.Tests;
 
 /// <summary>
-/// Covers both constructors of <see cref="DomainValidationException"/> (ADR-0003).
+/// Covers both constructors of <see cref="DomainValidationException"/> (pragmatic-domain-driven-design).
 /// </summary>
 public class DomainValidationExceptionTests
 {

@@ -13,7 +13,7 @@ using Xunit;
 namespace FourDotnet.BoogaBooster.Queue.Tests;
 
 /// <summary>
-/// Verifies the module composition entry point (ADR-0007): a single
+/// Verifies the module composition entry point (repo convention: module-owned endpoints, see CLAUDE.md): a single
 /// <see cref="QueueModuleExtensions.AddQueueModule"/> call registers everything
 /// the Queue module needs.
 /// </summary>
@@ -57,7 +57,7 @@ public class QueueModuleExtensionsTests
     [Fact]
     public void AddQueueModule_RegistersFeatureHandlers()
     {
-        // Endpoints inject handlers by interface (ADR-0005), so registration must be
+        // Endpoints inject handlers by interface (cqrs-for-aspnet-apis), so registration must be
         // against the interface, not the concrete handler.
         var builder = BuildHost();
 

@@ -3,7 +3,7 @@ using FourDotnet.BoogaBooster.Core;
 namespace FourDotnet.BoogaBooster.Weather.Domain;
 
 /// <summary>
-/// Wind speed on the Beaufort scale (0–12), validated on construction (ADR-0003).
+/// Wind speed on the Beaufort scale (0–12), validated on construction (pragmatic-domain-driven-design).
 /// </summary>
 public sealed record Wind
 {

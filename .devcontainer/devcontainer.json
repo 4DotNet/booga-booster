@@ -2,7 +2,7 @@
 // Works unchanged in local VS Code Dev Containers and in GitHub Codespaces.
 {
   "name": "BoogaBooster",
-  "image": "mcr.microsoft.com/devcontainers/dotnet:10.0",
+  "image": "mcr.microsoft.com/devcontainers/dotnet:11.0",
 
   "features": {
     "ghcr.io/devcontainers/features/node:1": {
@@ -29,7 +29,7 @@
   },
 
   "remoteEnv": {
-    // Global .NET tools - the 4dotnet-csharp-style-guide MCP server is launched by bare name.
+    // Global .NET tools (dotnet tool install -g) are found by bare name.
     "PATH": "${containerEnv:PATH}:/home/vscode/.dotnet/tools"
   },
 

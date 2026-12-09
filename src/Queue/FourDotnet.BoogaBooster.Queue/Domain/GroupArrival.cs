@@ -4,7 +4,7 @@ namespace FourDotnet.BoogaBooster.Queue.Domain;
 
 /// <summary>
 /// A validated value object describing a group of people arriving at a ride
-/// (ADR-0003). Sets multiple values at once (group identity plus its members), so
+/// (pragmatic-domain-driven-design). Sets multiple values at once (group identity plus its members), so
 /// it is fully validated on construction and can never exist empty or malformed.
 /// Groups of real people are produced by <see cref="Filling.PersonGenerator"/>.
 /// </summary>

@@ -20,10 +20,10 @@ runs on a fixed 1/120 s timestep and is **deterministic**; telemetry publishes a
 ## Non-negotiable rules
 
 1. **Before writing, changing or designing any C#, consult the
-   `4dotnet-csharp-style-guide` MCP server first.** It is authoritative on target
+   `hexmaster-coding-standards` MCP server first.** It is authoritative on target
    framework, API style, DDD/value objects, solution and folder structure, and testing
-   tooling. If it conflicts with existing code, follow the guide and flag the
-   discrepancy.
+   tooling. If it conflicts with existing code, follow the standards and flag the
+   discrepancy — unless the conflict is a listed *deliberate exception* (below).
 2. **Modules reference other modules' `.Abstractions` project only** — never another
    module project.
 3. **No endpoint mappings in `Api/Program.cs`.** Endpoints belong to the owning module's
@@ -31,7 +31,7 @@ runs on a fixed 1/120 s timestep and is **deterministic**; telemetry publishes a
 4. **No business logic in endpoints.** Parse the request into a command/query and
    dispatch to an `ICommandHandler<T>` / `IQueryHandler<T,R>`.
 5. **Handlers implement `ExecuteAsync`, not `HandleAsync`.** The CQRS base classes own
-   the ADR-0009 instrumentation (activity, timing, outcome counter, duration
+   the `adopt-opentelemetry-for-observability` instrumentation (activity, timing, outcome counter, duration
    histogram); a handler adds only its own span tags by overriding `EnrichActivity`
    (plus `EnrichActivityWithResponse` on a query) and its own domain metrics through
    `BoogaBoosterTelemetry.Meter`. OTEL is configured only in `ServiceDefaults`.
@@ -66,7 +66,7 @@ src/
 are **built and tested** (~330 xUnit v3 tests, 23 Vitest spec files). `Controller/` is
 an **empty scaffold** — two `.csproj` files and nothing else.
 
-## Backend — .NET 10 modular monolith
+## Backend — .NET 11 modular monolith
 
 Each bounded context is a folder with two projects: `FourDotnet.BoogaBooster.<Module>`
 (domain + application + features + endpoints) and
@@ -196,15 +196,34 @@ branch from `development`; the work lands as very frequent, logical Conventional
 when every task is done the branch is pushed and a PR into `development` is opened with
 `gh`. The agent never merges the PR.
 
-## Known style-guide discrepancies
+## Deliberate exceptions to the HexMaster standards
+
+The repo keeps its existing architecture where HexMaster differs. Follow the repo rule;
+do **not** "fix" these (full list in `CLAUDE.md`):
+
+- **Target framework** — `net11.0` everywhere (HexMaster `adopt-dotnet-10` says
+  `net10.0`); SDK `11.0.101` in `global.json`.
+- **Single API host; each module owns its `Endpoints/`**; exactly two projects per
+  module; test projects in `src/Tests/`.
+- **Names** — `Shared/…Core`, `IntegrationMessages`, `Domain/`, `Application/`,
+  `<Module>ModuleExtensions.cs`.
+- **CQRS mandatory** with the `CommandHandler<T>`/`QueryHandler<T,R>` base classes
+  (`HandleAsync` → `ExecuteAsync`); no MediatR; controllers prohibited.
+- **Domain model** — `DomainModel` base, validating `SetX()` methods,
+  `DomainValidationException`.
+- **One telemetry source** (`BoogaBoosterTelemetry`, registered in ServiceDefaults).
+- **DTOs** — per-feature `DataTransferObjects/<Feature>/`, never shared across modules.
+- **Tests** — `xunit.v3` plus `Microsoft.Extensions.TimeProvider.Testing`.
+
+## Known coding-standards discrepancies
 
 Do not copy these; fix them when you touch the surrounding code.
 
 - **DTO placement.** The mandated layout is
   `<Module>.Abstractions/DataTransferObjects/<Feature>/` holding `<Feature>Request` and
-  `<Feature>Response`. Today the Queue module's DTOs (`PersonDto`, `QueuedGroupDto`,
-  `QueueStatusDto`) sit at the Abstractions project root, and the DigitalTwin/Weather
-  request records are declared inline inside their `Endpoints` classes.
+  `<Feature>Response`. Today the DigitalTwin/Weather request records are declared
+  inline inside their `Endpoints` classes, and `WeatherConditionDto` and the
+  DigitalTwin telemetry records sit at their Abstractions project root.
 
 ## Common commands
 
@@ -246,7 +265,7 @@ and `copilot mcp list` shows user-scoped servers only.
 
 | Server | Use it for |
 | --- | --- |
-| `4dotnet-csharp-style-guide` | **Authoritative** for all C# and solution-design decisions. Query first, every time. Needs the `4dotnet-csharp-style-guide` executable on `PATH`. |
+| `hexmaster-coding-standards` | **Authoritative** for all C# and solution-design decisions. Query first, every time. Remote HTTP server (`https://standards-mcp.hexmaster.nl`); nothing to install. |
 | `primeng` | PrimeNG 22 component API, props, events, theming, accessibility. |
 | `microsoft-learn` | Official Microsoft/Azure docs and code samples. |
 | `blender` | Drives a running Blender (`designs/3d/ride-design.blend`). Needs `uv` on `PATH` and the MCP for Blender addon running in Blender. |
@@ -255,7 +274,7 @@ and `copilot mcp list` shows user-scoped servers only.
 
 Shared with Claude Code from `.claude/`; Copilot CLI and VS Code read them natively.
 
-- **Agents** — authors `csharp-expert` (C#; style-guide and ADR-driven) and
+- **Agents** — authors `csharp-expert` (C#; coding-standards and ADR-driven) and
   `angular-architect` (Angular; zoneless, signal-first, PrimeNG-aware); read-only critics
   `csharp-critic` and `angular-critic` (run on every change before commit/PR);
   `api-contract-guardian` (C# DTOs ⇄ TypeScript models — both sides change together);
@@ -263,7 +282,7 @@ Shared with Claude Code from `.claude/`; Copilot CLI and VS Code read them nativ
   coverage, edits nothing); `issue-triager` (triages one GitHub issue; the
   `github-issue-triage` skill runs one per issue without `triaged`/`unclear`, and
   `unclear` pauses triage until a human removes it).
-- **Skills** — the C# style-guide set (`csharp-solution-structure`,
+- **Skills** — the C# coding-standards set (`csharp-solution-structure`,
   `csharp-feature-slices`, `csharp-minimal-api-endpoints`, `csharp-domain-model`,
   `csharp-observability`, `csharp-aspire`, `csharp-unit-testing`), `dto-organization`,
   `test-coverage`, `git-workflow`, `github-issue-triage`, `ai-tooling-sync`, and the `openspec-*`

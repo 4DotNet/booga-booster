@@ -1,7 +1,8 @@
 ---
 name: csharp-unit-testing
 description: >-
-  Backend unit-testing tooling and layout rules (guideline-unit-testing). Use
+  Backend unit-testing tooling and layout rules
+  (unit-testing-with-xunit-moq-bogus). Use
   whenever writing, changing or reviewing a .NET test, creating a test project,
   choosing an assertion or mocking approach, adding a test package reference, or
   generating fake data. xUnit v3 with the native Assert API, Moq for mocking,
@@ -19,21 +20,23 @@ This skill covers **how** backend tests are written and where they live. The
 ## Non-negotiable
 
 - **xUnit with the `xunit.v3` NuGet package.** Never use the older xUnit v2
-  packages. (`guideline-unit-testing-r1`)
+  packages. (repo convention — deliberate exception, see CLAUDE.md)
 - **Assertions use the .NET-native xUnit `Assert` API.** Never add a separate
-  fluent-assertion library. (`guideline-unit-testing-r6`)
+  fluent-assertion library. (`unit-testing-with-xunit-moq-bogus`)
 - **FluentAssertions is prohibited** — it ships under a commercial licence. If you
-  find it referenced, flag it and replace the assertions. (`guideline-unit-testing-r2`)
+  find it referenced, flag it and replace the assertions. (`unit-testing-with-xunit-moq-bogus` — no further test
+  libraries without an ADR)
 - **Moq for mocking, Bogus for fake data** (recommended defaults — use them unless
-  there is a stated reason not to). (`guideline-unit-testing-r3`)
+  there is a stated reason not to). (`unit-testing-with-xunit-moq-bogus`)
 - **One dedicated test project per module library**, named after the library with a
   `.Tests` suffix (`FourDotnet.BoogaBooster.Weather` →
   `FourDotnet.BoogaBooster.Weather.Tests`). Never share one test project across
-  modules. (`guideline-unit-testing-r4`)
+  modules. (`unit-testing-with-xunit-moq-bogus`, `modular-solution-structure`)
 - **Test projects live in `src/Tests/`**, not inside the module folder.
-  (`guideline-unit-testing-r4`)
+  (repo convention — deliberate exception, see CLAUDE.md)
 - **≥ 80 % line coverage of the module library**; `.Abstractions` projects are
-  excluded from the threshold. (`guideline-unit-testing-r5` — see `test-coverage`)
+  excluded from the threshold. (`unit-testing-with-xunit-moq-bogus`, `modular-solution-structure` — see
+  `test-coverage`)
 
 ## Determinism
 
@@ -101,6 +104,7 @@ dotnet test BoogaBooster.slnx --collect:"XPlat Code Coverage" --results-director
 
 ## Read further
 
-`get_document` with `guideline-unit-testing` on the
-`4dotnet-csharp-style-guide` MCP server, or `get_rules` with
-`appliesTo: "tests"` for the checkable rule list.
+`get_document` with `unit-testing-with-xunit-moq-bogus` on the
+`hexmaster-coding-standards` MCP server, or `find_documents_by_tag` with `testing`.
+Where it differs from this skill (`xunit.v3`, test location, the
+`TimeProvider.Testing` package), the deliberate exceptions in `CLAUDE.md` win.

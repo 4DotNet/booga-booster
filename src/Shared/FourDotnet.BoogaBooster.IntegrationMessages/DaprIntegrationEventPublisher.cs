@@ -12,7 +12,7 @@ namespace FourDotnet.BoogaBooster.IntegrationMessages;
 /// <see cref="IntegrationMessagingDefaults.PubSubName"/>.
 /// </summary>
 /// <remarks>
-/// Each publish is a producer span from the shared activity source (ADR-0009), so it
+/// Each publish is a producer span from the shared activity source (adopt-opentelemetry-for-observability), so it
 /// nests under the handler activity that caused it via <see cref="Activity.Current"/>
 /// and an event that never left the process is visible in the trace.
 /// </remarks>

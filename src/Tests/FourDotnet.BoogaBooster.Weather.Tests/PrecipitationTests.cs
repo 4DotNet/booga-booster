@@ -7,7 +7,7 @@ namespace FourDotnet.BoogaBooster.Weather.Tests;
 
 /// <summary>
 /// Covers the cross-field validation invariants of the <see cref="Precipitation"/>
-/// value object (ADR-0003).
+/// value object (pragmatic-domain-driven-design).
 /// </summary>
 public sealed class PrecipitationTests
 {

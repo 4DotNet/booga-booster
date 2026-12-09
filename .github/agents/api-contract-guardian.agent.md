@@ -10,7 +10,7 @@ description: >-
   mis-renders server data; or when asked "are the frontend and backend contracts in
   sync?". In audit mode it reports drift; in fix mode it updates both sides together,
   with tests on both sides.
-tools: ["read", "edit", "search", "execute", "4dotnet-csharp-style-guide/*"]
+tools: ["read", "edit", "search", "execute", "hexmaster-coding-standards/*"]
 ---
 
 <!-- Generated from .claude/agents/api-contract-guardian.md by the ai-tooling-sync skill. Edit that file, then run sync-ai-tooling.mjs --fix. -->
@@ -30,7 +30,7 @@ an API with two implementations that must agree **exactly**.
 - The HTTP surface is each module's `Endpoints/` class: `DigitalTwinEndpoints`
   (`/ride/...`, including the SSE stream `/ride/telemetry/stream`), `QueueEndpoints`
   (`/rides/{rideId}/queue`) and `WeatherEndpoints` (`/weather/...`). Request records that
-  are still declared inline in an `Endpoints` class are a known style-guide discrepancy.
+  are still declared inline in an `Endpoints` class are a known coding-standards discrepancy.
 - The serialisation settings are whatever ASP.NET Core minimal APIs apply by default,
   unless the code configures something else. Check before you assume: `grep` for
   `ConfigureHttpJsonOptions`, `JsonSerializerOptions`, `JsonStringEnumConverter` and
@@ -81,8 +81,8 @@ an API with two implementations that must agree **exactly**.
 6. **SSE needs special care.** Verify the event name(s), the payload shape and the
    reconnect behaviour on both sides of `/ride/telemetry/stream`, and that the frontend
    parses `event.data` into the DTO type through the mapping function.
-7. **Stay inside the architecture.** Backend changes follow the `4dotnet-csharp-style-guide`
-   MCP server (consult `find_guidance_for_task` before editing C#) and the
+7. **Stay inside the architecture.** Backend changes follow the `hexmaster-coding-standards`
+   MCP server (consult `list_documents` / `find_documents_by_tag` before editing C#) and the
    `dto-organization` skill. Frontend changes follow the app's `.claude/CLAUDE.md`. If a
    contract fix needs more than DTOs, mappers and their tests — new endpoint logic, new
    UI — stop and hand it to `csharp-expert` or `angular-architect`.

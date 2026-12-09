@@ -1,8 +1,9 @@
 ---
 name: csharp-solution-structure
 description: >-
-  Mandatory .NET solution, module and project layout (ADR-0001, ADR-0004,
-  ADR-0008). Use whenever adding, renaming or moving a .NET project, creating a
+  Mandatory .NET solution, module and project layout
+  (modular-monolith-project-structure, modular-solution-structure, plus the
+  repo exceptions in CLAUDE.md). Use whenever adding, renaming or moving a .NET project, creating a
   new module or bounded context, editing a .csproj or .slnx, setting a target
   framework, deciding which project a type belongs in, adding a project
   reference, or reviewing cross-module coupling. Every bounded context is
@@ -12,30 +13,32 @@ description: >-
 
 # C# Solution and Module Structure
 
-The layout below is **mandatory** — ADR-0004 states no other layout is permitted.
+The layout below is **mandatory** — no other layout is permitted in this repo. It
+follows `modular-monolith-project-structure`, with the deliberate exceptions listed
+in `CLAUDE.md`.
 When you find a violation while working on something else, flag it; when a
 requested change would create one, put the code in the correct place instead and
 say so.
 
 ## Non-negotiable
 
-- **`net10.0` in every project.** Never target a lower framework. (`adr-0001-r1`,
-  `adr-0001-r2`)
-- **The whole solution is rooted under `src/`.** (`adr-0004-r3`)
+- **`net11.0` in every project.** Never target a lower framework.
+  (repo convention — deliberate exception, see CLAUDE.md) — `adopt-dotnet-10` still names `net10.0`.
+- **The whole solution is rooted under `src/`.** (`modular-monolith-project-structure`)
 - **One module per bounded context, exactly two projects**: the module project
   and its `.Abstractions` project, both inside a folder named after the module.
-  (`adr-0004-r2`)
+  (repo convention — deliberate exception, see CLAUDE.md)
 - **Cross-module references point at `.Abstractions` only** — never at another
-  module's implementation project. (`adr-0004`)
+  module's implementation project. (`modular-monolith-project-structure`)
 - **This solution is a Modular Monolith**: one root API project hosting every
-  module. Never add a per-module API project. (`adr-0004-r1`)
+  module. Never add a per-module API project. (repo convention — deliberate exception, see CLAUDE.md)
 - **`Shared/` holds genuinely cross-cutting plumbing only** — DDD base classes,
   CQRS abstractions, integration messages. Never module-specific logic.
-  (`adr-0004-r3`)
-- **Aspire projects live in `src/Aspire/`.** (`adr-0008-r2`)
+  (`modular-solution-structure`; the `Shared/` folder name is a repo convention)
+- **Aspire projects live in `src/Aspire/`.** (`modular-solution-structure`)
 - **Test projects live in `src/Tests/`**, one per module library, named
   `<ModuleLibrary>.Tests`. Never inside the module folder, never shared across
-  modules. (`guideline-unit-testing-r4`)
+  modules. (repo convention — deliberate exception, see CLAUDE.md)
 
 ## The layout
 
@@ -78,12 +81,14 @@ Existing modules: `Controller`, `DigitalTwin`, `Queue`, `Weather`.
   project.
 - Module-specific logic that has drifted into `Shared/`.
 - A new project not added to `BoogaBooster.slnx`.
-- A `<TargetFramework>` below `net10.0`, or a project missing the element.
+- A `<TargetFramework>` below `net11.0`, or a project missing the element.
 - A test project inside a module folder instead of `src/Tests/`.
 
 ## Read further
 
 For rationale, the microservices variant, or a case the rules above do not
-settle, read the source ADRs from the `4dotnet-csharp-style-guide` MCP server:
-`get_document` with `adr-0004` (structure), `adr-0001` (target framework),
-`adr-0008` (Aspire folder).
+settle, use `get_document` on the `hexmaster-coding-standards` MCP server with
+`modular-monolith-project-structure` and `modular-solution-structure` (structure),
+`adopt-dotnet-10` (target framework) and `adopt-aspire-for-aspnet-web-services`
+(Aspire). Where they differ from this skill, the deliberate exceptions in
+`CLAUDE.md` win.

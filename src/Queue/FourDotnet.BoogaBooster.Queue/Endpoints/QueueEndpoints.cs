@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Routing;
 namespace FourDotnet.BoogaBooster.Queue.Endpoints;
 
 /// <summary>
-/// HTTP endpoints owned by the Queue module (ADR-0007). The API host maps them by
+/// HTTP endpoints owned by the Queue module (repo convention: module-owned endpoints, see CLAUDE.md). The API host maps them by
 /// calling <see cref="MapQueueEndpoints"/>; it contains no endpoint mappings itself.
 /// Each endpoint maps its request to a command/query and dispatches to the injected
 /// handler — no business logic lives here.

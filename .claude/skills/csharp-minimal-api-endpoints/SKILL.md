@@ -1,7 +1,8 @@
 ---
 name: csharp-minimal-api-endpoints
 description: >-
-  HTTP endpoint rules for the .NET backend (ADR-0002, ADR-0007). Use whenever
+  HTTP endpoint rules for the .NET backend (minimal-apis-over-controllers,
+  minimal-api-endpoint-organization, plus the repo exceptions in CLAUDE.md). Use whenever
   adding, changing, moving or reviewing an HTTP endpoint, route, route group or a
   module's HTTP surface, and whenever wiring a module into a host. Minimal APIs
   only — controllers are prohibited. Endpoint mappings live in the owning
@@ -17,20 +18,22 @@ composition root that calls two extension methods per module and nothing else.
 ## Non-negotiable
 
 - **Minimal APIs only.** Never add a controller or a controller-based endpoint.
-  (`adr-0002-r1`, `adr-0002-r2`)
+  (`minimal-apis-over-controllers`; the outright ban is a repo convention —
+  deliberate exception, see CLAUDE.md)
 - **All endpoint mappings live in the module library**, in an `Endpoints`
   namespace. The API project contains **no** endpoint mappings — never add one to
-  `Api/Program.cs`. (`adr-0007-r1`)
-- **Exactly two public extension methods per module** (`adr-0007-r2`):
+  `Api/Program.cs`. (repo convention — deliberate exception, see CLAUDE.md)
+- **Exactly two public extension methods per module** (repo convention):
   - `Add<Module>Module()` on `IHostApplicationBuilder` — registers everything the
     module needs, including its feature handlers.
   - `Map<Module>Endpoints()` on the web app — maps every endpoint the module owns.
 - **Endpoints contain no business logic.** Parse and validate the request into a
   command or query, dispatch it to an injected `ICommandHandler<T>` /
-  `IQueryHandler<T,R>`, shape the result into an HTTP response. (`adr-0005-r2`)
+  `IQueryHandler<T,R>`, shape the result into an HTTP response. (`cqrs-for-aspnet-apis`,
+  `feature-slices-within-modules`)
 - **Use `MapGroup` pragmatically, not dogmatically** — group where it genuinely
   removes repetition of prefix, tags, filters or metadata; do not force a group
-  that adds ceremony for a single route. (`adr-0007`)
+  that adds ceremony for a single route. (repo convention)
 - **Request and response bodies are DTOs from the module's `.Abstractions`
   project** — see the `dto-organization` skill. Never declare a request record
   inline in the endpoints class.
@@ -93,5 +96,8 @@ an event.
 
 ## Read further
 
-`get_document` on the `4dotnet-csharp-style-guide` MCP server: `adr-0002`
-(minimal APIs) and `adr-0007` (module-owned endpoints, portability rationale).
+`get_document` on the `hexmaster-coding-standards` MCP server:
+`minimal-apis-over-controllers` (minimal APIs) and
+`minimal-api-endpoint-organization` (route groups, file layout). HexMaster places
+`Endpoints/` in an API project; here the module owns them — the deliberate
+exceptions in `CLAUDE.md` win.

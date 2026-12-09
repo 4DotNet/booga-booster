@@ -3,7 +3,7 @@ namespace FourDotnet.BoogaBooster.DigitalTwin.Abstractions;
 /// <summary>
 /// Cross-module read access to the ride's current telemetry snapshot. Other
 /// modules depend on this abstraction only — never on the DigitalTwin module's
-/// internals (ADR-0004).
+/// internals (modular-monolith-project-structure).
 /// </summary>
 public interface IRideTelemetryProvider
 {

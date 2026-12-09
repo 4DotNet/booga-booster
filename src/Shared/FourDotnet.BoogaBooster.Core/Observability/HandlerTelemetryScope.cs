@@ -4,7 +4,7 @@ using System.Diagnostics.Metrics;
 namespace FourDotnet.BoogaBooster.Core.Observability;
 
 /// <summary>
-/// The instrumentation plumbing shared by the CQRS base classes (ADR-0009): it starts
+/// The instrumentation plumbing shared by the CQRS base classes (adopt-opentelemetry-for-observability): it starts
 /// the activity, times the invocation and records the outcome counter and duration
 /// histogram, so a concrete handler only adds its own tags and domain metrics.
 /// A mutable struct rather than a class so an instrumented handler allocates nothing.

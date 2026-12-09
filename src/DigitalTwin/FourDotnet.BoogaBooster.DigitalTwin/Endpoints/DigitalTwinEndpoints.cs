@@ -20,7 +20,7 @@ using Microsoft.AspNetCore.Routing;
 namespace FourDotnet.BoogaBooster.DigitalTwin.Endpoints;
 
 /// <summary>
-/// HTTP endpoints owned by the DigitalTwin module (ADR-0007). The API host maps them
+/// HTTP endpoints owned by the DigitalTwin module (repo convention: module-owned endpoints, see CLAUDE.md). The API host maps them
 /// with <see cref="MapDigitalTwinEndpoints"/>; it contains no endpoint mappings
 /// itself. Each endpoint maps its request to a command/query and dispatches to the
 /// injected handler — no business logic lives here. Broken invariants surface as a

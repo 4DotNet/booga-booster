@@ -12,7 +12,7 @@ using Xunit;
 namespace FourDotnet.BoogaBooster.DigitalTwin.Tests;
 
 /// <summary>
-/// Covers what the DigitalTwin's background work reports (ADR-0009): the 120 Hz
+/// Covers what the DigitalTwin's background work reports (adopt-opentelemetry-for-observability): the 120 Hz
 /// physics loop is measured with a counter and a histogram and starts <em>no</em>
 /// activity per tick (design D4), while a loading pass that boards a group — or one
 /// that throws — does get a span.

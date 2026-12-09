@@ -12,7 +12,7 @@ using Microsoft.Extensions.Hosting;
 namespace FourDotnet.BoogaBooster.Weather;
 
 /// <summary>
-/// Composition entry point for the Weather module (ADR-0007). A host wires the
+/// Composition entry point for the Weather module (repo convention: module-owned endpoints, see CLAUDE.md). A host wires the
 /// module up with <see cref="AddWeatherModule"/> and
 /// <see cref="Endpoints.WeatherEndpoints.MapWeatherEndpoints"/>.
 /// </summary>
@@ -41,7 +41,7 @@ public static class WeatherModuleExtensions
         // Publishes weather updates through the central integration-messages publisher.
         services.TryAddSingleton<IWeatherUpdatePublisher, IntegrationWeatherUpdatePublisher>();
 
-        // Feature handlers (CQRS — ADR-0005/0006).
+        // Feature handlers (CQRS — cqrs-for-aspnet-apis, feature-slices-within-modules).
         services.AddScoped<IQueryHandler<GetWeatherQuery, WeatherConditionDto>, GetWeatherQueryHandler>();
         services.AddScoped<ICommandHandler<StartPrecipitationCommand>, StartPrecipitationCommandHandler>();
         services.AddScoped<ICommandHandler<StartStrongWindCommand>, StartStrongWindCommandHandler>();
