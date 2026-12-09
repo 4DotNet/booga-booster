@@ -114,6 +114,56 @@ public static class RideParameters
     /// <summary>Latest a seated passenger pulls their restraint down.</summary>
     public static readonly TimeSpan MaxRestraintCloseDelay = TimeSpan.FromSeconds(10);
 
+    // --- Rider experience (docs/06-rider-experience.md) ---
+    // Ratings are points on the [0, 100] scale; intensity is a percentage of MaxGForce.
+
+    /// <summary>
+    /// Happiness gained per second when the experienced intensity exactly matches the
+    /// passenger's preference (pt/s) — 10 points in 10 s at a perfect match. See
+    /// <c>docs/06-rider-experience.md</c> §6.3.
+    /// </summary>
+    public const double HappinessGainPeakRate = 1.0d;
+
+    /// <summary>
+    /// Width <c>σ</c> of the Gaussian happiness reward around the preferred intensity
+    /// (intensity points). At a 30-point mismatch the reward has fallen to ≈ 1 % of its
+    /// peak. See <c>docs/06-rider-experience.md</c> §6.3.
+    /// </summary>
+    public const double HappinessGainWidth = 10d;
+
+    /// <summary>
+    /// How far the experienced intensity must exceed the preference (intensity points)
+    /// before nausea starts to grow — where the happiness reward has died away. See
+    /// <c>docs/06-rider-experience.md</c> §6.4.
+    /// </summary>
+    public const double NauseaIntensityExcessThreshold = 30d;
+
+    /// <summary>
+    /// Base rate <c>r₀</c> of the nausea ODE <c>dN/dt = r₀ + k·N</c> (pt/s): what starts
+    /// nausea from zero. See <c>docs/06-rider-experience.md</c> §6.4.
+    /// </summary>
+    public const double NauseaBaseRate = 0.5d;
+
+    /// <summary>
+    /// Growth rate <c>k</c> of the nausea ODE <c>dN/dt = r₀ + k·N</c> (1/s): what makes
+    /// nausea accelerate — ≈ 12 points after 10 s, ≈ 63 after 20 s. See
+    /// <c>docs/06-rider-experience.md</c> §6.4.
+    /// </summary>
+    public const double NauseaGrowthRate = 0.15d;
+
+    /// <summary>
+    /// How long a gondola must hold at least <see cref="MaxGForce"/> before its
+    /// passengers suffer the max-G nausea penalty. See
+    /// <c>docs/06-rider-experience.md</c> §6.5.
+    /// </summary>
+    public static readonly TimeSpan MaxGSustainDuration = TimeSpan.FromSeconds(1);
+
+    /// <summary>
+    /// Nausea points each passenger gains once per sustained max-G episode. See
+    /// <c>docs/06-rider-experience.md</c> §6.5.
+    /// </summary>
+    public const double MaxGNauseaPenalty = 25d;
+
     // --- Ride layout ---
     public const int HubCount = 4;
     public const int GondolasPerHub = 4;
