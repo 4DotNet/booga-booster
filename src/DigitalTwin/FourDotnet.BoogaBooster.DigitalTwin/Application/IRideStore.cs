@@ -58,8 +58,9 @@ public interface IRideStore
     /// per gondola with an odd member alone. The group boards only when the ride has
     /// <c>ceil(N / 2)</c> empty gondolas; otherwise the domain rejects it and nobody
     /// is seated. Each member's natural restraint-close delay is drawn from the sampler.
+    /// Every passenger boards with the weight and mood they bring from the queue.
     /// </summary>
-    RideTelemetry BoardGroup(IReadOnlyList<PassengerWeight> members);
+    RideTelemetry BoardGroup(IReadOnlyList<Passenger> members);
 
     /// <summary>Engages or releases a specific gondola's yaw brake.</summary>
     RideTelemetry SetGondolaBrake(int hubIndex, int gondolaIndex, GondolaBrakeState brake);

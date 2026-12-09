@@ -96,9 +96,7 @@ public sealed class RideLoadingCoordinator
                     continue; // The group was already gone; re-read the line and retry.
                 }
 
-                var members = taken.People
-                    .Select(person => new PassengerWeight(person.WeightInKilograms))
-                    .ToArray();
+                var members = ToPassengers(taken.People);
                 _store.BoardGroup(members);
 
                 activity ??= StartPassActivity(rideId);
@@ -133,6 +131,27 @@ public sealed class RideLoadingCoordinator
                 activity.Dispose();
             }
         }
+    }
+
+    /// <summary>
+    /// Maps the guests handed over by the queue onto passengers who board with their
+    /// weight and their mood as it stood when they left the line — waiting decay
+    /// included (rider-experience spec, "Passengers board with their mood").
+    /// </summary>
+    private static Passenger[] ToPassengers(IReadOnlyList<PersonDto> people)
+    {
+        var passengers = new Passenger[people.Count];
+        for (var i = 0; i < passengers.Length; i++)
+        {
+            var person = people[i];
+            passengers[i] = new Passenger(
+                new PassengerWeight(person.WeightInKilograms),
+                new Rating(person.Happiness),
+                new Rating(person.PreferredRideIntensity),
+                new Rating(person.Nausea));
+        }
+
+        return passengers;
     }
 
     private static Activity? StartPassActivity(Guid rideId)

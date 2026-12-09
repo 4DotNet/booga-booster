@@ -6,6 +6,7 @@ using FourDotnet.BoogaBooster.Queue.Abstractions;
 using FourDotnet.BoogaBooster.Queue.Abstractions.DataTransferObjects;
 using FourDotnet.BoogaBooster.Queue.Abstractions.DataTransferObjects.GetQueueStatus;
 using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
 using Xunit;
 
 namespace FourDotnet.BoogaBooster.DigitalTwin.Tests;
@@ -26,7 +27,7 @@ public sealed class RideLoadingCoordinatorTests
 
     private static RideStore NewStore() => new(new RandomRideEventSampler(seed: 1));
 
-    private static RideLoadingCoordinator NewCoordinator(RideStore store, IRideQueueService queue) =>
+    private static RideLoadingCoordinator NewCoordinator(IRideStore store, IRideQueueService queue) =>
         new(store, NullLogger<RideLoadingCoordinator>.Instance, queue);
 
     /// <summary>A store already in <see cref="RideState.Loading"/> with all gondolas free.</summary>
@@ -50,7 +51,7 @@ public sealed class RideLoadingCoordinatorTests
     private static void LeaveEmptyGondolas(RideStore store, int desiredEmpty)
     {
         var seats = (TotalGondolas - desiredEmpty) * RideParameters.SeatsPerGondola;
-        var members = Enumerable.Range(0, seats).Select(_ => new PassengerWeight(75d)).ToArray();
+        var members = Enumerable.Range(0, seats).Select(_ => Passenger.OfWeight(75d)).ToArray();
         store.BoardGroup(members);
         Assert.Equal(desiredEmpty, store.EmptyGondolaCount);
     }
@@ -265,6 +266,48 @@ public sealed class RideLoadingCoordinatorTests
 
         Assert.Equal(TotalGondolas, store.EmptyGondolaCount);
         Assert.Equal(RideState.Loading, store.CurrentState);
+    }
+
+    // Mood carried onto the ride (rider-experience spec, "Passengers board with their mood").
+
+    [Fact]
+    public async Task RunLoadingPass_BoardsEachGuestWithTheMoodTheQueueReported()
+    {
+        var store = new Mock<IRideStore>();
+        store.SetupGet(s => s.CurrentState).Returns(RideState.Loading);
+        store.SetupGet(s => s.EmptyGondolaCount).Returns(TotalGondolas);
+        IReadOnlyList<Passenger>? boarded = null;
+        store
+            .Setup(s => s.BoardGroup(It.IsAny<IReadOnlyList<Passenger>>()))
+            .Callback<IReadOnlyList<Passenger>>(members => boarded = members);
+
+        var queue = new FakeRideQueueService();
+        queue.Enqueue(new QueuedGroupDto(
+            Guid.NewGuid(),
+            [
+                new PersonDto(1, "Ada", 64, Happiness: 74, PreferredRideIntensity: 60, Nausea: 0),
+                new PersonDto(2, "Bob", 91, Happiness: 29.4, PreferredRideIntensity: 95.5, Nausea: 12.5),
+            ]));
+
+        await NewCoordinator(store.Object, queue).RunLoadingPassAsync(Guid.NewGuid(), Ct);
+
+        Assert.NotNull(boarded);
+        Assert.Collection(
+            boarded,
+            ada =>
+            {
+                Assert.Equal(64d, ada.Weight.Kilograms);
+                Assert.Equal(74d, ada.Happiness.Value);
+                Assert.Equal(60d, ada.PreferredIntensity.Value);
+                Assert.Equal(0d, ada.Nausea.Value);
+            },
+            bob =>
+            {
+                Assert.Equal(91d, bob.Weight.Kilograms);
+                Assert.Equal(29.4d, bob.Happiness.Value);
+                Assert.Equal(95.5d, bob.PreferredIntensity.Value);
+                Assert.Equal(12.5d, bob.Nausea.Value);
+            });
     }
 
     /// <summary>

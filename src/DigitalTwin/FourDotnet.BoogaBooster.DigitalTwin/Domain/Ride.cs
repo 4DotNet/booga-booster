@@ -209,6 +209,11 @@ public sealed class Ride : DomainModel
     /// restraint-close delay is drawn from <paramref name="restraintCloseDelay"/>.
     /// Boarding moves the ride into <see cref="RideState.Loading"/>.
     /// </summary>
+    /// <param name="members">
+    /// The group's passengers, each carrying the weight and the mood they bring from the
+    /// queue (<c>docs/06-rider-experience.md</c>).
+    /// </param>
+    /// <param name="restraintCloseDelay">Draws each seated member's natural restraint-close delay.</param>
     /// <param name="selectGondolas">
     /// Chooses which of the empty gondolas the group takes: given the number of empty
     /// gondolas and the number required, it returns that many distinct indices into
@@ -217,11 +222,11 @@ public sealed class Ride : DomainModel
     /// their natural order (the deterministic default used by tests).
     /// </param>
     /// <exception cref="DomainValidationException">
-    /// The group is empty, the ride is not idle or loading, or the ride does not
-    /// have <c>ceil(N / 2)</c> empty gondolas to seat every member.
+    /// The group is empty or holds a null member, the ride is not idle or loading, or
+    /// the ride does not have <c>ceil(N / 2)</c> empty gondolas to seat every member.
     /// </exception>
     public void BoardGroup(
-        IReadOnlyList<PassengerWeight> members,
+        IReadOnlyList<Passenger> members,
         Func<TimeSpan> restraintCloseDelay,
         Func<int, int, IReadOnlyList<int>>? selectGondolas = null)
     {
@@ -231,6 +236,16 @@ public sealed class Ride : DomainModel
         if (members.Count == 0)
         {
             throw new DomainValidationException("A boarding group must have at least one member.");
+        }
+
+        // Validate the whole group before seating anyone, so a bad member can never
+        // leave the group half-boarded.
+        foreach (var passenger in members)
+        {
+            if (passenger is null)
+            {
+                throw new DomainValidationException("A boarding group cannot contain a null passenger.");
+            }
         }
 
         if (_state is not (RideState.Idle or RideState.Loading))
@@ -254,10 +269,10 @@ public sealed class Ride : DomainModel
         foreach (var index in picks)
         {
             var gondola = empty[index];
-            gondola.Board(SeatPosition.Left, new Passenger(members[member++]), restraintCloseDelay());
+            gondola.Board(SeatPosition.Left, members[member++], restraintCloseDelay());
             if (member < members.Count)
             {
-                gondola.Board(SeatPosition.Right, new Passenger(members[member++]), restraintCloseDelay());
+                gondola.Board(SeatPosition.Right, members[member++], restraintCloseDelay());
             }
         }
 

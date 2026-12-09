@@ -17,8 +17,8 @@ public sealed class RideBoardGroupTests
 
     private static readonly Func<TimeSpan> NoDelay = () => TimeSpan.Zero;
 
-    private static IReadOnlyList<PassengerWeight> Group(int size, double kilograms = 75d) =>
-        Enumerable.Range(0, size).Select(_ => new PassengerWeight(kilograms)).ToArray();
+    private static IReadOnlyList<Passenger> Group(int size, double kilograms = 75d) =>
+        Enumerable.Range(0, size).Select(_ => Passenger.OfWeight(kilograms)).ToArray();
 
     private static int OccupiedSeats(Gondola gondola) =>
         (gondola.GetSeat(SeatPosition.Left).IsOccupied ? 1 : 0)
@@ -57,7 +57,7 @@ public sealed class RideBoardGroupTests
     public void BoardGroup_CountsEveryMemberWeightTowardPassengerLoad()
     {
         var ride = Ride.Create();
-        var members = new[] { new PassengerWeight(60d), new PassengerWeight(70d), new PassengerWeight(80d) };
+        var members = new[] { Passenger.OfWeight(60d), Passenger.OfWeight(70d), Passenger.OfWeight(80d) };
 
         ride.BoardGroup(members, NoDelay);
 
@@ -125,6 +125,31 @@ public sealed class RideBoardGroupTests
         var ride = Ride.Create();
 
         Assert.Throws<DomainValidationException>(() => ride.BoardGroup([], NoDelay));
+    }
+
+    [Fact]
+    public void BoardGroup_WithANullMember_SeatsNobody()
+    {
+        var ride = Ride.Create();
+
+        Assert.Throws<DomainValidationException>(
+            () => ride.BoardGroup([Passenger.OfWeight(70d), null!, Passenger.OfWeight(80d)], NoDelay));
+        Assert.Equal(0, ride.Mill.BoardedPassengerCount);
+    }
+
+    [Fact]
+    public void BoardGroup_SeatsThePassengersItWasGiven()
+    {
+        var ride = Ride.Create();
+        var passenger = new Passenger(new PassengerWeight(64d), new Rating(74d), new Rating(60d), new Rating(0d));
+
+        ride.BoardGroup([passenger], NoDelay);
+
+        var seated = ride.Mill.Hubs
+            .SelectMany(hub => hub.Gondolas)
+            .Select(gondola => gondola.GetSeat(SeatPosition.Left).Occupant)
+            .Single(occupant => occupant is not null);
+        Assert.Same(passenger, seated);
     }
 
     [Fact]
