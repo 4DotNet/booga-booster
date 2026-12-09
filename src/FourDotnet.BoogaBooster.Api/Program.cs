@@ -17,7 +17,7 @@ builder.Services.AddOpenApi();
 // Integration messaging: registers the Dapr client and the integration-event publisher.
 builder.AddBoogaBoosterIntegrationMessages();
 
-// Compose modules (ADR-0007).
+// Compose modules (repo convention: module-owned endpoints, see CLAUDE.md).
 builder.AddWeatherModule();
 builder.AddQueueModule();
 builder.AddDigitalTwinModule();
@@ -39,7 +39,7 @@ app.MapSubscribeHandler();
 
 app.UseHttpsRedirection();
 
-// Map module endpoints (ADR-0007).
+// Map module endpoints (repo convention: module-owned endpoints, see CLAUDE.md).
 app.MapWeatherEndpoints();
 app.MapQueueEndpoints();
 app.MapDigitalTwinEndpoints();

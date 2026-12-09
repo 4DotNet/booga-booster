@@ -59,13 +59,13 @@ public static class Extensions
                 metrics.AddAspNetCoreInstrumentation()
                     .AddHttpClientInstrumentation()
                     .AddRuntimeInstrumentation()
-                    // Our own meter — the handler counters and histograms (ADR-0009).
+                    // Our own meter — the handler counters and histograms (adopt-opentelemetry-for-observability).
                     .AddMeter(BoogaBoosterTelemetry.SourceName);
             })
             .WithTracing(tracing =>
             {
                 tracing.AddSource(builder.Environment.ApplicationName)
-                    // Our own activity source — every command and query handler spans from it (ADR-0009).
+                    // Our own activity source — every command and query handler spans from it (adopt-opentelemetry-for-observability).
                     .AddSource(BoogaBoosterTelemetry.SourceName)
                     .AddAspNetCoreInstrumentation(tracing =>
                         // Exclude health check requests from tracing

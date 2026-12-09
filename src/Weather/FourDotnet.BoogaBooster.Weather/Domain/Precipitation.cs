@@ -5,7 +5,7 @@ namespace FourDotnet.BoogaBooster.Weather.Domain;
 
 /// <summary>
 /// Precipitation as a type and an intensity (0–100), validated on construction
-/// (ADR-0003). Cross-field rule: <see cref="PrecipitationType.None"/> must carry
+/// (pragmatic-domain-driven-design). Cross-field rule: <see cref="PrecipitationType.None"/> must carry
 /// zero intensity, and any falling precipitation must carry a positive intensity.
 /// </summary>
 public sealed record Precipitation

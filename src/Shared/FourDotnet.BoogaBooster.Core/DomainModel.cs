@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace FourDotnet.BoogaBooster.Core;
 
 /// <summary>
-/// Base class for rich domain models (ADR-0003). Holds the lifecycle-state
+/// Base class for rich domain models (pragmatic-domain-driven-design). Holds the lifecycle-state
 /// plumbing so concrete models contain only their own properties, validation and
 /// intent-revealing operations. A model constructed in code starts <see
 /// cref="DomainModelState.New"/>; a model rehydrated from a store starts <see

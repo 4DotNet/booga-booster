@@ -4,7 +4,7 @@ using FourDotnet.BoogaBooster.DigitalTwin.Abstractions;
 namespace FourDotnet.BoogaBooster.DigitalTwin.Domain;
 
 /// <summary>
-/// The ride aggregate root (ADR-0003). Every command — set power, board a
+/// The ride aggregate root (pragmatic-domain-driven-design). Every command — set power, board a
 /// passenger, work a brake, change lifecycle state — goes through here so the
 /// safety invariants live in one place. A guarded state machine owns the ride's
 /// lifecycle (<see cref="RideState"/>): it decides which transitions are legal

@@ -4,12 +4,12 @@ using FourDotnet.BoogaBooster.Core.Observability;
 namespace FourDotnet.BoogaBooster.Core.Cqrs;
 
 /// <summary>
-/// Base class for command handlers (ADR-0005). Handlers derive from this shared
+/// Base class for command handlers (cqrs-for-aspnet-apis). Handlers derive from this shared
 /// base rather than implementing the interface directly, so the pattern is
 /// uniform across modules.
 /// </summary>
 /// <remarks>
-/// The base owns the observability plumbing mandated by ADR-0009 — it starts the
+/// The base owns the observability plumbing mandated by adopt-opentelemetry-for-observability — it starts the
 /// activity, times the invocation and records the outcome counter and duration
 /// histogram — so a concrete handler implements <see cref="ExecuteAsync"/> and adds
 /// only its own span tags (<see cref="EnrichActivity"/>) and domain metrics.

@@ -1,7 +1,7 @@
 namespace FourDotnet.BoogaBooster.Core;
 
 /// <summary>
-/// The lifecycle state of a <see cref="DomainModel"/> (ADR-0003). The state is a
+/// The lifecycle state of a <see cref="DomainModel"/> (pragmatic-domain-driven-design). The state is a
 /// reliable signal for change tracking and persistence: it distinguishes a
 /// freshly created model from a rehydrated one, and a real change from a no-op.
 /// </summary>

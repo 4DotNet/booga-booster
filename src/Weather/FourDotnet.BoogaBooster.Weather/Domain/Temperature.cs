@@ -3,7 +3,7 @@ using FourDotnet.BoogaBooster.Core;
 namespace FourDotnet.BoogaBooster.Weather.Domain;
 
 /// <summary>
-/// Air temperature in degrees Celsius, validated on construction (ADR-0003).
+/// Air temperature in degrees Celsius, validated on construction (pragmatic-domain-driven-design).
 /// The value is quantized to one decimal so readings are stable and printable.
 /// </summary>
 public sealed record Temperature

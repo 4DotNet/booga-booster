@@ -14,7 +14,7 @@ namespace FourDotnet.BoogaBooster.Queue.Tests;
 
 /// <summary>
 /// Covers the span attributes the Queue feature handlers add on top of the base-class
-/// instrumentation (ADR-0009) — the ride asked about, how long its line was, and both
+/// instrumentation (adopt-opentelemetry-for-observability) — the ride asked about, how long its line was, and both
 /// sides of a weather update — and confirms no queued person reaches a span.
 /// </summary>
 public sealed class QueueHandlerTelemetryTests : IDisposable

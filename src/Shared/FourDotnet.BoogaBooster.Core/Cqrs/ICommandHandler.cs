@@ -1,7 +1,7 @@
 namespace FourDotnet.BoogaBooster.Core.Cqrs;
 
 /// <summary>
-/// Handles exactly one command type (ADR-0005). Resolved via dependency
+/// Handles exactly one command type (cqrs-for-aspnet-apis). Resolved via dependency
 /// injection by the dispatching endpoint.
 /// </summary>
 /// <typeparam name="TCommand">The command this handler handles.</typeparam>

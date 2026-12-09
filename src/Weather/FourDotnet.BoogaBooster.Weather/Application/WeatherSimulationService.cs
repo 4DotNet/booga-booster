@@ -62,7 +62,7 @@ public sealed class WeatherSimulationService : BackgroundService
     /// </summary>
     /// <remarks>
     /// The weather advances every few seconds, not every physics step, so each advance
-    /// is worth a span of its own (ADR-0009) rather than a counter — including the
+    /// is worth a span of its own (adopt-opentelemetry-for-observability) rather than a counter — including the
     /// advances that change nothing, which is itself the answer to "why is it still
     /// raining".
     /// </remarks>

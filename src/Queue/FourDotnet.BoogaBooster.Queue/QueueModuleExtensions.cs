@@ -12,7 +12,7 @@ using Microsoft.Extensions.Hosting;
 namespace FourDotnet.BoogaBooster.Queue;
 
 /// <summary>
-/// Composition entry point for the Queue module (ADR-0007). A host wires the
+/// Composition entry point for the Queue module (repo convention: module-owned endpoints, see CLAUDE.md). A host wires the
 /// module up with <see cref="AddQueueModule"/> and
 /// <see cref="Endpoints.QueueEndpoints.MapQueueEndpoints"/>. The integration-event
 /// publisher is registered once at the host level via
@@ -42,7 +42,7 @@ public static class QueueModuleExtensions
         builder.Services.AddSingleton<IWeatherInfluence, WeatherInfluence>();
         builder.Services.AddHostedService<RideQueueFillerService>();
 
-        // Feature handlers (CQRS — ADR-0005/0006).
+        // Feature handlers (CQRS — cqrs-for-aspnet-apis, feature-slices-within-modules).
         builder.Services.AddScoped<IQueryHandler<GetQueueStatusQuery, GetQueueStatusResponse>, GetQueueStatusQueryHandler>();
         builder.Services.AddScoped<ICommandHandler<RecordWeatherUpdateCommand>, RecordWeatherUpdateCommandHandler>();
 

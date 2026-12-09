@@ -19,7 +19,7 @@ namespace FourDotnet.BoogaBooster.DigitalTwin.Tests;
 
 /// <summary>
 /// Covers the span attributes all eleven DigitalTwin handlers add on top of the
-/// base-class instrumentation (ADR-0009), the boarding and transition counters, and
+/// base-class instrumentation (adopt-opentelemetry-for-observability), the boarding and transition counters, and
 /// the requirement that no passenger's name reaches a span.
 /// </summary>
 public sealed class DigitalTwinHandlerTelemetryTests : IDisposable

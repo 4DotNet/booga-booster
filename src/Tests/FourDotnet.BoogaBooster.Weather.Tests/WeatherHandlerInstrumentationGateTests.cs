@@ -5,7 +5,7 @@ using Xunit;
 namespace FourDotnet.BoogaBooster.Weather.Tests;
 
 /// <summary>
-/// Turns ADR-0009's per-handler tagging contract into a build gate for this module:
+/// Turns adopt-opentelemetry-for-observability's per-handler tagging contract into a build gate for this module:
 /// every command and query handler it ships must contribute attributes of its own, so
 /// a handler added — or an <c>EnrichActivity</c> override deleted — without
 /// instrumentation fails the build rather than waiting for an audit to find it.
@@ -44,7 +44,7 @@ public sealed class WeatherHandlerInstrumentationGateTests
         Assert.True(
             overrides.Count > 0,
             $"{handler.Name} overrides neither EnrichActivity nor EnrichActivityWithResponse. "
-                + "ADR-0009 requires every handler to tag its span with the identifiers and "
+                + "adopt-opentelemetry-for-observability requires every handler to tag its span with the identifiers and "
                 + "inputs that matter for diagnosis.");
     }
 

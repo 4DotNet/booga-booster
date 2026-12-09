@@ -7,7 +7,7 @@ using Xunit;
 namespace FourDotnet.BoogaBooster.Core.Tests;
 
 /// <summary>
-/// Covers the observability plumbing the CQRS base classes own (ADR-0009): every
+/// Covers the observability plumbing the CQRS base classes own (adopt-opentelemetry-for-observability): every
 /// handler spans from the shared activity source, tags what it was given, records
 /// failures as errors, and counts and times every invocation. Each scenario uses its
 /// own handler type so the operation name isolates it from tests running in parallel.

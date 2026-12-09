@@ -19,7 +19,7 @@ using Microsoft.Extensions.Hosting;
 namespace FourDotnet.BoogaBooster.DigitalTwin;
 
 /// <summary>
-/// Composition entry point for the DigitalTwin module (ADR-0007). A host wires the
+/// Composition entry point for the DigitalTwin module (repo convention: module-owned endpoints, see CLAUDE.md). A host wires the
 /// module up with <see cref="AddDigitalTwinModule"/> and
 /// <see cref="Endpoints.DigitalTwinEndpoints.MapDigitalTwinEndpoints"/>.
 /// </summary>
@@ -50,13 +50,13 @@ public static class DigitalTwinModuleExtensions
         services.TryAddSingleton<IRideTelemetryProvider>(sp => sp.GetRequiredService<RideStore>());
 
         // Drains the ride's queue into free seats while it is loading (pulls groups
-        // through the Queue module's public contract, ADR-0004).
+        // through the Queue module's public contract, modular-monolith-project-structure).
         services.TryAddSingleton<RideLoadingCoordinator>();
 
         // The SSE telemetry broadcast producer (samples the store at the telemetry rate).
         services.TryAddSingleton<RideTelemetryStream>();
 
-        // Feature handlers (CQRS — ADR-0005/0006).
+        // Feature handlers (CQRS — cqrs-for-aspnet-apis, feature-slices-within-modules).
         services.AddScoped<IQueryHandler<GetRideTelemetryQuery, RideTelemetry>, GetRideTelemetryQueryHandler>();
         services.AddScoped<ICommandHandler<SetMainEnginePowerCommand>, SetMainEnginePowerCommandHandler>();
         services.AddScoped<ICommandHandler<SetHubEnginePowerCommand>, SetHubEnginePowerCommandHandler>();

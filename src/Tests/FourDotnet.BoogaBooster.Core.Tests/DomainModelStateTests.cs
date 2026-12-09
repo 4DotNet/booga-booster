@@ -5,7 +5,7 @@ namespace FourDotnet.BoogaBooster.Core.Tests;
 
 /// <summary>
 /// Verifies the lifecycle-state plumbing in the <see cref="DomainModel"/> base
-/// class (ADR-0003) via a minimal test double.
+/// class (pragmatic-domain-driven-design) via a minimal test double.
 /// </summary>
 public class DomainModelStateTests
 {

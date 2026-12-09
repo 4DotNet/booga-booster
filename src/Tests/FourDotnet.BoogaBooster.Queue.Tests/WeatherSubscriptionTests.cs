@@ -13,7 +13,7 @@ namespace FourDotnet.BoogaBooster.Queue.Tests;
 /// <summary>
 /// Covers the weather-update subscription endpoint — that it maps the integration
 /// event onto a <see cref="RecordWeatherUpdateCommand"/> and dispatches it rather
-/// than touching state itself (ADR-0005) — plus the topic contract and the
+/// than touching state itself (cqrs-for-aspnet-apis) — plus the topic contract and the
 /// pre-event default of the <see cref="WeatherInfluence"/> state it drives.
 /// </summary>
 public sealed class WeatherSubscriptionTests

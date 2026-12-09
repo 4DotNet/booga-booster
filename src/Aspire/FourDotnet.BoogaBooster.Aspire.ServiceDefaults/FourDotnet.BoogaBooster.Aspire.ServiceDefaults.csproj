@@ -20,7 +20,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- For the well-known ActivitySource/Meter name every handler emits under (ADR-0009). -->
+    <!-- For the well-known ActivitySource/Meter name every handler emits under (adopt-opentelemetry-for-observability). -->
     <ProjectReference Include="..\..\Shared\FourDotnet.BoogaBooster.Core\FourDotnet.BoogaBooster.Core.csproj" />
   </ItemGroup>
 

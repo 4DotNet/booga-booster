@@ -64,7 +64,7 @@ internal static class RideTelemetryAttributes
 
     /// <summary>
     /// Whether a boarding command supplied a weight — never the weight itself, and
-    /// never a passenger's name (ADR-0009 forbids personal data on a span).
+    /// never a passenger's name (adopt-opentelemetry-for-observability forbids personal data on a span).
     /// </summary>
     internal const string WeightSupplied = "ride.passenger.weight_supplied";
 

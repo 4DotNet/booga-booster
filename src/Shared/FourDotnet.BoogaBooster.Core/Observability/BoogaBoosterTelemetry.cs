@@ -5,7 +5,7 @@ namespace FourDotnet.BoogaBooster.Core.Observability;
 
 /// <summary>
 /// The solution's one <see cref="System.Diagnostics.ActivitySource"/> and
-/// <see cref="System.Diagnostics.Metrics.Meter"/> (ADR-0009), plus the handler
+/// <see cref="System.Diagnostics.Metrics.Meter"/> (adopt-opentelemetry-for-observability), plus the handler
 /// instruments the CQRS base classes emit. Both carry the same well-known name so
 /// the Aspire <c>ServiceDefaults</c> project registers a single source and a single
 /// meter; instrumentation is never configured per module or per host.
