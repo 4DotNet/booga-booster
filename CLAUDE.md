@@ -54,7 +54,10 @@ containing a module project plus an `.Abstractions` project, shared code lives u
   application graph: a RabbitMQ container, a **programmatically declared** Dapr
   `pubsub` component (via the Aspire Community Toolkit — there are no
   `components/*.yaml` files), the API with its Dapr sidecar, and the Angular app as a
-  Vite resource. Uses `Aspire.AppHost.Sdk`.
+  Vite resource. Uses `Microsoft.NET.Sdk` with explicit `Aspire.Hosting.AppHost` /
+  `Aspire.Hosting.Dotnet` package references (the `Aspire.AppHost.Sdk` is obsolete,
+  ASPIRE012); C# projects are added by path with `AddDotnetProject`, not via
+  `ProjectReference` + `AddProject<Projects.X>`.
 - **`Aspire/FourDotnet.BoogaBooster.Aspire.ServiceDefaults`** — shared cross-cutting
   config (OpenTelemetry, health checks, service discovery, resilience). Every service
   project references this and calls `builder.AddServiceDefaults()` +
