@@ -33,6 +33,13 @@ Use `mcr.microsoft.com/devcontainers/dotnet:10.0` and add tools through publishe
 
 *Alternative: a custom Dockerfile.* It gives full control but has to be maintained and rebuilt for every patch. Features are versioned, cached and maintained upstream, and they are enough for everything here. If a feature proves unreliable, a Dockerfile can be introduced later without changing the specs.
 
+**Revised after the move to .NET 11.** The floating `dotnet:11.0` tag is built on Ubuntu 26.04 (resolute), and it broke the container twice: `docker-in-docker` failed because resolute has no `moby-*` packages, and the image shipped SDK `11.0.100` while `global.json` pins `11.0.101`, which `rollForward: latestFeature` does not accept. The container now uses a thin `.devcontainer/Dockerfile`:
+
+- it pins the distro in the tag (`dotnet:11.0-resolute`), so a base-image distro change is an explicit edit rather than a silent break;
+- it installs exactly the SDK in `global.json` with `dotnet-install.sh --jsonfile`, reading the file from the build context (the repo root, narrowed to `global.json` by `Dockerfile.dockerignore`), so `global.json` remains the single source of truth and bumping it rebuilds that layer.
+
+`docker-in-docker` is configured with `"moby": false`, which installs Docker CE from Docker's own apt repository. Every other tool still comes from features.
+
 ### D2 — Docker-in-Docker, not Docker-outside-of-Docker
 
 The container runs its own Docker engine (`docker-in-docker` feature).
