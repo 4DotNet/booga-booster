@@ -3,7 +3,7 @@
 A **digital twin of a carnival ride**, built as a hands-on playground for learning
 **AI-assisted software development**.
 
-The code is real: a .NET 10 modular monolith running a deterministic physics
+The code is real: a .NET 11 modular monolith running a deterministic physics
 simulation, a Dapr/RabbitMQ event bus, a Server-Sent-Events telemetry stream, and an
 Angular 22 operator dashboard — all orchestrated by .NET Aspire. But the *point* of
 the repository is the tooling around it. Every agent, skill, MCP server and spec in
@@ -93,7 +93,7 @@ The native setup below remains fully supported.
 
 | Requirement | Why |
 | --- | --- |
-| **.NET 10 SDK**, `10.0.401` or newer (pinned in `global.json`) | the backend targets `net10.0`; older SDKs are rejected |
+| **.NET 11 SDK**, `11.0.101` or newer (pinned in `global.json`) | the backend targets `net11.0`; older SDKs are rejected |
 | **Node 22+ / npm 11** | the Angular app pins `npm@11.5.2` |
 | **Docker** (or Podman) | Aspire starts RabbitMQ in a container |
 | **Dapr CLI**, initialised (`dapr init`) | the API runs with a Dapr sidecar for pub/sub |

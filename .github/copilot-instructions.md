@@ -66,7 +66,7 @@ src/
 are **built and tested** (~330 xUnit v3 tests, 23 Vitest spec files). `Controller/` is
 an **empty scaffold** — two `.csproj` files and nothing else.
 
-## Backend — .NET 10 modular monolith
+## Backend — .NET 11 modular monolith
 
 Each bounded context is a folder with two projects: `FourDotnet.BoogaBooster.<Module>`
 (domain + application + features + endpoints) and
@@ -205,6 +205,13 @@ Do not copy these; fix them when you touch the surrounding code.
   `<Feature>Response`. Today the Queue module's DTOs (`PersonDto`, `QueuedGroupDto`,
   `QueueStatusDto`) sit at the Abstractions project root, and the DigitalTwin/Weather
   request records are declared inline inside their `Endpoints` classes.
+
+**Deliberate exception — keep it, do not "fix" it:**
+
+- **Target framework.** `adr-0001-r1` still mandates `net10.0`. This repo has moved to
+  **.NET 11** on purpose: every project targets `net11.0` and `global.json` pins SDK
+  `11.0.101`. `adr-0001-r2` (nothing below `net10.0`) is still met. Never retarget a
+  project back to `net10.0`; drop this note once the style guide adopts .NET 11.
 
 ## Common commands
 

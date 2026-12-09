@@ -42,7 +42,7 @@ files in the frontend). Current state per module:
 Two stacks live under `src/`, wired together by .NET Aspire. The solution file is
 `src/BoogaBooster.slnx` (the new XML `.slnx` format).
 
-### .NET backend (.NET 10)
+### .NET backend (.NET 11)
 
 The backend follows the **Modular Monolith** layout mandated by the
 `4dotnet-csharp-style-guide` MCP server (ADR-0004): each bounded context is a folder
@@ -154,6 +154,13 @@ Do not copy these patterns; fix them when you touch the surrounding code.
   request records are declared inline inside their `Endpoints` classes. The
   `dto-organization` skill knows the correct layout — use it.
 
+**Deliberate exception — keep it, do not "fix" it:**
+
+- **Target framework.** `adr-0001-r1` still mandates `net10.0`. This repo has moved to
+  **.NET 11** on purpose: every project targets `net11.0` and `global.json` pins SDK
+  `11.0.101`. `adr-0001-r2` (nothing below `net10.0`) is still met. Never retarget a
+  project back to `net10.0`; drop this note once the style guide adopts .NET 11.
+
 ## Physics and the ride domain
 
 - `docs/` holds the derivations for the whole simulation — coordinate frames, the
@@ -240,7 +247,7 @@ runtime, the RabbitMQ user-secrets (set to `guest` only when unset), the trusted
 cert, the style-guide MCP tool, and the Claude Code / Copilot CLIs. It also works as a
 GitHub Codespace. Provisioning lives in `.devcontainer/post-create.sh`, which is idempotent
 and safe to re-run by hand. Native setup stays supported. `global.json` also opts
-`dotnet test` into Microsoft.Testing.Platform, which xunit.v3 requires on the .NET 10 SDK.
+`dotnet test` into Microsoft.Testing.Platform, which xunit.v3 requires on the .NET 10+ SDK.
 
 Angular commands run from `src/FourDotnet.BoogaBooster.App` (package manager: **npm 11**):
 
