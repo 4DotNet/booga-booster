@@ -13,7 +13,7 @@
 - [x] 2.1 Stamp `QueuedGroup.EnqueuedAt` from the injected `TimeProvider` when `RideQueueService` enqueues; verify with a `FakeTimeProvider` test.
 - [x] 2.2 Extend `PersonDto` with `Happiness`, `PreferredRideIntensity`, `Nausea` and `GetQueueStatusResponse` with `double? AverageHappiness` (via the `api-contract-guardian`, `dto-organization` placement); verify the solution builds.
 - [x] 2.3 Map current (decayed) happiness at `TimeProvider.GetUtcNow()` in `GetStatus` and `TakeGroupAsync`, and compute `AverageHappiness` (null when empty); verify with tests: averages 60/70/80 → 70, empty → null, a group taken after 15 min hands over ≈ 29.4.
-- [ ] 2.4 Verify Queue module line coverage stays ≥ 80 % (`test-runner` with coverage).
+- [x] 2.4 Verify Queue module line coverage stays ≥ 80 % (`test-runner` with coverage).
 
 ## 3. DigitalTwin — rider experience model and parameters
 
