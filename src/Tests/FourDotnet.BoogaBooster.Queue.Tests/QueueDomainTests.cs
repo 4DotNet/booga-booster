@@ -13,13 +13,13 @@ public class QueueDomainTests
     [Fact]
     public void Person_WithNonPositiveNumber_Throws()
     {
-        Assert.Throws<DomainValidationException>(() => new Person(0, "Alice", 80));
+        Assert.Throws<DomainValidationException>(() => new Person(0, "Alice", 80, QueueTestData.Mood));
     }
 
     [Fact]
     public void Person_WithBlankName_Throws()
     {
-        Assert.Throws<DomainValidationException>(() => new Person(1, "  ", 80));
+        Assert.Throws<DomainValidationException>(() => new Person(1, "  ", 80, QueueTestData.Mood));
     }
 
     [Theory]
@@ -27,18 +27,44 @@ public class QueueDomainTests
     [InlineData(Person.MaxWeightInKilograms + 1)]
     public void Person_WithWeightOutOfRange_Throws(int weight)
     {
-        Assert.Throws<DomainValidationException>(() => new Person(1, "Alice", weight));
+        Assert.Throws<DomainValidationException>(() => new Person(1, "Alice", weight, QueueTestData.Mood));
     }
 
     [Fact]
     public void Person_WithValidValues_HasIdentityAndStartsNew()
     {
-        var person = new Person(42, "Alice", 80);
+        var person = new Person(42, "Alice", 80, QueueTestData.Mood);
 
         Assert.Equal(42, person.Number);
         Assert.Equal("Alice", person.Name);
         Assert.Equal(80, person.WeightInKilograms);
+        Assert.Equal(QueueTestData.Mood, person.Mood);
         Assert.Equal(DomainModelState.New, person.State);
+    }
+
+    [Fact]
+    public void Person_WithMoodAtTheBounds_KeepsExactlyThoseRatings()
+    {
+        // guest-mood spec: "Ratings at the bounds are accepted".
+        var person = new Person(1, "Alice", 80, GuestMood.Of(happiness: 0, preferredIntensity: 100, nausea: 100));
+
+        Assert.Equal(0d, person.Mood.Happiness.Value);
+        Assert.Equal(100d, person.Mood.PreferredIntensity.Value);
+        Assert.Equal(100d, person.Mood.Nausea.Value);
+    }
+
+    [Theory]
+    [InlineData(101d, 0d)]
+    [InlineData(80d, -1d)]
+    public void Person_WithMoodOutOfRange_IsNeverCreated(double happiness, double nausea)
+    {
+        // guest-mood spec: "A rating outside the range is rejected" — the mood value
+        // object refuses the rating before a person can be built from it.
+        Person? person = null;
+
+        Assert.Throws<DomainValidationException>(
+            () => person = new Person(1, "Alice", 80, GuestMood.Of(happiness, preferredIntensity: 60, nausea)));
+        Assert.Null(person);
     }
 
     [Fact]

@@ -6,10 +6,12 @@ namespace FourDotnet.BoogaBooster.Queue.Domain;
 /// A single person waiting for a ride (ADR-0003). Identity is the unique
 /// <see cref="Number"/>; a person also carries a <see cref="Name"/> and a
 /// <see cref="WeightInKilograms"/> that the booster's downstream weight
-/// calculations depend on. All values are validated on construction and never
-/// change afterwards. Instances are produced by
+/// calculations depend on, and the <see cref="Mood"/> they joined the queue with.
+/// All values are validated on construction and never change afterwards: waiting
+/// erodes happiness, but that is evaluated on read, so the stored mood stays the
+/// guest's mood on arrival. Instances are produced by
 /// <see cref="Filling.PersonGenerator"/>, which supplies the unique number, a
-/// generated name and a realistically distributed weight.
+/// generated name, a realistically distributed weight and the initial mood.
 /// </summary>
 public sealed class Person : DomainModel
 {
@@ -19,7 +21,7 @@ public sealed class Person : DomainModel
     /// <summary>The heaviest weight a person may have, in whole kilograms.</summary>
     public const int MaxWeightInKilograms = 150;
 
-    public Person(long number, string name, int weightInKilograms)
+    public Person(long number, string name, int weightInKilograms, GuestMood mood)
         : base(isNew: true)
     {
         if (number < 1)
@@ -41,6 +43,7 @@ public sealed class Person : DomainModel
         Number = number;
         Name = name;
         WeightInKilograms = weightInKilograms;
+        Mood = mood;
     }
 
     /// <summary>A process-unique, ever-increasing number identifying this person.</summary>
@@ -51,4 +54,10 @@ public sealed class Person : DomainModel
 
     /// <summary>The person's weight in whole kilograms, within [30, 150].</summary>
     public int WeightInKilograms { get; private set; }
+
+    /// <summary>
+    /// The guest's mood when they joined the queue. Each rating is range-validated by
+    /// <see cref="Rating"/> on construction, so the mood can never be out of range.
+    /// </summary>
+    public GuestMood Mood { get; private set; }
 }

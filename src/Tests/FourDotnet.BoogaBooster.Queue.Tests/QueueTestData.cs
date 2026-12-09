@@ -11,9 +11,16 @@ namespace FourDotnet.BoogaBooster.Queue.Tests;
 /// </summary>
 internal static class QueueTestData
 {
+    /// <summary>A neutral, valid mood: happiness 75, preferred intensity 75, nausea 0.</summary>
+    public static readonly GuestMood Mood = GuestMood.Of(happiness: 75, preferredIntensity: 75, nausea: 0);
+
     /// <summary>A valid person with sensible defaults; override any field as needed.</summary>
-    public static Person Person(long number = 1, string name = "Test Person", int weightInKilograms = 80) =>
-        new(number, name, weightInKilograms);
+    public static Person Person(
+        long number = 1,
+        string name = "Test Person",
+        int weightInKilograms = 80,
+        GuestMood? mood = null) =>
+        new(number, name, weightInKilograms, mood ?? Mood);
 
     /// <summary>A group arrival of <paramref name="size"/> distinct, valid people.</summary>
     public static GroupArrival Group(int size) =>
