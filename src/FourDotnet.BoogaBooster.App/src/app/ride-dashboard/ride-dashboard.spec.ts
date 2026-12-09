@@ -6,7 +6,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 
 import { routes } from '../app.routes';
 import { QUEUE_SOURCE } from '../queue/data/queue-source';
-import { FakeQueueSource } from '../queue/testing/fake-queue-source';
+import { createQueueStatus, FakeQueueSource } from '../queue/testing/fake-queue-source';
 import { WEATHER_SOURCE } from '../weather/data/weather-source';
 import { FakeWeatherSource } from '../weather/testing/fake-weather-source';
 import { RIDE_TELEMETRY_SOURCE } from './data/ride-telemetry-source';
@@ -22,10 +22,12 @@ const TELEMETRY_URL = '/api/ride/telemetry';
 
 describe('RideDashboard', () => {
   let source: FakeRideTelemetrySource;
+  let queueSource: FakeQueueSource;
   let http: HttpTestingController;
 
   beforeEach(() => {
     source = new FakeRideTelemetrySource();
+    queueSource = new FakeQueueSource();
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes),
@@ -33,7 +35,7 @@ describe('RideDashboard', () => {
         provideHttpClientTesting(),
         { provide: RIDE_TELEMETRY_SOURCE, useValue: source },
         { provide: WEATHER_SOURCE, useValue: new FakeWeatherSource() },
-        { provide: QUEUE_SOURCE, useValue: new FakeQueueSource() },
+        { provide: QUEUE_SOURCE, useValue: queueSource },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -58,6 +60,50 @@ describe('RideDashboard', () => {
       .flush({ state: 'Idle', availableTransitions: ['Loading'] } satisfies RideTelemetryDto);
 
     expect(component).toBeInstanceOf(RideDashboard);
+  });
+
+  it('places the Rider Experience panel directly after the Gondolas panel', () => {
+    const fixture = TestBed.createComponent(RideDashboard);
+    http.expectOne(TELEMETRY_URL).flush({
+      state: 'Idle',
+      availableTransitions: [],
+    } satisfies RideTelemetryDto);
+    fixture.detectChanges();
+
+    const rail = (fixture.nativeElement as HTMLElement).querySelector('.rail-right');
+    const panels = Array.from(rail?.querySelectorAll(':scope > .panel') ?? []);
+    const index = panels.findIndex((panel) => panel.querySelector('bb-gondola-panel'));
+
+    expect(index).toBeGreaterThanOrEqual(0);
+    expect(panels[index + 1].querySelector('bb-rider-experience-panel')).not.toBeNull();
+    expect(panels[index + 1].textContent).toContain('Rider Experience');
+  });
+
+  it('feeds the panel queue happiness and rider experience', () => {
+    queueSource.setStatus('ready');
+    queueSource.setQueue(createQueueStatus({ averageHappiness: 72.4 }));
+    source.setTelemetry(
+      createTelemetry({
+        riderExperience: {
+          riderCount: 4,
+          averageHappiness: 81.6,
+          averagePreferredIntensity: 64,
+          averageNausea: 12.5,
+        },
+      }),
+    );
+    const fixture = TestBed.createComponent(RideDashboard);
+    http.expectOne(TELEMETRY_URL).flush({
+      state: 'Idle',
+      availableTransitions: [],
+    } satisfies RideTelemetryDto);
+    fixture.detectChanges();
+
+    const panel = (fixture.nativeElement as HTMLElement).querySelector('bb-rider-experience-panel');
+    const readings = Array.from(panel?.querySelectorAll('.reading') ?? []).map((el) =>
+      el.textContent?.trim(),
+    );
+    expect(readings).toEqual(['72 %', '82 %', '64 %', '13 %']);
   });
 
   it('summary reflects lifecycle state, occupancy and security', () => {
