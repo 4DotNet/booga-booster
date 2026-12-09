@@ -2,7 +2,11 @@
 // Works unchanged in local VS Code Dev Containers and in GitHub Codespaces.
 {
   "name": "BoogaBooster",
-  "image": "mcr.microsoft.com/devcontainers/dotnet:11.0",
+  // The image adds the exact SDK that global.json pins to the .NET 11 base image.
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": ".."
+  },
 
   "features": {
     "ghcr.io/devcontainers/features/node:1": {
@@ -12,7 +16,11 @@
     // container and reaches RabbitMQ on localhost:5672, which only works when the port is
     // published by an engine running in here (design D2). The feature mounts a volume on
     // /var/lib/docker, so pulled images survive container rebuilds.
-    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
+    // "moby": false installs Docker CE from Docker's own apt repository: Ubuntu 26.04
+    // (resolute), which the base image is built on, has no moby-* packages.
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {
+      "moby": false
+    },
     "ghcr.io/devcontainers/features/github-cli:1": {},
     // Pinned: "latest" is resolved through the unauthenticated GitHub API and fails when
     // that is rate-limited, leaving an empty version.
