@@ -81,7 +81,17 @@ internal sealed class RideQueueFillerService : BackgroundService
         {
             while (await timer.WaitForNextTickAsync(stoppingToken))
             {
-                await RunFillCycleAsync(stoppingToken);
+                try
+                {
+                    await RunFillCycleAsync(stoppingToken);
+                }
+                catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
+                {
+                    // A transient failure (an unreachable event bus, say) costs this
+                    // cycle's arrivals, not every arrival for the rest of the host's
+                    // life. The fill span already carries the error.
+                    _logger.LogError(exception, "Ride queue fill cycle failed; retrying next cycle.");
+                }
 
                 // Re-draw against the weather as it stands right now: a downturn
                 // stretches the wait before the next batch of guests turns up.

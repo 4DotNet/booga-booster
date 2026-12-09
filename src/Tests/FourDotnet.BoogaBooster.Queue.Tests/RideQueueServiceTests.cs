@@ -1,6 +1,7 @@
 using FourDotnet.BoogaBooster.Core;
 using FourDotnet.BoogaBooster.IntegrationMessages;
 using FourDotnet.BoogaBooster.IntegrationMessages.Events.Queue;
+using FourDotnet.BoogaBooster.Queue.Abstractions.DataTransferObjects;
 using FourDotnet.BoogaBooster.Queue.Infrastructure;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -201,6 +202,46 @@ public class RideQueueServiceTests
 
         Assert.Equal(1, service.GetStatus(rideId).SingleRidersWaiting);
         Assert.Empty(publisher.Invocations);
+    }
+
+    [Fact]
+    public async Task EnqueueSingleRiderAsync_WhenTheEventCannotBePublished_WithdrawsTheRider_AndRethrows()
+    {
+        var (service, publisher, _) = CreateService();
+        var rideId = Guid.NewGuid();
+        var waiting = await service.EnqueueSingleRiderAsync(rideId, CancellationToken.None);
+        publisher
+            .Setup(p => p.PublishAsync(It.IsAny<SingleRiderQueuedIntegrationEvent>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("event bus unreachable"));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => service.EnqueueSingleRiderAsync(rideId, CancellationToken.None));
+
+        // Only the rider whose arrival was announced is still in line.
+        var status = service.GetStatus(rideId);
+        Assert.Equal(waiting.Number, Assert.Single(status.SingleRiders).Number);
+    }
+
+    [Fact]
+    public async Task EnqueueSingleRiderAsync_WhenPublishingFailsAfterTheRiderWasTaken_StillRethrows()
+    {
+        var (service, publisher, _) = CreateService();
+        var rideId = Guid.NewGuid();
+        IReadOnlyList<PersonDto> takenDuringPublish = [];
+        publisher
+            .Setup(p => p.PublishAsync(It.IsAny<SingleRiderQueuedIntegrationEvent>(), It.IsAny<CancellationToken>()))
+            .Returns(async () =>
+            {
+                // A loading pass takes the rider while the event is in flight.
+                takenDuringPublish = await service.TakeSingleRidersAsync(rideId, 1, CancellationToken.None);
+                throw new InvalidOperationException("event bus unreachable");
+            });
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => service.EnqueueSingleRiderAsync(rideId, CancellationToken.None));
+
+        Assert.Single(takenDuringPublish);
+        Assert.Equal(0, service.GetStatus(rideId).SingleRidersWaiting);
     }
 
     [Fact]

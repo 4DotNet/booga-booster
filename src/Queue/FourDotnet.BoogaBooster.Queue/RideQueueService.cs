@@ -127,6 +127,41 @@ internal sealed class RideQueueService : IRideQueueService
         var person = _personGenerator.Next();
         line.Enqueue(person);
 
+        var integrationEvent = new SingleRiderQueuedIntegrationEvent(
+            RideId: rideId,
+            PersonNumber: person.Number,
+            QueuedAt: _timeProvider.GetUtcNow());
+
+        try
+        {
+            await _publisher.PublishAsync(integrationEvent, cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            // Joining and announcing the arrival succeed or fail together: take the
+            // rider back so the line never holds a guest nobody was told about, and
+            // let the caller see the failure (the filler logs it and tries again
+            // next cycle with a fresh arrival).
+            if (line.Withdraw(person))
+            {
+                _logger.LogWarning(
+                    exception,
+                    "Could not announce single rider {PersonNumber} on ride {RideId}; withdrew them from the single-riders line.",
+                    person.Number,
+                    rideId);
+            }
+            else
+            {
+                _logger.LogError(
+                    exception,
+                    "Could not announce single rider {PersonNumber} on ride {RideId}, who was already taken to board.",
+                    person.Number,
+                    rideId);
+            }
+
+            throw;
+        }
+
         _logger.LogInformation(
             "Single rider {PersonNumber} ({Weight} kg) joined ride {RideId}'s single-riders line; {SingleRidersWaiting} now waiting.",
             person.Number,
@@ -136,13 +171,6 @@ internal sealed class RideQueueService : IRideQueueService
 
         // Untagged for the same reason as the group counters (design D6).
         BoogaBoosterTelemetry.QueueSingleRidersQueued.Add(1);
-
-        var integrationEvent = new SingleRiderQueuedIntegrationEvent(
-            RideId: rideId,
-            PersonNumber: person.Number,
-            QueuedAt: _timeProvider.GetUtcNow());
-
-        await _publisher.PublishAsync(integrationEvent, cancellationToken);
 
         return ToDto(person);
     }

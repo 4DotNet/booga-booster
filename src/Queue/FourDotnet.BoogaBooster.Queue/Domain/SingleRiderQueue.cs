@@ -88,6 +88,24 @@ public sealed class SingleRiderQueue : DomainModel
     }
 
     /// <summary>
+    /// Takes back a person whose arrival could not be completed (for example, their
+    /// arrival event could not be published), wherever they now stand in the line.
+    /// Returns <c>false</c> — and leaves the line untouched — when they are no longer
+    /// waiting because a loading pass has already taken them.
+    /// </summary>
+    public bool Withdraw(Person person)
+    {
+        ArgumentNullException.ThrowIfNull(person);
+
+        lock (_gate)
+        {
+            var removed = _people.Remove(person);
+            MarkChanged(removed);
+            return removed;
+        }
+    }
+
+    /// <summary>
     /// Removes and returns up to <paramref name="count"/> single riders from the
     /// front of the line in one locked step, longest-waiting first. Returns fewer
     /// when fewer are waiting, and an empty list when the line is empty or

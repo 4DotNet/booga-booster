@@ -55,6 +55,36 @@ public class SingleRiderQueueTests
     }
 
     [Fact]
+    public void Withdraw_RemovesThatPerson_Wherever_TheyStand()
+    {
+        var queue = NewQueue();
+        var first = QueueTestData.Person(1);
+        var middle = QueueTestData.Person(2);
+        var last = QueueTestData.Person(3);
+        queue.Enqueue(first);
+        queue.Enqueue(middle);
+        queue.Enqueue(last);
+
+        Assert.True(queue.Withdraw(middle));
+
+        Assert.Equal([1L, 3L], Numbers(queue.SnapshotPeople()));
+    }
+
+    [Fact]
+    public void Withdraw_SomebodyNoLongerWaiting_ReturnsFalse_AndLeavesTheLineAlone()
+    {
+        var queue = NewQueue();
+        var rider = QueueTestData.Person(1);
+        queue.Enqueue(rider);
+        queue.Enqueue(QueueTestData.Person(2));
+        queue.TakeUpTo(1);
+
+        Assert.False(queue.Withdraw(rider));
+
+        Assert.Equal([2L], Numbers(queue.SnapshotPeople()));
+    }
+
+    [Fact]
     public void Enqueue_PreservesArrivalOrder()
     {
         var queue = QueueWith(1, 2, 3);

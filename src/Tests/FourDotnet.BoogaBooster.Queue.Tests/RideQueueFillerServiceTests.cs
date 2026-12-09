@@ -353,6 +353,40 @@ public sealed class RideQueueFillerServiceTests
     }
 
     [Fact]
+    public async Task Filler_AfterAFailedCycle_KeepsFillingOnLaterCycles()
+    {
+        var rideId = Guid.NewGuid();
+        var (filler, store, publisher, time) = CreateWithClock(
+            OptionsFor(rideId, min: 4, max: 8, maxQueue: 500), WeatherAt(0.9));
+
+        // The event bus is down for the first cycle only.
+        var calls = 0;
+        publisher
+            .Setup(p => p.PublishAsync(It.IsAny<GroupQueuedIntegrationEvent>(), It.IsAny<CancellationToken>()))
+            .Returns(() => Interlocked.Increment(ref calls) == 1
+                ? Task.FromException(new InvalidOperationException("event bus unreachable"))
+                : Task.CompletedTask);
+
+        await filler.StartAsync(CancellationToken.None);
+        try
+        {
+            await SettleAsync();
+            time.Advance(TimeSpan.FromSeconds(30)); // first cycle: fails
+            await SettleAsync();
+            var afterFailure = store.Find(rideId)?.PeopleWaiting ?? 0;
+
+            time.Advance(TimeSpan.FromSeconds(30)); // the filler is still alive
+            await SettleAsync();
+
+            Assert.True(store.Find(rideId)!.PeopleWaiting > afterFailure);
+        }
+        finally
+        {
+            await filler.StopAsync(CancellationToken.None);
+        }
+    }
+
+    [Fact]
     public async Task Filler_InFairWeather_RunsACycleWithinThirtySeconds()
     {
         var rideId = Guid.NewGuid();
