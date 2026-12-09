@@ -72,4 +72,14 @@
 ## 11. Wrap-up
 
 - [ ] 11.1 Run the app through Aspire and confirm the queue panel shows a growing single-riders line and that the ride departs with previously stranded seats filled.
-- [ ] 11.2 Re-read the change's specs against the implementation and note any scenario that ended up behaving differently, so the deltas archive accurately.
+- [x] 11.2 Re-read the change's specs against the implementation and note any scenario that ended up behaving differently, so the deltas archive accurately.
+
+### Implementation notes (from 11.2)
+
+Every scenario in `specs/single-riders-queue` and `specs/single-rider-loading` is implemented and pinned by a test; none behaves differently. Details the specs leave open, decided during implementation:
+
+- **Arrival randomness** — the singles stream has its own generator seeded from `RandomSeed` (see the revised decision 7 in `design.md`), which is what makes "Group arrivals are unaffected" hold on every cycle, not just the first.
+- **Requeue and capacity** — returning un-seated riders to the front is never refused by the single-riders cap, so the line can briefly exceed `MaxSingleRiderQueueLength` rather than lose a guest; new arrivals are refused until it drains.
+- **Summary wording** — the panel's live-region summary reads "…, 5 single riders waiting." (design decision 9's example omitted "waiting"); singular is "1 single rider waiting".
+- **Seat choice** — single riders take randomly selected free seats in production (`IRideEventSampler.NextSeatSelection`), mirroring how groups pick random empty gondolas.
+- **Observability** — new `boogabooster.queue.single_riders.queued` counter; span tags `queue.single_riders.waiting`, `queue.single_riders.added` and `ride.single_riders.seated`. Seated single riders also count toward `boogabooster.ride.passengers.boarded`.
