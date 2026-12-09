@@ -1,5 +1,8 @@
 {
   "appHost": {
     "path": "FourDotnet.BoogaBooster.Aspire.AppHost/FourDotnet.BoogaBooster.Aspire.AppHost.csproj"
+  },
+  "sdk": {
+    "version": "17.0.1"
   }
 }
