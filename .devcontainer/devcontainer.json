@@ -33,7 +33,14 @@
   "containerEnv": {
     // Lets OpenSSL clients (curl, daprd, Node) trust the ASP.NET dev certificate that
     // post-create.sh trusts with `dotnet dev-certs https --trust`.
-    "SSL_CERT_DIR": "/home/vscode/.aspnet/dev-certs/trust:/usr/lib/ssl/certs"
+    "SSL_CERT_DIR": "/home/vscode/.aspnet/dev-certs/trust:/usr/lib/ssl/certs",
+    // Keeps the container's bin/ and obj/ off the bind-mounted workspace. The .NET SDK reads
+    // ArtifactsPath from the environment and switches to artifacts output, so every build in
+    // here (dotnet CLI, C# Dev Kit, the Aspire CLI) writes under the vscode user's home.
+    // Sharing obj/ with a Windows host breaks the build: on a drvfs mount, files the host
+    // created belong to root, and MSBuild's Touch cannot set their timestamps (MSB3374).
+    // Linux and Windows builds must not share obj/ anyway (project.assets.json holds paths).
+    "ArtifactsPath": "/home/vscode/.artifacts/booga-booster"
   },
 
   "remoteEnv": {
