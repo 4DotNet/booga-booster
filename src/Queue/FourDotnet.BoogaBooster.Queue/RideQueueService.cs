@@ -8,13 +8,17 @@ using FourDotnet.BoogaBooster.Queue.Domain;
 using FourDotnet.BoogaBooster.Queue.Filling;
 using FourDotnet.BoogaBooster.Queue.Infrastructure;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace FourDotnet.BoogaBooster.Queue;
 
 /// <summary>
 /// Default <see cref="IRideQueueService"/>. Enqueues arriving groups onto the
 /// in-memory per-ride queues and publishes a <see cref="GroupQueuedIntegrationEvent"/>
-/// for every group that joins a line.
+/// for every group that joins a line. Every group it reports carries its members'
+/// mood as it stands at the moment of reading: waiting erodes happiness
+/// (<see cref="QueueHappiness"/>), evaluated against the injected
+/// <see cref="TimeProvider"/> rather than ticked (design D2).
 /// </summary>
 internal sealed class RideQueueService : IRideQueueService
 {
@@ -22,6 +26,8 @@ internal sealed class RideQueueService : IRideQueueService
     private readonly IPersonGenerator _personGenerator;
     private readonly IIntegrationEventPublisher _publisher;
     private readonly TimeProvider _timeProvider;
+    private readonly TimeSpan _happinessGracePeriod;
+    private readonly TimeSpan _happinessDecayTimeConstant;
     private readonly ILogger<RideQueueService> _logger;
 
     public RideQueueService(
@@ -29,12 +35,17 @@ internal sealed class RideQueueService : IRideQueueService
         IPersonGenerator personGenerator,
         IIntegrationEventPublisher publisher,
         TimeProvider timeProvider,
+        IOptions<QueueModuleOptions> options,
         ILogger<RideQueueService> logger)
     {
+        ArgumentNullException.ThrowIfNull(options);
+
         _store = store;
         _personGenerator = personGenerator;
         _publisher = publisher;
         _timeProvider = timeProvider;
+        _happinessGracePeriod = options.Value.HappinessGracePeriod;
+        _happinessDecayTimeConstant = options.Value.HappinessDecayTimeConstant;
         _logger = logger;
     }
 
@@ -92,7 +103,7 @@ internal sealed class RideQueueService : IRideQueueService
 
             await _publisher.PublishAsync(integrationEvent, cancellationToken);
 
-            enqueued.Add(ToDto(group));
+            enqueued.Add(ToDto(group, group.EnqueuedAt));
         }
 
         return enqueued;
@@ -106,16 +117,31 @@ internal sealed class RideQueueService : IRideQueueService
             return new GetQueueStatusResponse(rideId, GroupCount: 0, PeopleWaiting: 0, Groups: [], AverageHappiness: null);
         }
 
-        var groups = queue.SnapshotGroups()
-            .Select(ToDto)
-            .ToArray();
+        var now = _timeProvider.GetUtcNow();
+        var snapshot = queue.SnapshotGroups();
+        var groups = new QueuedGroupDto[snapshot.Count];
+        var peopleWaiting = 0;
+        var happinessSum = 0d;
+
+        // One pass over the line: map each group at the same instant and accumulate
+        // the headcount and happiness total, so the average needs no second walk.
+        for (var i = 0; i < groups.Length; i++)
+        {
+            var group = ToDto(snapshot[i], now);
+            groups[i] = group;
+            peopleWaiting += group.Size;
+            foreach (var person in group.People)
+            {
+                happinessSum += person.Happiness;
+            }
+        }
 
         return new GetQueueStatusResponse(
             rideId,
             GroupCount: groups.Length,
-            PeopleWaiting: groups.Sum(g => g.Size),
+            PeopleWaiting: peopleWaiting,
             Groups: groups,
-            AverageHappiness: null);
+            AverageHappiness: peopleWaiting == 0 ? null : happinessSum / peopleWaiting);
     }
 
     public Task<QueuedGroupDto?> TakeGroupAsync(
@@ -126,8 +152,7 @@ internal sealed class RideQueueService : IRideQueueService
         cancellationToken.ThrowIfCancellationRequested();
 
         var queue = _store.Find(rideId);
-        var removed = queue?.Remove(groupId);
-        if (removed is null)
+        if (queue?.Remove(groupId) is not { } removed)
         {
             return Task.FromResult<QueuedGroupDto?>(null);
         }
@@ -137,22 +162,39 @@ internal sealed class RideQueueService : IRideQueueService
             removed.GroupId,
             removed.Size,
             rideId,
-            queue!.PeopleWaiting);
+            queue.PeopleWaiting);
 
-        return Task.FromResult<QueuedGroupDto?>(ToDto(removed));
+        // Hand the guests over with their mood as it stands now, waiting decay included.
+        return Task.FromResult<QueuedGroupDto?>(ToDto(removed, _timeProvider.GetUtcNow()));
     }
 
-    private static QueuedGroupDto ToDto(QueuedGroup group)
+    /// <summary>
+    /// Maps a waiting group onto its DTO with each member's mood as it stands at
+    /// <paramref name="now"/>: happiness decayed by the group's time in the line, and
+    /// the preferred intensity and nausea the guest joined with.
+    /// </summary>
+    private QueuedGroupDto ToDto(QueuedGroup group, DateTimeOffset now)
     {
-        var people = group.Members
-            .Select(p => new PersonDto(
-                p.Number,
-                p.Name,
-                p.WeightInKilograms,
-                p.Mood.Happiness.Value,
-                p.Mood.PreferredIntensity.Value,
-                p.Mood.Nausea.Value))
-            .ToArray();
+        var waited = now - group.EnqueuedAt;
+        var members = group.Members;
+        var people = new PersonDto[members.Count];
+        for (var i = 0; i < people.Length; i++)
+        {
+            var person = members[i];
+            var happiness = QueueHappiness.Current(
+                person.Mood.Happiness,
+                waited,
+                _happinessGracePeriod,
+                _happinessDecayTimeConstant);
+
+            people[i] = new PersonDto(
+                person.Number,
+                person.Name,
+                person.WeightInKilograms,
+                happiness.Value,
+                person.Mood.PreferredIntensity.Value,
+                person.Mood.Nausea.Value);
+        }
 
         return new QueuedGroupDto(group.GroupId, people);
     }
