@@ -8,7 +8,25 @@ describe('queue.models', () => {
       peopleWaiting: 34,
     });
 
-    expect(queue).toEqual({ groupCount: 12, peopleWaiting: 34 });
+    expect(queue).toEqual({ groupCount: 12, peopleWaiting: 34, averageHappiness: null });
+  });
+
+  it('carries the average happiness through', () => {
+    const queue = toQueueStatus({
+      rideId: '11111111-1111-1111-1111-111111111111',
+      groupCount: 2,
+      peopleWaiting: 5,
+      averageHappiness: 72.4,
+    });
+
+    expect(queue.averageHappiness).toBe(72.4);
+  });
+
+  it('maps a null or missing average happiness to null', () => {
+    const base = { rideId: 'r', groupCount: 0, peopleWaiting: 0 };
+
+    expect(toQueueStatus({ ...base, averageHappiness: null }).averageHappiness).toBeNull();
+    expect(toQueueStatus(base).averageHappiness).toBeNull();
   });
 
   describe('pluralize', () => {
@@ -30,10 +48,10 @@ describe('queue.models', () => {
     });
 
     it('summarizes groups and people, pluralized', () => {
-      expect(summaryText({ groupCount: 12, peopleWaiting: 34 })).toBe(
+      expect(summaryText({ groupCount: 12, peopleWaiting: 34, averageHappiness: null })).toBe(
         '12 groups queued, 34 people waiting.',
       );
-      expect(summaryText({ groupCount: 1, peopleWaiting: 1 })).toBe(
+      expect(summaryText({ groupCount: 1, peopleWaiting: 1, averageHappiness: null })).toBe(
         '1 group queued, 1 person waiting.',
       );
     });
