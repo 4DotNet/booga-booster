@@ -13,8 +13,6 @@ namespace FourDotnet.BoogaBooster.DigitalTwin.Domain;
 /// </remarks>
 public static class RiderExperienceModel
 {
-    private const double FullIntensity = 100d;
-
     /// <summary>
     /// The magnitude of the horizontal felt G-force, <c>√(lateral² + forward²)</c>
     /// (§6.2) — the same two channels a gondola emits every tick.
@@ -34,7 +32,7 @@ public static class RiderExperienceModel
             return 0d;
         }
 
-        return Math.Clamp(FullIntensity * feltG / RideParameters.MaxGForce, 0d, FullIntensity);
+        return Math.Clamp(Rating.Max * feltG / RideParameters.MaxGForce, Rating.Min, Rating.Max);
     }
 
     /// <summary><c>true</c> when a felt G-force magnitude is at or above <see cref="RideParameters.MaxGForce"/> (§6.5).</summary>

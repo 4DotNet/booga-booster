@@ -18,7 +18,7 @@ public sealed class Passenger : DomainModel
 
     /// <summary>Creates a passenger of the given weight with a neutral mood (happiness 75, preference 75, nausea 0).</summary>
     public Passenger(PassengerWeight weight)
-        : this(weight, new Rating(NeutralHappiness), new Rating(NeutralPreferredIntensity), nausea: default)
+        : this(weight, new Rating(NeutralHappiness), new Rating(NeutralPreferredIntensity), new Rating(0d))
     {
     }
 
@@ -73,9 +73,15 @@ public sealed class Passenger : DomainModel
             throw new DomainValidationException("The experience step must be a positive number of seconds.");
         }
 
-        Happiness = RiderExperienceModel.HappinessAfter(Happiness, PreferredIntensity, intensity, dtSeconds);
-        Nausea = RiderExperienceModel.NauseaAfter(Nausea, PreferredIntensity, intensity, dtSeconds);
-        MarkChanged();
+        var happiness = RiderExperienceModel.HappinessAfter(Happiness, PreferredIntensity, intensity, dtSeconds);
+        var nausea = RiderExperienceModel.NauseaAfter(Nausea, PreferredIntensity, intensity, dtSeconds);
+
+        // A step that moves neither rating (saturated, or nothing to gain) is a no-op:
+        // Touched, not Modified.
+        var changed = happiness != Happiness || nausea != Nausea;
+        Happiness = happiness;
+        Nausea = nausea;
+        MarkChanged(changed);
     }
 
     /// <summary>
@@ -84,7 +90,9 @@ public sealed class Passenger : DomainModel
     /// </summary>
     public void SufferMaxGEpisode()
     {
-        Nausea = RiderExperienceModel.NauseaAfterMaxGEpisode(Nausea);
-        MarkChanged();
+        var nausea = RiderExperienceModel.NauseaAfterMaxGEpisode(Nausea);
+        var changed = nausea != Nausea;
+        Nausea = nausea;
+        MarkChanged(changed);
     }
 }
