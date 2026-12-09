@@ -38,7 +38,7 @@ describe('QueueStateService', () => {
     expect(service.summary()).toContain('5 single riders');
   });
 
-  it('pluralizes a single group and a single person correctly', () => {
+  it('pluralizes a single group, person and single rider correctly', () => {
     source.setStatus('ready');
     source.setQueue(createQueueStatus({ groupCount: 1, peopleWaiting: 1, singleRidersWaiting: 1 }));
 

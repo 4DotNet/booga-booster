@@ -80,6 +80,6 @@ Every scenario in `specs/single-riders-queue` and `specs/single-rider-loading` i
 
 - **Arrival randomness** — the singles stream has its own generator seeded from `RandomSeed` (see the revised decision 7 in `design.md`), which is what makes "Group arrivals are unaffected" hold on every cycle, not just the first.
 - **Requeue and capacity** — returning un-seated riders to the front is never refused by the single-riders cap, so the line can briefly exceed `MaxSingleRiderQueueLength` rather than lose a guest; new arrivals are refused until it drains.
-- **Summary wording** — the panel's live-region summary reads "…, 5 single riders waiting." (design decision 9's example omitted "waiting"); singular is "1 single rider waiting".
+- **Summary wording** — the live-region summary reads "12 groups queued, 34 people waiting in groups, 5 single riders waiting." and the panel label is "People in groups": with single riders counted separately, a bare "people waiting" read as the total. Design decision 9's example ("…, 34 people waiting, 5 single riders.") is superseded; singular is "1 single rider waiting".
 - **Seat choice** — single riders take randomly selected free seats in production (`IRideEventSampler.NextSeatSelection`), mirroring how groups pick random empty gondolas.
 - **Observability** — new `boogabooster.queue.single_riders.queued` counter; span tags `queue.single_riders.waiting`, `queue.single_riders.added` and `ride.single_riders.seated`. Seated single riders also count toward `boogabooster.ride.passengers.boarded`.

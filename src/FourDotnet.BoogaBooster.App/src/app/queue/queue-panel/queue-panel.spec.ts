@@ -16,6 +16,14 @@ describe('QueuePanel', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
+  /** The value shown in the `<dd>` paired with the `<dt>` labelled `label`. */
+  function metric(el: HTMLElement, label: string): string | undefined {
+    const term = Array.from(el.querySelectorAll('dt')).find(
+      (dt) => dt.textContent?.trim() === label,
+    );
+    return term?.nextElementSibling?.textContent?.trim();
+  }
+
   beforeEach(() => {
     source = new FakeQueueSource();
   });
@@ -41,17 +49,17 @@ describe('QueuePanel', () => {
       createQueueStatus({ groupCount: 12, peopleWaiting: 34, singleRidersWaiting: 5 }),
     );
 
-    const text = render().textContent ?? '';
+    const el = render();
 
-    expect(text).toContain('Groups queued');
-    expect(text).toContain('12');
-    expect(text).toContain('People waiting');
-    expect(text).toContain('34');
-    expect(text).toContain('Single riders');
-    expect(text).toContain('5 single riders');
+    // Each figure must sit in the <dd> paired with its own label, not merely
+    // appear somewhere in the panel (the summary repeats the numbers).
+    expect(metric(el, 'Groups queued')).toBe('12');
+    expect(metric(el, 'People in groups')).toBe('34');
+    expect(metric(el, 'Single riders')).toBe('5');
+    expect(el.textContent).toContain('5 single riders waiting');
   });
 
-  it('pluralizes a single group and a single person correctly', () => {
+  it('pluralizes a single group, person and single rider correctly', () => {
     source.setStatus('ready');
     source.setQueue(createQueueStatus({ groupCount: 1, peopleWaiting: 1, singleRidersWaiting: 1 }));
 

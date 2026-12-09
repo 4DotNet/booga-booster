@@ -1,4 +1,8 @@
-/** Raw wire shape returned by `GET /rides/{rideId}/queue`. */
+/**
+ * The subset of `GET /rides/{rideId}/queue` the UI consumes. The response also
+ * carries `groups`, `singleRiders` and `totalPeopleWaiting`, deliberately not
+ * modelled here. `peopleWaiting` counts people in groups only.
+ */
 export interface QueueStatusDto {
   readonly rideId: string;
   readonly groupCount: number;
@@ -37,7 +41,7 @@ export function summaryText(queue: QueueStatus | null): string {
     return 'Queue status is unavailable.';
   }
   const groups = `${queue.groupCount} ${pluralize(queue.groupCount, 'group')} queued`;
-  const people = `${queue.peopleWaiting} ${pluralize(queue.peopleWaiting, 'person', 'people')} waiting`;
+  const people = `${queue.peopleWaiting} ${pluralize(queue.peopleWaiting, 'person', 'people')} waiting in groups`;
   const singles = `${queue.singleRidersWaiting} ${pluralize(queue.singleRidersWaiting, 'single rider')} waiting`;
   return `${groups}, ${people}, ${singles}.`;
 }

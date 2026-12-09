@@ -32,10 +32,10 @@ describe('queue.models', () => {
 
     it('summarizes groups and people, pluralized', () => {
       expect(summaryText({ groupCount: 12, peopleWaiting: 34, singleRidersWaiting: 5 })).toBe(
-        '12 groups queued, 34 people waiting, 5 single riders waiting.',
+        '12 groups queued, 34 people waiting in groups, 5 single riders waiting.',
       );
       expect(summaryText({ groupCount: 1, peopleWaiting: 1, singleRidersWaiting: 1 })).toBe(
-        '1 group queued, 1 person waiting, 1 single rider waiting.',
+        '1 group queued, 1 person waiting in groups, 1 single rider waiting.',
       );
     });
   });
