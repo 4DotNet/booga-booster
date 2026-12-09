@@ -106,7 +106,9 @@ GetQueueStatusResponse(
 
 ### 7. Singles are an additional arrival stream in the existing filler
 
-`QueueModuleOptions` gains `MinSingleArrivalsPerCycle` (default 1), `MaxSingleArrivalsPerCycle` (default 3) and `MaxSingleRiderQueueLength` (default 200). `RideQueueFillerService.FillRideAsync` plans the singles count with the same `ArrivalPlanner.PlanArrivalCount` + `ScaleForWeather` pair it already uses for groups — bad weather suppresses lone guests exactly as it suppresses parties — then enqueues that many individuals one at a time, stopping early when the singles line is at capacity. The same seeded `Random` drives both streams, so `RandomSeed` still makes a whole cycle reproducible.
+`QueueModuleOptions` gains `MinSingleArrivalsPerCycle` (default 1), `MaxSingleArrivalsPerCycle` (default 3) and `MaxSingleRiderQueueLength` (default 200). `RideQueueFillerService.FillRideAsync` plans the singles count with the same `ArrivalPlanner.PlanArrivalCount` + `ScaleForWeather` pair it already uses for groups — bad weather suppresses lone guests exactly as it suppresses parties — then enqueues that many individuals one at a time, stopping early when the singles line is at capacity. Both streams use the same weather read. The singles stream draws from **its own** `Random`, seeded from `RandomSeed` plus a fixed offset, so `RandomSeed` still makes every cycle reproducible.
+
+> **Revised during implementation.** The original plan shared the group stream's `Random`. Because that generator also paces the cycles, any singles draw shifts every later group draw and interval: group arrivals would match a no-singles run only in the first cycle, and the spec requires them to stay *the same* with the singles stream enabled. A separate generator keeps that true for every cycle. `SingleRiderArrivalStreamTests` pins it by comparing group sizes and intervals across six cycles with and without singles.
 
 Reusing the existing hosted service and planner keeps one clock, one weather read and one cycle; the two streams stay independent in *volume* only.
 
