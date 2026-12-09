@@ -84,4 +84,17 @@ public sealed class SamplerTests
 
         Assert.Throws<ArgumentOutOfRangeException>(() => sampler.NextGondolaSelection(total: 3, count: 4));
     }
+
+    [Fact]
+    public void Seat_selection_returns_distinct_in_range_indices_and_spreads_the_load()
+    {
+        var sampler = new RandomRideEventSampler(seed: 7);
+
+        var selection = sampler.NextSeatSelection(total: 32, count: 32);
+
+        Assert.Equal(Enumerable.Range(0, 32), selection.OrderBy(index => index));
+        Assert.NotEqual(Enumerable.Range(0, 32), selection);
+        Assert.Throws<ArgumentOutOfRangeException>(() => sampler.NextSeatSelection(total: 2, count: 3));
+        Assert.Throws<ArgumentOutOfRangeException>(() => sampler.NextSeatSelection(total: 2, count: -1));
+    }
 }

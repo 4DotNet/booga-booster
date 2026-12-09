@@ -26,4 +26,15 @@ public interface IRideEventSampler
     /// <paramref name="count"/> is negative or greater than <paramref name="total"/>.
     /// </exception>
     IReadOnlyList<int> NextGondolaSelection(int total, int count);
+
+    /// <summary>
+    /// A random selection of <paramref name="count"/> distinct positions in the range
+    /// <c>[0, <paramref name="total"/>)</c> — used to choose which of the currently
+    /// free seats a batch of single riders takes, so lone guests spread across the
+    /// mill rather than always filling the first free seats.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// <paramref name="count"/> is negative or greater than <paramref name="total"/>.
+    /// </exception>
+    IReadOnlyList<int> NextSeatSelection(int total, int count);
 }

@@ -102,8 +102,18 @@ public sealed class Ride : DomainModel
     /// </summary>
     public int EmptyGondolaCount => _mill.EmptyGondolaCount;
 
-    /// <summary>The free seats a boarding group can take — two per empty gondola.</summary>
-    public int FreeSeats => _mill.EmptyGondolaCount * RideParameters.SeatsPerGondola;
+    /// <summary>
+    /// The seats a boarding <em>group</em> can take — two per empty gondola. Groups
+    /// never share a gondola, so the free seat of a partly-occupied gondola is not
+    /// counted here; see <see cref="FreeSeatCount"/> for every unoccupied seat.
+    /// </summary>
+    public int GroupBoardableSeats => _mill.EmptyGondolaCount * RideParameters.SeatsPerGondola;
+
+    /// <summary>
+    /// Every unoccupied seat on the ride, including the free seat beside a lone
+    /// rider — the capacity single riders can be seated into.
+    /// </summary>
+    public int FreeSeatCount => _mill.FreeSeatCount;
 
     /// <summary><c>true</c> when the ride is at rest and safe to be loaded/started.</summary>
     public bool IsSafeToStart =>
@@ -259,6 +269,79 @@ public sealed class Ride : DomainModel
             {
                 gondola.Board(SeatPosition.Right, new Passenger(members[member++]), restraintCloseDelay());
             }
+        }
+
+        _state = RideState.Loading;
+        MarkChanged();
+    }
+
+    /// <summary>
+    /// Seats single riders — guests who agreed to ride beside a stranger — while the
+    /// ride is idle or loading, each into a distinct unoccupied seat. Unlike
+    /// <see cref="BoardGroup"/>, a single rider may take <em>any</em> free seat,
+    /// including the seat beside a member of an earlier group or another single
+    /// rider; this is the only place the no-mixing rule is relaxed. Either every
+    /// rider is seated or nobody is. Each rider's natural restraint-close delay is
+    /// drawn from <paramref name="restraintCloseDelay"/>. Seating moves the ride into
+    /// <see cref="RideState.Loading"/>.
+    /// </summary>
+    /// <param name="selectSeats">
+    /// Chooses which of the free seats the riders take: given the number of free
+    /// seats and the number of riders, it returns that many distinct indices into
+    /// the free-seat list (<see cref="GreatMill.FreeSeats"/>). Rider <c>i</c> takes
+    /// the <c>i</c>-th selected seat. In production a random selection is supplied;
+    /// when omitted the free seats are filled in their natural order (the
+    /// deterministic default used by tests).
+    /// </param>
+    /// <exception cref="DomainValidationException">
+    /// There are no riders, the ride is not idle or loading, there are more riders
+    /// than free seats, or <paramref name="selectSeats"/> returns a selection that is
+    /// not that many distinct, in-range indices.
+    /// </exception>
+    public void SeatSingleRiders(
+        IReadOnlyList<PassengerWeight> riders,
+        Func<TimeSpan> restraintCloseDelay,
+        Func<int, int, IReadOnlyList<int>>? selectSeats = null)
+    {
+        ArgumentNullException.ThrowIfNull(riders);
+        ArgumentNullException.ThrowIfNull(restraintCloseDelay);
+
+        if (riders.Count == 0)
+        {
+            throw new DomainValidationException("At least one single rider is required.");
+        }
+
+        if (_state is not (RideState.Idle or RideState.Loading))
+        {
+            throw new DomainValidationException(
+                $"Single riders can only be seated while the ride is idle or loading (state: {_state}).");
+        }
+
+        var free = _mill.FreeSeats().ToArray();
+        if (riders.Count > free.Length)
+        {
+            throw new DomainValidationException(
+                $"{riders.Count} single rider(s) need as many free seats but only {free.Length} are free.");
+        }
+
+        var picks = selectSeats is null
+            ? [.. Enumerable.Range(0, riders.Count)]
+            : selectSeats(free.Length, riders.Count);
+
+        // Validate the whole selection before seating anybody, so a bad selector can
+        // never leave the ride half-boarded.
+        if (picks.Count != riders.Count
+            || picks.Any(index => index < 0 || index >= free.Length)
+            || picks.Distinct().Count() != picks.Count)
+        {
+            throw new DomainValidationException(
+                $"The seat selection must be {riders.Count} distinct free-seat indices below {free.Length}.");
+        }
+
+        for (var i = 0; i < riders.Count; i++)
+        {
+            var (gondola, seat) = free[picks[i]];
+            gondola.Board(seat, new Passenger(riders[i]), restraintCloseDelay());
         }
 
         _state = RideState.Loading;

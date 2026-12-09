@@ -11,6 +11,9 @@ namespace FourDotnet.BoogaBooster.DigitalTwin.Domain;
 /// </summary>
 public sealed class GreatMill : DomainModel
 {
+    /// <summary>The order in which a gondola's seats are offered: left, then right.</summary>
+    private static readonly SeatPosition[] SeatOrder = [SeatPosition.Left, SeatPosition.Right];
+
     private readonly Hub[] _hubs;
     private EnginePower _power = EnginePower.Off;
     private MotorDirection _direction = MotorDirection.Forward;
@@ -224,6 +227,51 @@ public sealed class GreatMill : DomainModel
                 if (gondola.IsEmpty)
                 {
                     yield return gondola;
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// How many seats across the ride are unoccupied, whether or not the gondola
+    /// they belong to already holds someone. This is the capacity a single rider —
+    /// who has agreed to sit beside a stranger — can use; a boarding group still
+    /// measures its capacity in <see cref="EmptyGondolaCount"/>.
+    /// </summary>
+    public int FreeSeatCount
+    {
+        get
+        {
+            var count = 0;
+            foreach (var hub in _hubs)
+            {
+                foreach (var gondola in hub.Gondolas)
+                {
+                    count += RideParameters.SeatsPerGondola - gondola.OccupiedSeatCount;
+                }
+            }
+
+            return count;
+        }
+    }
+
+    /// <summary>
+    /// Every unoccupied seat across the ride as a gondola/seat pair, in the same
+    /// stable hub-then-gondola order as <see cref="EmptyGondolas"/>, left seat before
+    /// right — including the free seat of a partly-occupied gondola.
+    /// </summary>
+    public IEnumerable<(Gondola Gondola, SeatPosition Seat)> FreeSeats()
+    {
+        foreach (var hub in _hubs)
+        {
+            foreach (var gondola in hub.Gondolas)
+            {
+                foreach (var position in SeatOrder)
+                {
+                    if (!gondola.GetSeat(position).IsOccupied)
+                    {
+                        yield return (gondola, position);
+                    }
                 }
             }
         }
