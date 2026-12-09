@@ -101,3 +101,11 @@ If a requested change would introduce a DTO in the wrong place, do not comply
 silently — put it in the correct location and mention the correction. If moving an
 existing DTO would be a large breaking change outside the task's scope, still flag it
 explicitly as a violation with the exact target path.
+
+## Sources
+
+`feature-slices-within-modules` and `feature-slices-module-structure` on the
+`hexmaster-coding-standards` MCP server put DTOs in the module's `.Abstractions`
+project under `DataTransferObjects`. The per-feature namespace, the exact
+`<Feature>Request`/`<Feature>Response` names and the no-cross-module-sharing rule
+are repo conventions — deliberate exception, see CLAUDE.md.

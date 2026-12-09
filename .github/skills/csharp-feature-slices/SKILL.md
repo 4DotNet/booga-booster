@@ -1,7 +1,8 @@
 ---
 name: csharp-feature-slices
 description: >-
-  CQRS and feature-slice organization for the .NET backend (ADR-0005, ADR-0006).
+  CQRS and feature-slice organization for the .NET backend
+  (cqrs-for-aspnet-apis, feature-slices-within-modules).
   Use whenever adding or changing a command, query, or handler, implementing a
   new backend feature or use case, deciding where application logic belongs, or
   reviewing a module's Features folder. Every endpoint is one feature living in
@@ -13,29 +14,30 @@ description: >-
 # CQRS and Feature Slices
 
 Every operation in the backend is one **feature**: one command or query, one
-handler, one folder. ADR-0006 says this organization is required and has no
-exceptions.
+handler, one folder. This organization is required and has no exceptions
+(`feature-slices-within-modules`; mandatory CQRS is a repo convention — deliberate
+exception, see CLAUDE.md).
 
 ## Non-negotiable
 
 - **One feature per endpoint**, named after the operation in verb-noun form:
-  `GetWeather`, `StartPrecipitation`, `QueueGroup`. (`adr-0006-r1`)
+  `GetWeather`, `StartPrecipitation`, `QueueGroup`. (`feature-slices-within-modules`)
 - **Namespace is `FourDotnet.BoogaBooster.<Module>.Features.<Feature>`**, and the
   folder mirrors it: `Features/<Feature>/`. Never group these types by technical
-  layer, never put two features in one namespace. (`adr-0006-r1`)
+  layer, never put two features in one namespace. (`feature-slices-within-modules`)
 - **Use the hand-written base classes** in `FourDotnet.BoogaBooster.Core.Cqrs`:
   `Command`, `Query<TResponse>`, `CommandHandler<TCommand>`,
   `QueryHandler<TQuery, TResponse>`. Handlers derive from the base **classes**,
-  not the bare interfaces. (`adr-0005-r1`)
+  not the bare interfaces. (repo convention — deliberate exception, see CLAUDE.md)
 - **No external CQRS or mediator library.** MediatR or any equivalent is
-  prohibited, with no exception without a new accepted ADR. (`adr-0005-r3`)
+  prohibited, with no exception. (repo convention — deliberate exception, see CLAUDE.md)
 - **A query always has a response type. A command's response is optional.**
-  (`adr-0005`)
+  (repo convention)
 - **The endpoint converts the DTO into the command/query** and dispatches to a
   DI-resolved handler. Business logic lives in the handler, never the endpoint.
-  (`adr-0005-r2`)
+  (`cqrs-for-aspnet-apis`, `feature-slices-within-modules`)
 - **Handlers are instrumented.** A handler with no traces or metrics is
-  incomplete — see the `csharp-observability` skill. (`adr-0009-r3`)
+  incomplete — see the `csharp-observability` skill. (`adopt-opentelemetry-for-observability`)
 
 ## The shape
 
@@ -58,13 +60,17 @@ public sealed record GetWeatherQuery : Query<WeatherConditionDto>;
 public sealed class GetWeatherQueryHandler(IWeatherStore store)
     : QueryHandler<GetWeatherQuery, WeatherConditionDto>
 {
-    public override Task<WeatherConditionDto> HandleAsync(
+    protected override Task<WeatherConditionDto> ExecuteAsync(
         GetWeatherQuery query, CancellationToken cancellationToken) => ...;
 }
 ```
 
+A handler overrides the protected `ExecuteAsync`. The public `HandleAsync` is the
+base class's entry point: it wraps `ExecuteAsync` in the activity, timing and
+outcome metrics (see `csharp-observability`), and it is what endpoints call.
+
 Register every handler against its **interface** in the module's
-`Add<Module>Module()` (ADR-0007) so endpoints can inject it:
+`Add<Module>Module()` (repo convention — deliberate exception, see CLAUDE.md) so endpoints can inject it:
 
 ```csharp
 services.AddScoped<IQueryHandler<GetWeatherQuery, WeatherConditionDto>, GetWeatherQueryHandler>();
@@ -99,5 +105,8 @@ other slices to reach into.
 
 ## Read further
 
-`get_document` on the `4dotnet-csharp-style-guide` MCP server: `adr-0005` (CQRS,
-including why we own the base classes) and `adr-0006` (feature slices).
+`get_document` on the `hexmaster-coding-standards` MCP server:
+`cqrs-for-aspnet-apis` (CQRS), `feature-slices-within-modules` and
+`feature-slices-module-structure` (feature slices), `vertical-slice-architecture`.
+Where they differ from this skill (interface-only handlers, optional mediators), the
+deliberate exceptions in `CLAUDE.md` win.

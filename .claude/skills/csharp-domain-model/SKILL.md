@@ -1,7 +1,8 @@
 ---
 name: csharp-domain-model
 description: >-
-  Rich domain-model rules for the .NET backend (ADR-0003). Use whenever writing
+  Rich domain-model rules for the .NET backend
+  (pragmatic-domain-driven-design, plus the repo exceptions in CLAUDE.md). Use whenever writing
   or changing an entity, aggregate, value object or domain service, adding a
   property or setter to a domain type, adding validation, working with entity
   lifecycle/change tracking, or reviewing anything under a module's Domain/
@@ -19,20 +20,22 @@ setters and validation in a service is a violation of this standard.
 ## Non-negotiable
 
 - **Public getter, private setter.** `public string Name { get; private set; }`
-  State is never mutated from outside the model. (`adr-0003-r1`)
+  State is never mutated from outside the model. (`pragmatic-domain-driven-design`)
 - **Every change goes through an intent-revealing `SetX()` method**, and **all**
   validation for that value lives inside it, running **before** the assignment.
-  (`adr-0003-r2`)
+  (`pragmatic-domain-driven-design`; the `SetX()` naming is a repo convention —
+  deliberate exception, see CLAUDE.md)
 - **Multi-value changes go through a value object** that is thoroughly validated
   in its constructor, so it cannot exist in an invalid state. The model then
-  accepts the already-valid value object as a unit. (`adr-0003-r3`)
+  accepts the already-valid value object as a unit. (`pragmatic-domain-driven-design`)
 - **Derive from `FourDotnet.BoogaBooster.Core.DomainModel`** for the lifecycle
   plumbing. Never re-implement state tracking in a concrete model.
-  (`adr-0003-r4`, `adr-0003`)
+  (repo convention — deliberate exception, see CLAUDE.md)
 - **Initial state is only `New` or `Pristine`** — `New` when constructed in code,
-  `Pristine` when rehydrated from a store. (`adr-0003`)
+  `Pristine` when rehydrated from a store. (repo convention)
 - **Validation failures throw `DomainValidationException`.** Endpoints translate
   it to a `400`; do not return error objects or booleans from `SetX()`.
+  (repo convention — deliberate exception, see CLAUDE.md)
 
 ## The base class
 
@@ -133,5 +136,8 @@ against.
 
 ## Read further
 
-`get_document` with `adr-0003` on the `4dotnet-csharp-style-guide` MCP server for
-the full rationale, the state table, and the enforcement notes.
+`get_document` with `pragmatic-domain-driven-design` on the
+`hexmaster-coding-standards` MCP server for the rationale behind rich models and
+value objects (note: that document is still a draft). The `DomainModel` base class,
+its state table and `DomainValidationException` are repo conventions — the
+deliberate exceptions in `CLAUDE.md` win.

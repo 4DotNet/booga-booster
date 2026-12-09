@@ -42,6 +42,8 @@ in order of authority:
 1. The `hexmaster-coding-standards` MCP server. Start with `list_documents` to enumerate
    the ADRs, designs and structures, use `find_documents_by_tag` for the change.s
    subjects, and `get_document` for each one that applies. Do not rely on memory of an ADR — read it.
+   **The "Deliberate exceptions to the HexMaster standards" in `CLAUDE.md` override it:**
+   code that follows a listed exception is never a finding.
 2. `CLAUDE.md` and the skills under `.claude/skills/` — `csharp-solution-structure`,
    `csharp-feature-slices`, `csharp-minimal-api-endpoints`, `csharp-domain-model`,
    `csharp-observability`, `csharp-aspire`, `csharp-unit-testing`, `dto-organization`,

@@ -1,7 +1,8 @@
 ---
 name: csharp-observability
 description: >-
-  OpenTelemetry instrumentation rules for the .NET backend (ADR-0009). Use
+  OpenTelemetry instrumentation rules for the .NET backend
+  (adopt-opentelemetry-for-observability). Use
   whenever writing or changing a command or query handler, adding a background
   service or integration, touching ServiceDefaults or any telemetry/logging/
   metrics configuration, or reviewing whether a change is observable. Tracing and
@@ -18,27 +19,30 @@ handler is incomplete. Instrumentation is part of the change, not a follow-up.
 ## Non-negotiable
 
 - **Traces and metrics are required on every change**, not an optional add-on.
-  (`adr-0009-r1`)
+  (`adopt-opentelemetry-for-observability`)
 - **OTEL is configured in exactly one place.** This solution uses Aspire, so that
   place is `Aspire/FourDotnet.BoogaBooster.Aspire.ServiceDefaults`, and every
   project calls `builder.AddServiceDefaults()`. Extend that project when you need
   extra instrumentation — **never** configure OTEL ad hoc in a module or host.
-  (`adr-0009-r2`)
+  (repo convention — deliberate exception, see CLAUDE.md)
 - **Every command and query handler starts an activity** from the shared
   `ActivitySource`, named after the operation (`GetWeather`, `QueueGroup`).
-  (`adr-0009-r3`)
+  (`adopt-opentelemetry-for-observability`; the single shared source is a repo
+  convention — deliberate exception, see CLAUDE.md)
 - **Tag the span with what matters for diagnosis** — entity ids, counts, the
-  inputs you would want during an incident. (`adr-0009-r3`)
+  inputs you would want during an incident. (`adopt-opentelemetry-for-observability`)
 - **Record the outcome**: on failure set the activity status to error and call
-  `AddException`. Success completes OK/unset. (`adr-0009-r3`)
+  `AddException`. Success completes OK/unset. (`adopt-opentelemetry-for-observability`)
 - **Emit metrics through the shared `Meter`**: a counter for invocations and
   failures, a histogram for duration or a domain-meaningful measure. Use
-  **low-cardinality tags** only (operation name, outcome). (`adr-0009-r4`)
+  **low-cardinality tags** only (operation name, outcome).
+  (`adopt-opentelemetry-for-observability`; the shared `Meter` is a repo convention)
 - **Put the common plumbing in the CQRS base classes** — starting the activity,
   timing, success/failure counters — so each concrete handler only adds its own
-  attributes and domain metrics. (`adr-0009-r4`)
+  attributes and domain metrics. (repo convention — deliberate exception, see CLAUDE.md)
 - **Never put secrets or personal data on a span**, and never add a competing
-  observability stack alongside OpenTelemetry. (`adr-0009-r5`)
+  observability stack alongside OpenTelemetry.
+  (`adopt-opentelemetry-for-observability`)
 
 ## What the central configuration must provide
 
@@ -174,7 +178,8 @@ people waiting. Both are asserted absent by test, not left to review.
 
 `DaprIntegrationEventPublisher` spans each publish from the same shared
 `ActivitySource`, so `Activity.Current` makes it a child of the ambient handler
-activity automatically. That nesting is the end-to-end trace ADR-0009 is after —
+activity automatically. That nesting is the end-to-end trace
+`adopt-opentelemetry-for-observability` is after —
 never start a publish span from a source of its own.
 
 ### Testing it
@@ -223,7 +228,9 @@ Assert against the same name constants the production code writes.
 
 ## Read further
 
-`get_document` with `adr-0009` on the `4dotnet-csharp-style-guide` MCP server for
-the full list of what the central configuration must enable and the enforcement
-notes. `adr-0008` covers using each Aspire integration's client library, which is
-what brings its instrumentation along.
+`get_document` with `adopt-opentelemetry-for-observability` on the
+`hexmaster-coding-standards` MCP server for the full list of what must be
+instrumented. `adopt-aspire-for-aspnet-web-services` covers Aspire service
+defaults, which bring each integration's instrumentation along. HexMaster shows
+per-module sources and decorators; here one shared source/meter and the CQRS base
+classes own it — the deliberate exceptions in `CLAUDE.md` win.

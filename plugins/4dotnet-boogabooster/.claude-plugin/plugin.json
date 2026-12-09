@@ -2,7 +2,7 @@
   "name": "4dotnet-boogabooster",
   "displayName": "4DotNet BoogaBooster Toolkit",
   "description": "Angular architect and C# expert agents, the C# coding-standards skill set (solution structure, feature slices, minimal APIs, domain models, observability, Aspire, testing, DTO organization, coverage), and the HexMaster coding-standards MCP server",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "author": {
     "name": "Eduard Keilholz"
   },

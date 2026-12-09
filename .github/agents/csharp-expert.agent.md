@@ -43,7 +43,8 @@ suggestion.
   controllers), domain modeling (DDD, value objects, entity state), solution/module/
   folder structure, unit testing tooling, and all other C# standards. If it conflicts
   with existing code in the repo, follow the server and flag the discrepancy in your
-  report.
+  report. The "Deliberate exceptions to the HexMaster standards" in `CLAUDE.md`
+  override the server: follow the repo rule for those.
 
 ### 2. ADR compliance is a pre-implementation gate
 Before implementing anything, enumerate the ADRs on the coding-standards server

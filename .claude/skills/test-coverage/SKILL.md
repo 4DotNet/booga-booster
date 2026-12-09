@@ -28,7 +28,7 @@ skill's intent.
   conversions) must be covered.
 - **Host projects** (`FourDotnet.BoogaBooster.Api`, Aspire AppHost/ServiceDefaults):
   no numeric gate, but endpoint behavior must be covered through integration-style
-  tests per the style guide's guidance.
+  tests per the coding standards' guidance.
 
 ## Testing conventions
 
@@ -36,9 +36,9 @@ The tooling and layout rules — xUnit v3, the native `Assert` API, Moq, Bogus, 
 FluentAssertions prohibition, and test-project naming/placement — live in the
 **`csharp-unit-testing`** skill. Follow it; this skill owns only the coverage
 dimension. For rationale or a case neither skill settles, read
-`guideline-unit-testing` from the `4dotnet-csharp-style-guide` MCP server
-(`get_document`, or `get_rules` with `appliesTo: "tests"`). The server is
-authoritative. Mirror the existing test projects' layout.
+`unit-testing-with-xunit-moq-bogus` from the `hexmaster-coding-standards` MCP
+server (`get_document`, or `find_documents_by_tag` with `testing`). The server is
+authoritative, except where the deliberate exceptions in `CLAUDE.md` say otherwise. Mirror the existing test projects' layout.
 
 ## Measuring coverage
 
@@ -74,7 +74,7 @@ hides risk. Every test must satisfy all of these:
   null, boundary values, invalid input), error paths and guard clauses, and
   concurrency/cancellation behavior for async APIs — not just the happy path.
 - **One behavior per test**, named so a failure reads as a specification
-  (per the style guide's naming convention).
+  (per the coding standards' naming convention).
 - **Deterministic and isolated**: no real clocks, network, filesystem, or shared
   mutable state; inject `TimeProvider`/abstractions instead. No test may depend on
   execution order.
@@ -82,7 +82,7 @@ hides risk. Every test must satisfy all of these:
   types). Do not use `InternalsVisibleTo` merely to reach code that should be
   exercised through its public entry points.
 - Prefer readable arrange-act-assert with minimal shared fixture magic; extract
-  builders/object mothers when arrangement grows, per style-guide guidance.
+  builders/object mothers when arrangement grows, per the coding standards (`unit-testing-with-xunit-moq-bogus`).
 
 Exclude only genuinely untestable generated/boilerplate code from coverage (via
 `[ExcludeFromCodeCoverage]` with a justification comment) — never use exclusion to
@@ -98,7 +98,7 @@ Apply this whenever backend code changes, not only when asked about coverage:
    change — enumerate uncovered classes, methods, and branches from the coverage
    report. Prioritize domain logic and error paths.
 3. **Write tests** that close the gaps under the quality bar above, following the
-   style-guide testing conventions. New code in the same change must arrive with its
+   coding-standards testing conventions. New code in the same change must arrive with its
    tests — never leave coverage lower than you found it.
 4. **Re-measure** and iterate until every module library is ≥ 80% and no meaningful
    uncovered branch remains that a high-quality test could cover. Do not stop at the
