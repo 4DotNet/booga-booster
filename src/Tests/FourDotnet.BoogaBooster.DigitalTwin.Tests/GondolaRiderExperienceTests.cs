@@ -19,10 +19,10 @@ public class GondolaRiderExperienceTests
     private static double HubOmegaFor(double g) => Math.Sqrt(g * RideParameters.Gravity / RideParameters.HubArmLength);
 
     /// <summary>Comfortably above the maximum allowed G-force (≈ 7.3 g).</summary>
-    private const double AtMaxG = 6d;
+    private const double HubOmegaAboveMaxG = 6d;
 
     /// <summary>Well below the maximum allowed G-force (≈ 0.2 g).</summary>
-    private const double BelowMaxG = 1d;
+    private const double HubOmegaBelowMaxG = 1d;
 
     /// <summary>
     /// A braked gondola with two riders who prefer the full intensity, so the
@@ -67,7 +67,7 @@ public class GondolaRiderExperienceTests
     {
         var (gondola, _, _) = Loaded();
 
-        Ride(gondola, AtMaxG, seconds: Dt);
+        Ride(gondola, HubOmegaAboveMaxG, seconds: Dt);
 
         Assert.Equal(100d, gondola.ExperiencedIntensity);
     }
@@ -108,7 +108,7 @@ public class GondolaRiderExperienceTests
     {
         var gondola = new Gondola(0, 0);
 
-        Ride(gondola, AtMaxG, seconds: 3);
+        Ride(gondola, HubOmegaAboveMaxG, seconds: 3);
 
         Assert.Equal(100d, gondola.ExperiencedIntensity);
     }
@@ -120,7 +120,7 @@ public class GondolaRiderExperienceTests
     {
         var (gondola, left, right) = Loaded();
 
-        Ride(gondola, AtMaxG, seconds: 3);
+        Ride(gondola, HubOmegaAboveMaxG, seconds: 3);
 
         Assert.Equal(25d, left.Nausea.Value);
         Assert.Equal(25d, right.Nausea.Value);
@@ -131,8 +131,8 @@ public class GondolaRiderExperienceTests
     {
         var (gondola, left, right) = Loaded();
 
-        Ride(gondola, AtMaxG, seconds: 0.5);
-        Ride(gondola, BelowMaxG, seconds: 2);
+        Ride(gondola, HubOmegaAboveMaxG, seconds: 0.5);
+        Ride(gondola, HubOmegaBelowMaxG, seconds: 2);
 
         Assert.Equal(0d, left.Nausea.Value);
         Assert.Equal(0d, right.Nausea.Value);
@@ -143,8 +143,8 @@ public class GondolaRiderExperienceTests
     {
         var (gondola, left, _) = Loaded();
 
-        Ride(gondola, AtMaxG, seconds: 1d - Dt);
-        Ride(gondola, BelowMaxG, seconds: 1);
+        Ride(gondola, HubOmegaAboveMaxG, seconds: 1d - Dt);
+        Ride(gondola, HubOmegaBelowMaxG, seconds: 1);
 
         Assert.Equal(0d, left.Nausea.Value);
     }
@@ -154,9 +154,9 @@ public class GondolaRiderExperienceTests
     {
         var (gondola, left, right) = Loaded();
 
-        Ride(gondola, AtMaxG, seconds: 1.5);
-        Ride(gondola, BelowMaxG, seconds: 0.5);
-        Ride(gondola, AtMaxG, seconds: 1.5);
+        Ride(gondola, HubOmegaAboveMaxG, seconds: 1.5);
+        Ride(gondola, HubOmegaBelowMaxG, seconds: 0.5);
+        Ride(gondola, HubOmegaAboveMaxG, seconds: 1.5);
 
         Assert.Equal(50d, left.Nausea.Value);
         Assert.Equal(50d, right.Nausea.Value);
@@ -167,7 +167,7 @@ public class GondolaRiderExperienceTests
     {
         var (gondola, left, right) = Loaded(nausea: 90d);
 
-        Ride(gondola, AtMaxG, seconds: 1.5);
+        Ride(gondola, HubOmegaAboveMaxG, seconds: 1.5);
 
         Assert.Equal(100d, left.Nausea.Value);
         Assert.Equal(100d, right.Nausea.Value);
@@ -177,14 +177,14 @@ public class GondolaRiderExperienceTests
     public void ResetRiderExperience_ClearsTheIntensityAndEndsTheEpisode()
     {
         var (gondola, left, _) = Loaded();
-        Ride(gondola, AtMaxG, seconds: 0.6);
+        Ride(gondola, HubOmegaAboveMaxG, seconds: 0.6);
 
         gondola.ResetRiderExperience();
 
         Assert.Equal(0d, gondola.ExperiencedIntensity);
 
         // Without the reset the two 0.6 s stretches would join into one 1.2 s episode.
-        Ride(gondola, AtMaxG, seconds: 0.6);
+        Ride(gondola, HubOmegaAboveMaxG, seconds: 0.6);
         Assert.Equal(0d, left.Nausea.Value);
     }
 
@@ -195,7 +195,7 @@ public class GondolaRiderExperienceTests
         // excess, so the two nausea rules stack.
         var (gondola, left, _) = Loaded(preferred: 60d);
 
-        Ride(gondola, AtMaxG, seconds: 3);
+        Ride(gondola, HubOmegaAboveMaxG, seconds: 3);
 
         Assert.True(left.Nausea.Value > 25d);
     }
