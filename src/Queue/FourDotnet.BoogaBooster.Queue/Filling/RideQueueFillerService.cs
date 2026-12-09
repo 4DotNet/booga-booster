@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using FourDotnet.BoogaBooster.Core;
 using FourDotnet.BoogaBooster.Core.Observability;
 using FourDotnet.BoogaBooster.Queue.Abstractions;
 using FourDotnet.BoogaBooster.Queue.Infrastructure;
@@ -39,8 +40,10 @@ internal sealed class RideQueueFillerService : BackgroundService
     private readonly Random _rng;
 
     // The single-riders stream draws from its own generator so that adding it does
-    // not shift a single draw of the group stream or the pacing: group arrivals are
-    // exactly what they would be without single riders, cycle after cycle.
+    // not shift a draw of the group-size or pacing streams: group sizes and intervals
+    // are exactly what they would be without single riders, cycle after cycle. (Who
+    // arrives still comes from the shared person generator, so names and weights do
+    // differ once single riders are drawn from it too.)
     private readonly Random _singlesRng;
 
     public RideQueueFillerService(
@@ -227,7 +230,19 @@ internal sealed class RideQueueFillerService : BackgroundService
                 break;
             }
 
-            await _queueService.EnqueueSingleRiderAsync(rideId, cancellationToken);
+            try
+            {
+                await _queueService.EnqueueSingleRiderAsync(rideId, cancellationToken);
+            }
+            catch (DomainValidationException) when (!line.CanAccept(1))
+            {
+                // A loading pass returned riders to the front between the check and the
+                // add and filled the line: normal contention, not a failed cycle.
+                _logger.LogDebug(
+                    "Ride {RideId} single-riders line filled up while adding; skipping remaining single riders.",
+                    rideId);
+                break;
+            }
         }
 
         return added;

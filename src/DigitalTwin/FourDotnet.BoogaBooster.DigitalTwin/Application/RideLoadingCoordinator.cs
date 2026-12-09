@@ -123,7 +123,8 @@ public sealed class RideLoadingCoordinator
 
             // Phase 2 — only now that no group fits, top up every remaining free seat
             // (including the seat beside a lone rider) with single riders.
-            singleRidersSeated = await TopUpWithSingleRidersAsync(rideId, cancellationToken).ConfigureAwait(false);
+            singleRidersSeated = await TopUpWithSingleRidersAsync(_queueService, rideId, cancellationToken)
+                .ConfigureAwait(false);
             if (singleRidersSeated > 0)
             {
                 activity ??= StartPassActivity(rideId);
@@ -163,7 +164,10 @@ public sealed class RideLoadingCoordinator
     /// taken but not seated — the excess of a clamp, or everyone when seating throws —
     /// is returned to the front of the single-riders line so no guest is lost.
     /// </remarks>
-    private async Task<int> TopUpWithSingleRidersAsync(Guid rideId, CancellationToken cancellationToken)
+    private async Task<int> TopUpWithSingleRidersAsync(
+        IRideQueueService queueService,
+        Guid rideId,
+        CancellationToken cancellationToken)
     {
         if (cancellationToken.IsCancellationRequested || _store.CurrentState != RideState.Loading)
         {
@@ -176,7 +180,7 @@ public sealed class RideLoadingCoordinator
             return 0; // The ride is full.
         }
 
-        var taken = await _queueService!
+        var taken = await queueService
             .TakeSingleRidersAsync(rideId, freeSeats, cancellationToken)
             .ConfigureAwait(false);
         if (taken.Count == 0)
@@ -195,21 +199,26 @@ public sealed class RideLoadingCoordinator
                 _store.SeatSingleRiders([.. riders.Select(rider => new PassengerWeight(rider.WeightInKilograms))]);
             }
         }
-        catch
+        catch (Exception seatingFailure)
         {
             // Nobody was seated (the domain seats all or none): everyone goes back.
-            // Not cancellable — dropping guests on the floor is worse than finishing.
-            await _queueService
-                .RequeueSingleRidersAsync(rideId, taken, CancellationToken.None)
-                .ConfigureAwait(false);
+            try
+            {
+                await RequeueAsync(queueService, rideId, taken).ConfigureAwait(false);
+            }
+            catch (Exception requeueFailure)
+            {
+                // Surface both: the seating failure is the cause, the requeue failure
+                // is why guests went missing.
+                throw new AggregateException(seatingFailure, requeueFailure);
+            }
+
             throw;
         }
 
         if (leftOver.Length > 0)
         {
-            await _queueService
-                .RequeueSingleRidersAsync(rideId, leftOver, CancellationToken.None)
-                .ConfigureAwait(false);
+            await RequeueAsync(queueService, rideId, leftOver).ConfigureAwait(false);
         }
 
         if (riders.Length > 0)
@@ -224,6 +233,31 @@ public sealed class RideLoadingCoordinator
         }
 
         return riders.Length;
+    }
+
+    /// <summary>
+    /// Returns single riders who were taken but not seated to the front of the line.
+    /// Not cancellable: dropping guests is worse than finishing the compensation.
+    /// If even that fails, the person numbers are logged so the loss is traceable.
+    /// </summary>
+    private async Task RequeueAsync(IRideQueueService queueService, Guid rideId, IReadOnlyList<PersonDto> people)
+    {
+        try
+        {
+            await queueService
+                .RequeueSingleRidersAsync(rideId, people, CancellationToken.None)
+                .ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(
+                exception,
+                "Could not return {Count} single rider(s) {PersonNumbers} to ride {RideId}'s single-riders line.",
+                people.Count,
+                people.Select(person => person.Number).ToArray(),
+                rideId);
+            throw;
+        }
     }
 
     private static Activity? StartPassActivity(Guid rideId)

@@ -473,6 +473,28 @@ public sealed class RideLoadingCoordinatorTests
     }
 
     [Fact]
+    public async Task TopUp_WhenSeatingAndTheRequeueBothFail_SurfacesBothFailures()
+    {
+        var store = new Mock<IRideStore>();
+        store.SetupGet(s => s.CurrentState).Returns(RideState.Loading);
+        store.SetupGet(s => s.EmptyGondolaCount).Returns(0);
+        store.SetupGet(s => s.FreeSeatCount).Returns(1);
+        var seatingFailure = new DomainValidationException("no room after all");
+        store
+            .Setup(s => s.SeatSingleRiders(It.IsAny<IReadOnlyList<PassengerWeight>>()))
+            .Throws(seatingFailure);
+        var queue = new FakeRideQueueService { FailRequeue = true };
+        EnqueueSingles(queue, 1);
+        var coordinator = new RideLoadingCoordinator(store.Object, NullLogger<RideLoadingCoordinator>.Instance, queue);
+
+        var thrown = await Assert.ThrowsAsync<AggregateException>(
+            () => coordinator.RunLoadingPassAsync(Guid.NewGuid(), Ct));
+
+        Assert.Same(seatingFailure, thrown.InnerExceptions[0]);
+        Assert.IsType<InvalidOperationException>(thrown.InnerExceptions[1]);
+    }
+
+    [Fact]
     public async Task TopUp_ClampsToTheSeatsFreeRightBeforeSeating_AndRequeuesTheRest()
     {
         var store = new Mock<IRideStore>();
@@ -516,6 +538,9 @@ public sealed class RideLoadingCoordinatorTests
         /// <summary>Single riders handed back through <see cref="RequeueSingleRidersAsync"/>.</summary>
         public List<PersonDto> Requeued { get; } = [];
 
+        /// <summary>Makes <see cref="RequeueSingleRidersAsync"/> throw, to exercise the compensation failing.</summary>
+        public bool FailRequeue { get; set; }
+
         public QueuedGroupDto Enqueue(QueuedGroupDto group)
         {
             _groups.Add(group);
@@ -547,6 +572,11 @@ public sealed class RideLoadingCoordinatorTests
 
         public Task RequeueSingleRidersAsync(Guid rideId, IReadOnlyList<PersonDto> people, CancellationToken cancellationToken)
         {
+            if (FailRequeue)
+            {
+                throw new InvalidOperationException("queue unreachable");
+            }
+
             Requeued.AddRange(people);
             _singles.InsertRange(0, people);
             return Task.CompletedTask;

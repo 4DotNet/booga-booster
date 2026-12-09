@@ -96,13 +96,14 @@ public sealed class SingleRiderQueue : DomainModel
     /// </summary>
     public IReadOnlyList<Person> TakeUpTo(int count)
     {
-        if (count <= 0)
-        {
-            return [];
-        }
-
         lock (_gate)
         {
+            if (count <= 0 || _people.Count == 0)
+            {
+                MarkChanged(false);
+                return [];
+            }
+
             var taken = new List<Person>(Math.Min(count, _people.Count));
             while (taken.Count < count && _people.First is { } first)
             {

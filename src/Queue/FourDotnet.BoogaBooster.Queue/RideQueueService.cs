@@ -154,8 +154,13 @@ internal sealed class RideQueueService : IRideQueueService
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var line = _store.FindSingles(rideId);
-        var taken = line?.TakeUpTo(count) ?? [];
+        if (_store.FindSingles(rideId) is not { } line)
+        {
+            return Task.FromResult<IReadOnlyList<PersonDto>>([]);
+        }
+
+        var taken = line.TakeUpTo(count);
+
         if (taken.Count == 0)
         {
             return Task.FromResult<IReadOnlyList<PersonDto>>([]);
@@ -165,7 +170,7 @@ internal sealed class RideQueueService : IRideQueueService
             "{Count} single rider(s) left ride {RideId}'s single-riders line to board; {SingleRidersWaiting} still waiting.",
             taken.Count,
             rideId,
-            line!.PeopleWaiting);
+            line.PeopleWaiting);
 
         return Task.FromResult<IReadOnlyList<PersonDto>>([.. taken.Select(ToDto)]);
     }
