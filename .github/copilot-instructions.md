@@ -22,8 +22,8 @@ runs on a fixed 1/120 s timestep and is **deterministic**; telemetry publishes a
 1. **Before writing, changing or designing any C#, consult the
    `hexmaster-coding-standards` MCP server first.** It is authoritative on target
    framework, API style, DDD/value objects, solution and folder structure, and testing
-   tooling. If it conflicts with existing code, follow the guide and flag the
-   discrepancy.
+   tooling. If it conflicts with existing code, follow the standards and flag the
+   discrepancy — unless the conflict is a listed *deliberate exception* (below).
 2. **Modules reference other modules' `.Abstractions` project only** — never another
    module project.
 3. **No endpoint mappings in `Api/Program.cs`.** Endpoints belong to the owning module's
@@ -196,22 +196,34 @@ branch from `development`; the work lands as very frequent, logical Conventional
 when every task is done the branch is pushed and a PR into `development` is opened with
 `gh`. The agent never merges the PR.
 
+## Deliberate exceptions to the HexMaster standards
+
+The repo keeps its existing architecture where HexMaster differs. Follow the repo rule;
+do **not** "fix" these (full list in `CLAUDE.md`):
+
+- **Target framework** — `net11.0` everywhere (HexMaster `adopt-dotnet-10` says
+  `net10.0`); SDK `11.0.101` in `global.json`.
+- **Single API host; each module owns its `Endpoints/`**; exactly two projects per
+  module; test projects in `src/Tests/`.
+- **Names** — `Shared/…Core`, `IntegrationMessages`, `Domain/`, `Application/`,
+  `<Module>ModuleExtensions.cs`.
+- **CQRS mandatory** with the `CommandHandler<T>`/`QueryHandler<T,R>` base classes
+  (`HandleAsync` → `ExecuteAsync`); no MediatR; controllers prohibited.
+- **Domain model** — `DomainModel` base, validating `SetX()` methods,
+  `DomainValidationException`.
+- **One telemetry source** (`BoogaBoosterTelemetry`, registered in ServiceDefaults).
+- **DTOs** — per-feature `DataTransferObjects/<Feature>/`, never shared across modules.
+- **Tests** — `xunit.v3` plus `Microsoft.Extensions.TimeProvider.Testing`.
+
 ## Known coding-standards discrepancies
 
 Do not copy these; fix them when you touch the surrounding code.
 
 - **DTO placement.** The mandated layout is
   `<Module>.Abstractions/DataTransferObjects/<Feature>/` holding `<Feature>Request` and
-  `<Feature>Response`. Today the Queue module's DTOs (`PersonDto`, `QueuedGroupDto`,
-  `QueueStatusDto`) sit at the Abstractions project root, and the DigitalTwin/Weather
-  request records are declared inline inside their `Endpoints` classes.
-
-**Deliberate exception — keep it, do not "fix" it:**
-
-- **Target framework.** `adopt-dotnet-10` fixes `net10.0` (the LTS) as the baseline
-  until .NET 12 LTS. This repo has moved to **.NET 11** on purpose: every project
-  targets `net11.0` and `global.json` pins SDK `11.0.101`. Never retarget a project
-  back to `net10.0`; revisit this note when the standard is superseded.
+  `<Feature>Response`. Today the DigitalTwin/Weather request records are declared
+  inline inside their `Endpoints` classes, and `WeatherConditionDto` and the
+  DigitalTwin telemetry records sit at their Abstractions project root.
 
 ## Common commands
 

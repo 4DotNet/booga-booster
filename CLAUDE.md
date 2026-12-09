@@ -141,7 +141,44 @@ arrival rate; Queue publishes `group-queued`.
 
 - Use `list_documents` to see every ADR, design and structure standard with its id and tags, `find_documents_by_tag` to find the ones on a subject (e.g. `testing`, `minimal-api`, `ddd`, `cqrs`), and `get_document` to read a document's full content by id. Documents are cited by id (e.g. `modular-monolith-project-structure`).
 - The server is authoritative on: target framework, API style (minimal APIs vs. controllers), domain modeling (DDD, value objects, entity state), solution/module/folder structure, unit testing tooling, and other C# standards.
-- If a rule from the coding standards conflicts with existing code in this repo, follow the coding standards and flag the discrepancy.
+- If a rule from the coding standards conflicts with existing code in this repo, follow the coding standards and flag the discrepancy — **unless** the conflict is listed under *Deliberate exceptions* below, in which case the repo rule wins.
+- The `csharp-*`, `dto-organization` and `test-coverage` skills hold the rules as this repo applies them. Each rule cites the HexMaster document it comes from, or is marked *repo convention* where HexMaster is silent or where a deliberate exception applies.
+
+### Deliberate exceptions to the HexMaster standards
+
+The repo was built against the earlier 4dotnet style guide. Where the HexMaster
+standards differ, the repo keeps its existing architecture on purpose. Follow the repo
+rule; do **not** "fix" these towards HexMaster.
+
+- **Target framework.** `adopt-dotnet-10` fixes `net10.0` (the LTS) as the baseline
+  until .NET 12 LTS. This repo has moved to **.NET 11** on purpose: every project
+  targets `net11.0` and `global.json` pins SDK `11.0.101`. Never retarget a project
+  back to `net10.0`; revisit this note when the standard is superseded.
+- **Single API host, endpoints in the module.** HexMaster puts `Endpoints/` in an API
+  project (per-module `.Api` or the host). Here every module owns its `Endpoints/`
+  and the single `FourDotnet.BoogaBooster.Api` host only composes. No per-module API
+  projects, exactly two projects per module.
+- **Test projects in `src/Tests/`**, not inside the module folder.
+- **Folder and project names.** `Shared/FourDotnet.BoogaBooster.Core` (not `src/Core/`),
+  `IntegrationMessages` (not `IntegrationEvents`), `Domain/` and `Application/` (not
+  `DomainModels/` and `Services/`), `<Module>ModuleExtensions.cs` with
+  `Add<Module>Module()` (not `<Module>ModuleRegistration.cs`).
+- **CQRS is mandatory and owns its base classes.** HexMaster *recommends* CQRS with
+  interface-only handlers and a `Handle` method. Here every endpoint dispatches a
+  command/query to a handler deriving from `CommandHandler<T>`/`QueryHandler<T,R>`,
+  which implement `HandleAsync` and call the handler's `ExecuteAsync`.
+  MediatR and other mediator libraries stay prohibited.
+- **Controllers prohibited**, not merely discouraged.
+- **Domain model.** Models derive from `DomainModel` (with `DomainModelState`), mutate
+  through validating `SetX()` / intent-revealing methods, and throw
+  `DomainValidationException` (not `DomainException`). `pragmatic-domain-driven-design`
+  is still a draft.
+- **One telemetry source.** One shared `ActivitySource`/`Meter` in
+  `BoogaBoosterTelemetry`, registered once in ServiceDefaults — no per-module sources,
+  no OTEL setup in `Program.cs`.
+- **DTO layout.** One namespace per feature under `DataTransferObjects/<Feature>/`
+  holding `<Feature>Request`/`<Feature>Response`; DTOs are never shared across modules.
+- **Test stack.** `xunit.v3` (not `xunit`), plus `Microsoft.Extensions.TimeProvider.Testing`.
 
 ### Known coding-standards discrepancies
 
@@ -149,17 +186,10 @@ Do not copy these patterns; fix them when you touch the surrounding code.
 
 - **DTO placement.** The mandated layout is
   `<Module>.Abstractions/DataTransferObjects/<Feature>/` holding `<Feature>Request` and
-  `<Feature>Response`. Today the Queue module's DTOs (`PersonDto`, `QueuedGroupDto`,
-  `QueueStatusDto`) sit at the Abstractions project root, and the DigitalTwin/Weather
-  request records are declared inline inside their `Endpoints` classes. The
+  `<Feature>Response`. Today the DigitalTwin/Weather request records are declared
+  inline inside their `Endpoints` classes, and `WeatherConditionDto` and the
+  DigitalTwin telemetry records sit at their Abstractions project root. The
   `dto-organization` skill knows the correct layout — use it.
-
-**Deliberate exception — keep it, do not "fix" it:**
-
-- **Target framework.** `adopt-dotnet-10` fixes `net10.0` (the LTS) as the baseline
-  until .NET 12 LTS. This repo has moved to **.NET 11** on purpose: every project
-  targets `net11.0` and `global.json` pins SDK `11.0.101`. Never retarget a project
-  back to `net10.0`; revisit this note when the standard is superseded.
 
 ## Physics and the ride domain
 
