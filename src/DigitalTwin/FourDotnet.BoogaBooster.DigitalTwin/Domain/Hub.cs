@@ -218,6 +218,15 @@ public sealed class Hub : DomainModel
         }
     }
 
+    /// <summary>Clears every gondola's rider-experience state (used when the ride comes to rest).</summary>
+    public void ResetRiderExperience()
+    {
+        foreach (var gondola in _gondolas)
+        {
+            gondola.ResetRiderExperience();
+        }
+    }
+
     /// <summary>Lets passengers leave every gondola once their restraints are released.</summary>
     public void Offload()
     {

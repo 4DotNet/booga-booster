@@ -174,6 +174,21 @@ public class GondolaRiderExperienceTests
     }
 
     [Fact]
+    public void ResetRiderExperience_ClearsTheIntensityAndEndsTheEpisode()
+    {
+        var (gondola, left, _) = Loaded();
+        Ride(gondola, AtMaxG, seconds: 0.6);
+
+        gondola.ResetRiderExperience();
+
+        Assert.Equal(0d, gondola.ExperiencedIntensity);
+
+        // Without the reset the two 0.6 s stretches would join into one 1.2 s episode.
+        Ride(gondola, AtMaxG, seconds: 0.6);
+        Assert.Equal(0d, left.Nausea.Value);
+    }
+
+    [Fact]
     public void AMildPreference_SuffersBothTheEpisodeAndTheMismatch()
     {
         // docs/06 §6.5: a guest preferring 60 % at max G is also past the 30-point

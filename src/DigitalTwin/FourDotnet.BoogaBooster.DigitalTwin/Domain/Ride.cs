@@ -574,11 +574,16 @@ public sealed class Ride : DomainModel
         _mill.EngageAllGondolaBrakes();
     }
 
-    /// <summary>The ride is at rest: releases the engine brake and the safety constraints so passengers can leave.</summary>
+    /// <summary>
+    /// The ride is at rest: releases the engine brake and the safety constraints so
+    /// passengers can leave, and clears the gondolas' rider-experience state so the
+    /// last moving tick's intensity does not linger into the next ride.
+    /// </summary>
     private void EnterOffloading()
     {
         _mill.ReleaseBrakes();
         _mill.ReleaseAllRestraints();
+        _mill.ResetRiderExperience();
     }
 
     private RideSafetyReason EvaluateSafety()

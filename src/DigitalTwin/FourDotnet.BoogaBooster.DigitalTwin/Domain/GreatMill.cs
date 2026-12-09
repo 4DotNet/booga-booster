@@ -361,6 +361,18 @@ public sealed class GreatMill : DomainModel
         }
     }
 
+    /// <summary>
+    /// Clears every gondola's rider-experience state once the ride is at rest
+    /// (<see cref="Gondola.ResetRiderExperience"/>).
+    /// </summary>
+    public void ResetRiderExperience()
+    {
+        foreach (var hub in _hubs)
+        {
+            hub.ResetRiderExperience();
+        }
+    }
+
     /// <summary>Lets passengers leave every gondola across the ride.</summary>
     public void Offload()
     {

@@ -188,6 +188,18 @@ public sealed class Gondola : DomainModel
         _angle = RotationalDynamics.Wrap(_angle + (_omega * dt));
     }
 
+    /// <summary>
+    /// Clears the rider-experience state once the ride has come to rest: the last
+    /// experienced intensity reads 0 again and any max-G episode in progress is over,
+    /// so nothing carries over into the next ride (<c>docs/06-rider-experience.md</c> §6.1).
+    /// </summary>
+    public void ResetRiderExperience()
+    {
+        _experiencedIntensity = 0d;
+        _timeAtMaxG = 0d;
+        _maxGEpisodePenalised = false;
+    }
+
     /// <summary>Projects the gondola's state and sensors onto the telemetry DTO.</summary>
     public GondolaTelemetry ToTelemetry() => new(
         HubIndex,
