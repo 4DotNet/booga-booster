@@ -22,7 +22,9 @@ var pubSub = builder.AddDaprComponent("pubsub", "pubsub.rabbitmq")
     .WithMetadata("password", rabbitMqPassword.Resource)
     .WaitFor(rabbitmq);
 
-var api = builder.AddProject<Projects.FourDotnet_BoogaBooster_Api>("fourdotnet-boogabooster-api")
+var api = builder.AddDotnetProject(
+        "fourdotnet-boogabooster-api",
+        "../../FourDotnet.BoogaBooster.Api/FourDotnet.BoogaBooster.Api.csproj")
     .WithReference(rabbitmq)
     .WaitFor(rabbitmq)
     .WithDaprSidecar(sidecar => sidecar
