@@ -49,6 +49,12 @@ public sealed class Ride : DomainModel
             [RideState.EmergencyStop] = [],
         };
 
+    /// <summary>The two seats of every gondola, walked when summarising the riders.</summary>
+    private static readonly SeatPosition[] SeatPositions = [SeatPosition.Left, SeatPosition.Right];
+
+    /// <summary>The (immutable) rider-experience summary of an empty ride, shared by every snapshot.</summary>
+    private static readonly RiderExperienceTelemetry NoRiders = new(0, null, null, null);
+
     private readonly GreatMill _mill = new();
     private RideState _state = RideState.Idle;
     private double _simulationTimeSeconds;
@@ -445,7 +451,44 @@ public sealed class Ride : DomainModel
             _mill.BrakesEngaged,
             _mill.ToTelemetry(),
             hubs,
-            gondolas);
+            gondolas,
+            RiderExperienceSummary());
+    }
+
+    /// <summary>
+    /// Averages the mood of every passenger on board (<c>docs/06-rider-experience.md</c>
+    /// §6.7). With nobody on board the averages are absent rather than 0, so a client
+    /// can tell "no riders" from "miserable riders".
+    /// </summary>
+    private RiderExperienceTelemetry RiderExperienceSummary()
+    {
+        var riders = 0;
+        var happiness = 0d;
+        var preferredIntensity = 0d;
+        var nausea = 0d;
+
+        foreach (var hub in _mill.Hubs)
+        {
+            foreach (var gondola in hub.Gondolas)
+            {
+                foreach (var position in SeatPositions)
+                {
+                    if (gondola.GetSeat(position).Occupant is not { } passenger)
+                    {
+                        continue;
+                    }
+
+                    riders++;
+                    happiness += passenger.Happiness.Value;
+                    preferredIntensity += passenger.PreferredIntensity.Value;
+                    nausea += passenger.Nausea.Value;
+                }
+            }
+        }
+
+        return riders == 0
+            ? NoRiders
+            : new RiderExperienceTelemetry(riders, happiness / riders, preferredIntensity / riders, nausea / riders);
     }
 
     /// <summary>Runs the entry side-effects for the state being entered.</summary>
