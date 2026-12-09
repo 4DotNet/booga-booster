@@ -20,7 +20,7 @@ runs on a fixed 1/120 s timestep and is **deterministic**; telemetry publishes a
 ## Non-negotiable rules
 
 1. **Before writing, changing or designing any C#, consult the
-   `4dotnet-csharp-style-guide` MCP server first.** It is authoritative on target
+   `hexmaster-coding-standards` MCP server first.** It is authoritative on target
    framework, API style, DDD/value objects, solution and folder structure, and testing
    tooling. If it conflicts with existing code, follow the guide and flag the
    discrepancy.
@@ -31,7 +31,7 @@ runs on a fixed 1/120 s timestep and is **deterministic**; telemetry publishes a
 4. **No business logic in endpoints.** Parse the request into a command/query and
    dispatch to an `ICommandHandler<T>` / `IQueryHandler<T,R>`.
 5. **Handlers implement `ExecuteAsync`, not `HandleAsync`.** The CQRS base classes own
-   the ADR-0009 instrumentation (activity, timing, outcome counter, duration
+   the `adopt-opentelemetry-for-observability` instrumentation (activity, timing, outcome counter, duration
    histogram); a handler adds only its own span tags by overriding `EnrichActivity`
    (plus `EnrichActivityWithResponse` on a query) and its own domain metrics through
    `BoogaBoosterTelemetry.Meter`. OTEL is configured only in `ServiceDefaults`.
@@ -196,7 +196,7 @@ branch from `development`; the work lands as very frequent, logical Conventional
 when every task is done the branch is pushed and a PR into `development` is opened with
 `gh`. The agent never merges the PR.
 
-## Known style-guide discrepancies
+## Known coding-standards discrepancies
 
 Do not copy these; fix them when you touch the surrounding code.
 
@@ -208,10 +208,10 @@ Do not copy these; fix them when you touch the surrounding code.
 
 **Deliberate exception — keep it, do not "fix" it:**
 
-- **Target framework.** `adr-0001-r1` still mandates `net10.0`. This repo has moved to
-  **.NET 11** on purpose: every project targets `net11.0` and `global.json` pins SDK
-  `11.0.101`. `adr-0001-r2` (nothing below `net10.0`) is still met. Never retarget a
-  project back to `net10.0`; drop this note once the style guide adopts .NET 11.
+- **Target framework.** `adopt-dotnet-10` fixes `net10.0` (the LTS) as the baseline
+  until .NET 12 LTS. This repo has moved to **.NET 11** on purpose: every project
+  targets `net11.0` and `global.json` pins SDK `11.0.101`. Never retarget a project
+  back to `net10.0`; revisit this note when the standard is superseded.
 
 ## Common commands
 
@@ -253,7 +253,7 @@ and `copilot mcp list` shows user-scoped servers only.
 
 | Server | Use it for |
 | --- | --- |
-| `4dotnet-csharp-style-guide` | **Authoritative** for all C# and solution-design decisions. Query first, every time. Needs the `4dotnet-csharp-style-guide` executable on `PATH`. |
+| `hexmaster-coding-standards` | **Authoritative** for all C# and solution-design decisions. Query first, every time. Remote HTTP server (`https://standards-mcp.hexmaster.nl`); nothing to install. |
 | `primeng` | PrimeNG 22 component API, props, events, theming, accessibility. |
 | `microsoft-learn` | Official Microsoft/Azure docs and code samples. |
 | `blender` | Drives a running Blender (`designs/3d/ride-design.blend`). Needs `uv` on `PATH` and the MCP for Blender addon running in Blender. |
@@ -262,7 +262,7 @@ and `copilot mcp list` shows user-scoped servers only.
 
 Shared with Claude Code from `.claude/`; Copilot CLI and VS Code read them natively.
 
-- **Agents** — authors `csharp-expert` (C#; style-guide and ADR-driven) and
+- **Agents** — authors `csharp-expert` (C#; coding-standards and ADR-driven) and
   `angular-architect` (Angular; zoneless, signal-first, PrimeNG-aware); read-only critics
   `csharp-critic` and `angular-critic` (run on every change before commit/PR);
   `api-contract-guardian` (C# DTOs ⇄ TypeScript models — both sides change together);
@@ -270,7 +270,7 @@ Shared with Claude Code from `.claude/`; Copilot CLI and VS Code read them nativ
   coverage, edits nothing); `issue-triager` (triages one GitHub issue; the
   `github-issue-triage` skill runs one per issue without `triaged`/`unclear`, and
   `unclear` pauses triage until a human removes it).
-- **Skills** — the C# style-guide set (`csharp-solution-structure`,
+- **Skills** — the C# coding-standards set (`csharp-solution-structure`,
   `csharp-feature-slices`, `csharp-minimal-api-endpoints`, `csharp-domain-model`,
   `csharp-observability`, `csharp-aspire`, `csharp-unit-testing`), `dto-organization`,
   `test-coverage`, `git-workflow`, `github-issue-triage`, `ai-tooling-sync`, and the `openspec-*`

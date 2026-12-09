@@ -65,7 +65,7 @@ Codespace.
 - **Codespaces:** *Code → Codespaces → Create codespace*.
 
 The first creation takes a few minutes. `.devcontainer/post-create.sh` installs the
-pinned npm, a slim Dapr runtime and the `4dotnet-csharp-style-guide` MCP tool. It sets
+pinned npm, and a slim Dapr runtime. It sets
 the RabbitMQ user-secrets to `guest` (only if they are unset), trusts the dev
 certificate inside the container, and restores the .NET and npm packages. The script is
 idempotent: re-run it with `bash .devcontainer/post-create.sh` if a step failed, for
@@ -97,7 +97,6 @@ The native setup below remains fully supported.
 | **Node 22+ / npm 11** | the Angular app pins `npm@11.5.2` |
 | **Docker** (or Podman) | Aspire starts RabbitMQ in a container |
 | **Dapr CLI**, initialised (`dapr init`) | the API runs with a Dapr sidecar for pub/sub |
-| `4dotnet-csharp-style-guide` on `PATH` | required by the MCP server the AI tooling depends on |
 
 ### Run everything
 
@@ -322,7 +321,7 @@ src/
 
 ## Architecture
 
-### Modular monolith (ADR-0004 / ADR-0007)
+### Modular monolith (`modular-monolith-project-structure` / `feature-slices-within-modules`)
 
 Each bounded context is a folder holding **two** projects:
 
@@ -452,13 +451,13 @@ reviewed by Copilot CLI in `-p` mode against the rules in the rows above it. See
 
 | Server | Why it matters |
 | --- | --- |
-| **`4dotnet-csharp-style-guide`** | **Authoritative** for all C# work: target framework, minimal-API style, DDD / value objects, module and folder structure, testing tooling, the ADRs. Query it *before* writing C#. |
+| **`hexmaster-coding-standards`** | **Authoritative** for all C# work: target framework, minimal-API style, CQRS and feature slices, DDD, module and folder structure, observability, testing tooling, the ADRs. A remote HTTP server (`https://standards-mcp.hexmaster.nl`), nothing to install. Query it *before* writing C#. |
 | **`primeng`** | Component API, props, events, theming and accessibility for PrimeNG 22. |
 | **`microsoft-learn`** | Official Microsoft / Azure docs and code samples. |
 
 ### Agents (`.claude/agents/`)
 
-- **`csharp-expert`** — any `.cs` / `.csproj` / `.slnx` work. Consults the style-guide
+- **`csharp-expert`** — any `.cs` / `.csproj` / `.slnx` work. Consults the coding-standards
   MCP server and verifies ADR compliance before writing a line.
 - **`angular-architect`** — anything under the Angular app. Zoneless, signal-first,
   PrimeNG-aware.
@@ -639,8 +638,8 @@ Suggested loop for every one of them:
 
 ## Conventions, briefly
 
-- **C#:** consult the `4dotnet-csharp-style-guide` MCP server **first**, every time. It
-  outranks anything you find in this repo; if they disagree, follow the guide and flag
+- **C#:** consult the `hexmaster-coding-standards` MCP server **first**, every time. It
+  outranks anything you find in this repo; if they disagree, follow the standards and flag
   the discrepancy.
 - **DTOs:** owning module's `Abstractions` project, `DataTransferObjects/<Feature>/`.
 - **Tests:** xUnit v3 + Moq + Bogus, no FluentAssertions. At least 80 % line coverage

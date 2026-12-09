@@ -57,7 +57,7 @@ context unless you read it yourself.
 **Always applicable**
 
 - `CLAUDE.md` — the canonical repo-wide instructions: architecture, module anatomy,
-  messaging, testing, conventions, and the known style-guide discrepancies.
+  messaging, testing, conventions, and the known coding-standards discrepancies.
 
 **For any C# / `.csproj` / `.slnx` change**, read the relevant skill(s):
 

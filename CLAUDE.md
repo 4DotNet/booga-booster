@@ -32,7 +32,7 @@ files in the frontend). Current state per module:
 | `Queue` | **Built.** Queue domain, arrival/interval planners, background filler service, weather subscription, endpoint. |
 | `Weather` | **Built.** Weather domain and value objects, simulation service, disturbance commands, integration-event publishing, endpoints. |
 | `Controller` | **Empty scaffold** — two `.csproj` files and nothing else. Intended home for ride control/operations logic (e.g. scripted ride programmes). |
-| `Shared/Core` | **Built.** `DomainModel`/`DomainModelState`/`DomainValidationException` (ADR-0003) plus the `Cqrs/` handler abstractions. |
+| `Shared/Core` | **Built.** `DomainModel`/`DomainModelState`/`DomainValidationException` (`pragmatic-domain-driven-design`) plus the `Cqrs/` handler abstractions. |
 | `Shared/IntegrationMessages` | **Built.** `IIntegrationEvent`, `[TopicName]`, `TopicNameResolver`, Dapr-backed publisher. Has its own `README.md`. |
 | `FourDotnet.BoogaBooster.Api` | **Built.** Pure composition root — no endpoints of its own. |
 | Angular app | **Built.** Operator dashboard with live telemetry, queue, weather and 3D visualization. Wired into the Aspire graph as a Vite resource. |
@@ -45,7 +45,7 @@ Two stacks live under `src/`, wired together by .NET Aspire. The solution file i
 ### .NET backend (.NET 11)
 
 The backend follows the **Modular Monolith** layout mandated by the
-`4dotnet-csharp-style-guide` MCP server (ADR-0004): each bounded context is a folder
+`hexmaster-coding-standards` MCP server (`modular-monolith-project-structure`): each bounded context is a folder
 containing a module project plus an `.Abstractions` project, shared code lives under
 `Shared/`, and a single root API hosts every module.
 
@@ -68,12 +68,12 @@ containing a module project plus an `.Abstractions` project, shared code lives u
   public-contract project (`FourDotnet.BoogaBooster.<Module>.Abstractions`). Other
   modules may reference the `.Abstractions` project **only**, never the module project.
 - **`Shared/`** — cross-cutting shared libraries: `FourDotnet.BoogaBooster.Core` (DDD
-  base classes per ADR-0003 and the CQRS abstractions) and
+  base classes per `pragmatic-domain-driven-design` and the CQRS abstractions) and
   `FourDotnet.BoogaBooster.IntegrationMessages` (the event-bus contract). Must not hold
   module-specific logic.
 - **`Tests/`** — one xUnit project per module/shared library.
 
-### Module anatomy (ADR-0007)
+### Module anatomy (`feature-slices-within-modules`)
 
 Every module owns its own DI wiring and HTTP surface:
 
@@ -96,7 +96,7 @@ or query and dispatch it to an injected `ICommandHandler<T>` / `IQueryHandler<T,
 `Endpoints/` class and let `Program.cs` call the module's map method.
 
 **Handlers implement `ExecuteAsync`, not `HandleAsync`.** The `CommandHandler<T>` /
-`QueryHandler<T,R>` base classes own the observability plumbing ADR-0009 requires —
+`QueryHandler<T,R>` base classes own the observability plumbing `adopt-opentelemetry-for-observability` requires —
 they start the activity on the shared `ActivitySource`, time the invocation and record
 the outcome counter and duration histogram — and call the handler's
 `protected override ExecuteAsync`. A handler adds only its own span tags by overriding
@@ -137,13 +137,13 @@ arrival rate; Queue publishes `group-queued`.
 
 ## C# conventions
 
-**IMPORTANT: When writing, modifying, or designing any C# (csharp) code, you MUST ALWAYS consult the `4dotnet-csharp-style-guide` MCP server FIRST.** This is not optional. Before producing C# code, changing project/folder structure, or making any solution-design decision, query that server for the applicable guidance and follow it.
+**IMPORTANT: When writing, modifying, or designing any C# (csharp) code, you MUST ALWAYS consult the `hexmaster-coding-standards` MCP server FIRST.** This is not optional. Before producing C# code, changing project/folder structure, or making any solution-design decision, query that server for the applicable guidance and follow it.
 
-- Use `list_documents` to see all available ADRs and guidelines, `search_documents` to find rules by keyword (e.g. `testing`, `minimal-api`, `ddd`), and `get_document` to read a document's full content.
+- Use `list_documents` to see every ADR, design and structure standard with its id and tags, `find_documents_by_tag` to find the ones on a subject (e.g. `testing`, `minimal-api`, `ddd`, `cqrs`), and `get_document` to read a document's full content by id. Documents are cited by id (e.g. `modular-monolith-project-structure`).
 - The server is authoritative on: target framework, API style (minimal APIs vs. controllers), domain modeling (DDD, value objects, entity state), solution/module/folder structure, unit testing tooling, and other C# standards.
-- If a rule from the style guide conflicts with existing code in this repo, follow the style guide and flag the discrepancy.
+- If a rule from the coding standards conflicts with existing code in this repo, follow the coding standards and flag the discrepancy.
 
-### Known style-guide discrepancies
+### Known coding-standards discrepancies
 
 Do not copy these patterns; fix them when you touch the surrounding code.
 
@@ -156,10 +156,10 @@ Do not copy these patterns; fix them when you touch the surrounding code.
 
 **Deliberate exception — keep it, do not "fix" it:**
 
-- **Target framework.** `adr-0001-r1` still mandates `net10.0`. This repo has moved to
-  **.NET 11** on purpose: every project targets `net11.0` and `global.json` pins SDK
-  `11.0.101`. `adr-0001-r2` (nothing below `net10.0`) is still met. Never retarget a
-  project back to `net10.0`; drop this note once the style guide adopts .NET 11.
+- **Target framework.** `adopt-dotnet-10` fixes `net10.0` (the LTS) as the baseline
+  until .NET 12 LTS. This repo has moved to **.NET 11** on purpose: every project
+  targets `net11.0` and `global.json` pins SDK `11.0.101`. Never retarget a project
+  back to `net10.0`; revisit this note when the standard is superseded.
 
 ## Physics and the ride domain
 
@@ -244,7 +244,7 @@ initialised **Dapr CLI** (`dapr init`).
 **Dev container.** `.devcontainer/` provides all of the above, pre-provisioned: the
 .NET SDK from `global.json`, Node with the pinned npm, its own Docker engine, a slim Dapr
 runtime, the RabbitMQ user-secrets (set to `guest` only when unset), the trusted dev
-cert, the style-guide MCP tool, and the Claude Code / Copilot CLIs. It also works as a
+cert, and the Claude Code / Copilot CLIs. It also works as a
 GitHub Codespace. Provisioning lives in `.devcontainer/post-create.sh`, which is idempotent
 and safe to re-run by hand. Native setup stays supported. `global.json` also opts
 `dotnet test` into Microsoft.Testing.Platform, which xunit.v3 requires on the .NET 10+ SDK.
@@ -287,7 +287,7 @@ before you commit.
 
 | Server | Use it for |
 | --- | --- |
-| `4dotnet-csharp-style-guide` | **Authoritative** for all C# and solution-design decisions. Query it first, every time. Requires the `4dotnet-csharp-style-guide` executable on `PATH`. |
+| `hexmaster-coding-standards` | **Authoritative** for all C# and solution-design decisions. Query it first, every time. Remote HTTP server (`https://standards-mcp.hexmaster.nl`); nothing to install. |
 | `primeng` | PrimeNG 22 component API, props, events, theming, accessibility. Consult before using any PrimeNG component. |
 | `microsoft-learn` | Official Microsoft/Azure documentation and code samples. |
 | `blender` | Drives a running Blender (the `designs/3d/ride-design.blend` model). Needs `uv` on `PATH` and the MCP for Blender addon enabled in Blender with its server started (`uvx mcp-for-blender install-addon`). |
@@ -330,7 +330,7 @@ reviewers: one model catching a MUST violation alone still fails the check.
 
 ### Agents and skills
 
-- **Agents** — authors: `csharp-expert` (any `.cs`/`.csproj`/`.slnx` work; style-guide
+- **Agents** — authors: `csharp-expert` (any `.cs`/`.csproj`/`.slnx` work; coding-standards
   and ADR-driven) and `angular-architect` (anything under the Angular app; zoneless,
   signal-first, PrimeNG-aware). Critics (read-only, CI severity scale):
   `csharp-critic` and `angular-critic` — run the matching one on every change before
@@ -341,7 +341,7 @@ reviewers: one model catching a MUST violation alone still fails the check.
   coverage, edits nothing, returns a triaged verdict). Issues: `issue-triager` triages
   exactly one GitHub issue; the `github-issue-triage` skill runs one per issue in
   parallel.
-- **Skills** — the C# style-guide set (`csharp-solution-structure`,
+- **Skills** — the C# coding-standards set (`csharp-solution-structure`,
   `csharp-feature-slices`, `csharp-minimal-api-endpoints`, `csharp-domain-model`,
   `csharp-observability`, `csharp-aspire`, `csharp-unit-testing`), `dto-organization`
   (DTO placement), `test-coverage` (≥ 80 % backend line coverage),
