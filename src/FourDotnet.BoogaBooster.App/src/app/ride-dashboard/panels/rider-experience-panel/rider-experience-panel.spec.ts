@@ -11,10 +11,15 @@ const POPULATED: RiderExperience = {
   averageNausea: 12.5,
 };
 
-function render(queueHappiness: number | null, riderExperience: RiderExperience) {
+function render(
+  queueHappiness: number | null,
+  riderExperience: RiderExperience,
+  queueAvailable = true,
+) {
   TestBed.configureTestingModule({ providers: [providePrimeNG()] });
   const fixture = TestBed.createComponent(RiderExperiencePanel);
   fixture.componentRef.setInput('queueHappiness', queueHappiness);
+  fixture.componentRef.setInput('queueAvailable', queueAvailable);
   fixture.componentRef.setInput('riderExperience', riderExperience);
   fixture.detectChanges();
   return fixture;
@@ -79,6 +84,14 @@ describe('RiderExperiencePanel', () => {
     expect(bars(root)[0].getAttribute('aria-valuetext')).toBe('No guests waiting');
   });
 
+  it('shows "Queue data unavailable" when the queue is not loaded, never "No guests waiting"', () => {
+    const root = render(null, POPULATED, false).nativeElement as HTMLElement;
+
+    expect(readings(root)[0]).toBe('Queue data unavailable');
+    expect(bars(root)[0].getAttribute('aria-valuetext')).toBe('Queue data unavailable');
+    expect(root.textContent).not.toContain('No guests waiting');
+  });
+
   it('follows new telemetry without a reload', () => {
     const fixture = render(72.4, POPULATED);
     fixture.componentRef.setInput('riderExperience', { ...POPULATED, averageNausea: 40.2 });
@@ -105,5 +118,19 @@ describe('RiderExperiencePanel', () => {
     await vi.advanceTimersByTimeAsync(ANNOUNCE_INTERVAL_MS);
     fixture.detectChanges();
     expect(status()).toContain('Rider nausea 40 percent');
+  });
+
+  it('leaves no pending timer once destroyed inside the throttle window', async () => {
+    vi.useFakeTimers();
+    const fixture = render(72.4, POPULATED);
+    await fixture.whenStable();
+    fixture.componentRef.setInput('riderExperience', { ...POPULATED, averageNausea: 40.2 });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(vi.getTimerCount()).toBeGreaterThan(0);
+
+    fixture.destroy();
+
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

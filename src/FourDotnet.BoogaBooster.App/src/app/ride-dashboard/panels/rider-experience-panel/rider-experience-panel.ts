@@ -11,10 +11,16 @@ import {
 } from '@angular/core';
 
 import { RiderExperience } from '../../models/ride.models';
-import { MetricBar, toPercent } from './metric-bar';
+import { MetricBar, formatValueText } from './metric-bar';
 
 /** Minimum gap between two screen-reader announcements, in milliseconds. */
 export const ANNOUNCE_INTERVAL_MS = 5000;
+
+interface Metric {
+  readonly label: string;
+  readonly value: number | null;
+  readonly emptyText: string;
+}
 
 /**
  * Presentational panel: how happy the queue is and how the riders on board
@@ -29,26 +35,13 @@ export const ANNOUNCE_INTERVAL_MS = 5000;
   template: `
     <section class="experience" aria-labelledby="experience-heading">
       <h2 id="experience-heading">Rider Experience</h2>
-      <bb-metric-bar
-        label="Queue happiness"
-        emptyText="No guests waiting"
-        [value]="queueHappiness()"
-      />
-      <bb-metric-bar
-        label="Rider happiness"
-        emptyText="No riders"
-        [value]="riderExperience().averageHappiness"
-      />
-      <bb-metric-bar
-        label="Rider intensity"
-        emptyText="No riders"
-        [value]="riderExperience().averagePreferredIntensity"
-      />
-      <bb-metric-bar
-        label="Rider nausea"
-        emptyText="No riders"
-        [value]="riderExperience().averageNausea"
-      />
+      @for (metric of metrics(); track metric.label) {
+        <bb-metric-bar
+          [label]="metric.label"
+          [value]="metric.value"
+          [emptyText]="metric.emptyText"
+        />
+      }
       <p class="sr-only" role="status" aria-live="polite">{{ announcement() }}</p>
     </section>
   `,
@@ -77,6 +70,8 @@ export const ANNOUNCE_INTERVAL_MS = 5000;
 export class RiderExperiencePanel {
   /** Average happiness of the queue (0-100); `null` when nobody is waiting. */
   readonly queueHappiness = input.required<number | null>();
+  /** Whether the queue status is loaded; `false` while loading or after a failed load. */
+  readonly queueAvailable = input.required<boolean>();
   readonly riderExperience = input.required<RiderExperience>();
 
   private readonly destroyRef = inject(DestroyRef);
@@ -87,23 +82,38 @@ export class RiderExperiencePanel {
   /** The throttled text read out by the live region. */
   protected readonly announcement = this.announcementSignal.asReadonly();
 
-  private readonly summary = computed(() => {
+  protected readonly metrics = computed<readonly Metric[]>(() => {
     const rider = this.riderExperience();
-    const queue = describe('Queue happiness', this.queueHappiness(), 'no guests waiting');
-    const riders = [
-      describe('Rider happiness', rider.averageHappiness, 'no riders'),
-      describe('Rider intensity', rider.averagePreferredIntensity, 'no riders'),
-      describe('Rider nausea', rider.averageNausea, 'no riders'),
+    const available = this.queueAvailable();
+    return [
+      {
+        label: 'Queue happiness',
+        value: available ? this.queueHappiness() : null,
+        emptyText: available ? 'No guests waiting' : 'Queue data unavailable',
+      },
+      { label: 'Rider happiness', value: rider.averageHappiness, emptyText: 'No riders' },
+      { label: 'Rider intensity', value: rider.averagePreferredIntensity, emptyText: 'No riders' },
+      { label: 'Rider nausea', value: rider.averageNausea, emptyText: 'No riders' },
     ];
-    return [queue, ...riders].join('. ') + '.';
   });
+
+  private readonly summary = computed(
+    () =>
+      this.metrics()
+        .map((metric) => `${metric.label} ${formatValueText(metric.value, metric.emptyText)}`)
+        .join('. ') + '.',
+  );
 
   constructor() {
     effect(() => {
       const text = this.summary();
       untracked(() => this.announce(text));
     });
-    this.destroyRef.onDestroy(() => this.timer !== null && clearTimeout(this.timer));
+    this.destroyRef.onDestroy(() => {
+      if (this.timer !== null) {
+        clearTimeout(this.timer);
+      }
+    });
   }
 
   /** Announces at once if idle, otherwise keeps only the latest text for the next window. */
@@ -120,8 +130,4 @@ export class RiderExperiencePanel {
       }
     }, ANNOUNCE_INTERVAL_MS);
   }
-}
-
-function describe(label: string, value: number | null, empty: string): string {
-  return `${label} ${value === null ? empty : `${toPercent(value)} percent`}`;
 }

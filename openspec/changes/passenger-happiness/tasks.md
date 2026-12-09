@@ -42,7 +42,7 @@
 - [x] 6.1 Consult the `primeng` MCP server for `ProgressBar` (API and accessibility), then build `ride-dashboard/panels/rider-experience-panel` (OnPush, signal inputs, four labelled bars with rounded percentages, "no riders" / "no guests waiting" empty states, polite throttled live region); verify with a Vitest spec covering values (72.4 → 72 %, etc.) and both empty states.
 - [x] 6.2 Add an `axe-core` spec (`rider-experience-panel.a11y.spec.ts`) for populated and empty states; verify it reports no violations and that each bar's accessible name/value carries "percent".
 - [x] 6.3 Place the panel in `ride-dashboard.html` directly after the Gondolas panel; verify with `ride-dashboard.spec.ts` (order in the right rail) and `ride-dashboard.a11y.spec.ts`.
-- [ ] 6.4 Run `angular-critic` over the frontend diff; address blocking/major findings.
+- [x] 6.4 Run `angular-critic` over the frontend diff; address blocking/major findings.
 
 ## 7. Integration check
 

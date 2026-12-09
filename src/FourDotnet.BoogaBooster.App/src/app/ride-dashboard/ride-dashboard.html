@@ -50,6 +50,7 @@
     <div class="panel">
       <bb-rider-experience-panel
         [queueHappiness]="queue.averageHappiness()"
+        [queueAvailable]="queue.isReady()"
         [riderExperience]="ride.riderExperience()"
       />
     </div>

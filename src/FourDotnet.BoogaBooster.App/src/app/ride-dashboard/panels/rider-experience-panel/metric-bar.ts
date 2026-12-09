@@ -8,6 +8,11 @@ export function toPercent(value: number): number {
   return Math.min(100, Math.max(0, Math.round(value)));
 }
 
+/** The text form of a metric: "<n> percent", or the empty text when there is no value. */
+export function formatValueText(value: number | null, emptyText: string): string {
+  return value === null ? emptyText : `${toPercent(value)} percent`;
+}
+
 /**
  * One labelled 0-100 progress bar. A `null` value renders the explicit empty
  * text instead of "0 %". The bar's accessible name is its label and its value
@@ -84,8 +89,5 @@ export class MetricBar {
     const percent = this.percent();
     return percent === null ? this.emptyText() : `${percent} %`;
   });
-  protected readonly valueText = computed(() => {
-    const percent = this.percent();
-    return percent === null ? this.emptyText() : `${percent} percent`;
-  });
+  protected readonly valueText = computed(() => formatValueText(this.value(), this.emptyText()));
 }

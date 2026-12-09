@@ -12,10 +12,15 @@ const POPULATED: RiderExperience = {
   averageNausea: 12.5,
 };
 
-async function audit(queueHappiness: number | null, riderExperience: RiderExperience) {
+async function audit(
+  queueHappiness: number | null,
+  riderExperience: RiderExperience,
+  queueAvailable = true,
+) {
   TestBed.configureTestingModule({ providers: [providePrimeNG()] });
   const fixture = TestBed.createComponent(RiderExperiencePanel);
   fixture.componentRef.setInput('queueHappiness', queueHappiness);
+  fixture.componentRef.setInput('queueAvailable', queueAvailable);
   fixture.componentRef.setInput('riderExperience', riderExperience);
   fixture.detectChanges();
   await fixture.whenStable();
@@ -37,6 +42,15 @@ describe('RiderExperiencePanel accessibility', () => {
       bar.getAttribute('aria-valuetext'),
     );
     expect(texts).toEqual(['72 percent', '82 percent', '64 percent', '13 percent']);
+  });
+
+  it('has no AXE violations when the queue data is unavailable', async () => {
+    const { root, violations } = await audit(null, POPULATED, false);
+
+    expect(violations).toEqual([]);
+    expect(root.querySelector('[role="progressbar"]')?.getAttribute('aria-valuetext')).toBe(
+      'Queue data unavailable',
+    );
   });
 
   it('has no AXE violations when empty', async () => {
