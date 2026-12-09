@@ -40,6 +40,32 @@ number buried in the physics.
 | Wind cutoff | `windMax` | 18 | m/s |
 | E-stop decel ramp | — | 8 | s |
 
+## Rider experience
+
+Guest-mood tuning (doc 6). Ratings are points on the `[0, 100]` scale; intensity is a
+percentage of `G_max`.
+
+| Parameter | Symbol | Default | Unit |
+|-----------|--------|--------:|------|
+| Happiness gain at a perfect match | `R_h` | 1.0 | pt/s |
+| Width of the happiness reward | `σ` | 10 | pts |
+| Intensity excess that starts nausea | `E_n` | 30 | pts |
+| Nausea base rate | `r₀` | 0.5 | pt/s |
+| Nausea growth rate | `k` | 0.15 | 1/s |
+| Max-G hold before the episode penalty | `T_maxG` | 1 | s |
+| Nausea penalty per max-G episode | `ΔN_maxG` | 25 | pts |
+
+Sanity check (doc 6 §6.3–6.5):
+
+- 10 s at exactly the preferred intensity adds **10** happiness points (≥ 5 required); at a
+  30-point mismatch the reward is **≈ 0.011 pt/s** — negligible.
+- From zero, 10 s at an excess of ≥ 30 points builds **≈ 12** nausea, 20 s **≈ 63**, and
+  nausea saturates at 100 after **≈ 23 s**.
+- Holding max G for longer than 1 s adds **25** nausea, once per episode.
+- At the loaded rig's terminal speed (**~2 g**, see the sanity check below) the intensity is
+  **≈ 44 %**: the ride sits at the gentle end of the guests' `[50, 100]` preferences, so it
+  pleases the mild-mannered and leaves the thrill-seekers wanting more.
+
 ## Loss-model coefficients
 
 Not fixed by the plan — picked to give the sanity-check behaviour below and locked in as the
