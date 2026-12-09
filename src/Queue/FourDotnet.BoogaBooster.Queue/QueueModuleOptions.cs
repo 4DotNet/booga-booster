@@ -96,4 +96,19 @@ public sealed class QueueModuleOptions
     /// <c>1.0</c> to let very nice weather burst arrivals above the base rate.
     /// </summary>
     public double WeatherMultiplierCeiling { get; set; } = 1.0;
+
+    /// <summary>
+    /// How long a waiting guest's happiness holds at its initial value after they
+    /// join the queue, before waiting starts to erode it. Must be positive; defaults
+    /// to five minutes — a wait most guests accept as part of a popular ride.
+    /// </summary>
+    public TimeSpan HappinessGracePeriod { get; set; } = TimeSpan.FromMinutes(5);
+
+    /// <summary>
+    /// The time constant <c>τ</c> of the exponential happiness decay past the grace
+    /// period: one <c>τ</c> later, a guest's happiness has fallen to <c>1/e</c>
+    /// (about 37 %) of its initial value. Must be positive; defaults to ten minutes,
+    /// so a guest who joined at 80 is down to about 29 after a quarter of an hour.
+    /// </summary>
+    public TimeSpan HappinessDecayTimeConstant { get; set; } = TimeSpan.FromMinutes(10);
 }

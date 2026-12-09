@@ -8,6 +8,7 @@ using FourDotnet.BoogaBooster.Queue.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 
 namespace FourDotnet.BoogaBooster.Queue;
 
@@ -31,7 +32,10 @@ public static class QueueModuleExtensions
 
         builder.Services
             .AddOptions<QueueModuleOptions>()
-            .Bind(builder.Configuration.GetSection(QueueModuleOptions.SectionName));
+            .Bind(builder.Configuration.GetSection(QueueModuleOptions.SectionName))
+            .ValidateOnStart();
+        builder.Services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IValidateOptions<QueueModuleOptions>, QueueModuleOptionsValidator>());
 
         builder.Services.TryAddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<IRideQueueStore, InMemoryRideQueueStore>();

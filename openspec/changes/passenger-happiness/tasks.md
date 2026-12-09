@@ -6,7 +6,7 @@
 - [x] 1.2 Give `Person` a `GuestMood` (constructor argument, private-set property, validated); verify existing `Person` tests plus new ones for the mood still pass.
 - [x] 1.3 Make `PersonGenerator` draw happiness `U[65, 85]`, preferred intensity `U[50, 100]` and nausea `0` from its seeded randomizer, weight drawn first; verify with tests over 1,000 generated people (ranges) and two same-seed generators (identical moods).
 - [x] 1.4 Add a pure `QueueHappiness.Current(initial, waited, grace, τ)` domain function implementing the 5-minute grace period and `e^(−extra/τ)` decay; verify with tests at 4:59 (unchanged), 15 min (≈ initial/e within 0.1) and strictly decreasing readings at 6/8/12 min.
-- [ ] 1.5 Add `HappinessGracePeriod` (5 min) and `HappinessDecayTimeConstant` (10 min) to `QueueModuleOptions` with positive-value validation; verify with an options-validation test.
+- [x] 1.5 Add `HappinessGracePeriod` (5 min) and `HappinessDecayTimeConstant` (10 min) to `QueueModuleOptions` with positive-value validation; verify with an options-validation test.
 
 ## 2. Queue — enqueue time, DTOs and status
 
