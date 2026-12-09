@@ -54,6 +54,11 @@ When nobody is waiting, the queue-happiness bar SHALL indicate that there are no
 - **WHEN** the queue status reports no average happiness
 - **THEN** Queue happiness shows a "no guests waiting" state and no percentage
 
+#### Scenario: Queue data not available
+
+- **WHEN** the queue status has not been loaded yet or the last attempt to load it failed
+- **THEN** Queue happiness shows a "queue data unavailable" state and no percentage, never "no guests waiting"
+
 ### Requirement: Panel is accessible
 
 Each bar SHALL expose an accessible name matching its label and its current value as a percentage (or its empty state), SHALL not rely on colour alone to convey its value, and the panel SHALL announce updates politely without overwhelming assistive technology. The panel SHALL pass an AXE audit with no WCAG AA violations.
