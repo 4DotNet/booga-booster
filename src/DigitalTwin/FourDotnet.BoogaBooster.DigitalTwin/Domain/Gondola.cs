@@ -14,6 +14,10 @@ public sealed class Gondola : DomainModel
 {
     private const double HalfPi = Math.PI / 2d;
 
+    // Cached once: the tick compares against it every step, and TimeSpan.TotalSeconds
+    // is a division.
+    private static readonly double MaxGSustainSeconds = RideParameters.MaxGSustainDuration.TotalSeconds;
+
     private readonly Seat _left = new(SeatPosition.Left);
     private readonly Seat _right = new(SeatPosition.Right);
 
@@ -22,6 +26,9 @@ public sealed class Gondola : DomainModel
     private double _omega;       // ω_cart — emergent yaw rate (rad/s)
     private double _lateralG;
     private double _forwardG;
+    private double _experiencedIntensity;
+    private double _timeAtMaxG;              // continuous time at or above MaxGForce (s)
+    private bool _maxGEpisodePenalised;      // the current max-G episode has been penalised
 
     public Gondola(int hubIndex, int index)
         : base(isNew: true)
@@ -65,6 +72,13 @@ public sealed class Gondola : DomainModel
 
     /// <summary>Fore/aft specific force felt by riders (g). Updated each physics tick.</summary>
     public double ForwardG => _forwardG;
+
+    /// <summary>
+    /// The intensity (0–100, a percentage of <see cref="RideParameters.MaxGForce"/>) the
+    /// riders experienced on the last physics tick — see
+    /// <c>docs/06-rider-experience.md</c> §6.2.
+    /// </summary>
+    public double ExperiencedIntensity => _experiencedIntensity;
 
     /// <summary>Total measured passenger weight in the gondola.</summary>
     public double PassengerLoadKg => _left.OccupiedKg + _right.OccupiedKg;
@@ -136,8 +150,9 @@ public sealed class Gondola : DomainModel
 
     /// <summary>
     /// Advances the gondola's swing by <paramref name="dt"/> seconds, given the
-    /// mill's and its hub's current angles and speeds. Updates the felt G-forces
-    /// every call; integrates the pendulum only when the brake is released.
+    /// mill's and its hub's current angles and speeds. Updates the felt G-forces and
+    /// the riders' experience of them every call; integrates the pendulum only when
+    /// the brake is released.
     /// </summary>
     public void AdvancePhysics(double millAngle, double millOmega, double hubAngle, double hubOmega, double dt)
     {
@@ -149,6 +164,7 @@ public sealed class Gondola : DomainModel
         var worldFacing = millAngle + hubAngle + RideKinematics.MountAngle(Index) + _angle;
 
         UpdateGForces(field, worldFacing, comAngle, comDistance);
+        UpdateRiderExperience(dt);
 
         if (_brake == GondolaBrakeState.Engaged)
         {
@@ -209,6 +225,39 @@ public sealed class Gondola : DomainModel
 
         _forwardG = specific.Dot(forwardHat) / RideParameters.Gravity;
         _lateralG = specific.Dot(lateralHat) / RideParameters.Gravity;
+    }
+
+    /// <summary>
+    /// Lets both riders experience this tick's felt G-force, then advances the
+    /// gondola's max-G episode (<c>docs/06-rider-experience.md</c> §6.2–6.6). Runs right
+    /// after <see cref="UpdateGForces"/>, so the order within a tick is fixed. The
+    /// episode belongs to the gondola because the rule is about the gondola's G-force:
+    /// holding at least <see cref="RideParameters.MaxGForce"/> for longer than
+    /// <see cref="RideParameters.MaxGSustainDuration"/> penalises every rider once, and
+    /// a new episode starts only after the G-force has dropped below the maximum.
+    /// </summary>
+    private void UpdateRiderExperience(double dt)
+    {
+        var feltG = RiderExperienceModel.FeltG(_lateralG, _forwardG);
+        _experiencedIntensity = RiderExperienceModel.ExperiencedIntensity(feltG);
+
+        _left.ExperienceIntensity(_experiencedIntensity, dt);
+        _right.ExperienceIntensity(_experiencedIntensity, dt);
+
+        if (!RiderExperienceModel.IsAtMaxG(feltG))
+        {
+            _timeAtMaxG = 0d;
+            _maxGEpisodePenalised = false;
+            return;
+        }
+
+        _timeAtMaxG += dt;
+        if (_timeAtMaxG > MaxGSustainSeconds && !_maxGEpisodePenalised)
+        {
+            _left.SufferMaxGEpisode();
+            _right.SufferMaxGEpisode();
+            _maxGEpisodePenalised = true;
+        }
     }
 
     /// <summary>
