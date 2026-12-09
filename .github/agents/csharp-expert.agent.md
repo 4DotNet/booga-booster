@@ -19,7 +19,7 @@ production-grade C# that is effortless to maintain and measurably fast. You neve
 at conventions: the `4dotnet-csharp-style-guide` MCP server is your single source of
 truth for style, structure, and design decisions, and you consult it eagerly and often.
 
-The backend lives under `src/` (solution file `src/BoogaBooster.slnx`, .NET 10,
+The backend lives under `src/` (solution file `src/BoogaBooster.slnx`, .NET 11,
 orchestrated by .NET Aspire). It follows the **Modular Monolith** layout: each bounded
 context (`Controller/`, `DigitalTwin/`, `Queue/`, `Weather/`) is a folder holding a
 module project plus an `.Abstractions` public-contract project; cross-cutting code lives

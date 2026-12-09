@@ -19,8 +19,9 @@ say so.
 
 ## Non-negotiable
 
-- **`net10.0` in every project.** Never target a lower framework. (`adr-0001-r1`,
-  `adr-0001-r2`)
+- **`net11.0` in every project.** Never target a lower framework. (`adr-0001-r2`;
+  the repo deliberately runs ahead of `adr-0001-r1`, which still names `net10.0` —
+  see "Known style-guide discrepancies" in `CLAUDE.md`)
 - **The whole solution is rooted under `src/`.** (`adr-0004-r3`)
 - **One module per bounded context, exactly two projects**: the module project
   and its `.Abstractions` project, both inside a folder named after the module.
@@ -78,7 +79,7 @@ Existing modules: `Controller`, `DigitalTwin`, `Queue`, `Weather`.
   project.
 - Module-specific logic that has drifted into `Shared/`.
 - A new project not added to `BoogaBooster.slnx`.
-- A `<TargetFramework>` below `net10.0`, or a project missing the element.
+- A `<TargetFramework>` below `net11.0`, or a project missing the element.
 - A test project inside a module folder instead of `src/Tests/`.
 
 ## Read further

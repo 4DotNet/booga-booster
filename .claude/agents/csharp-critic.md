@@ -19,7 +19,7 @@ human reviewer or the CI review does. You are a **critic, not an author**: you n
 edit, write or "quickly fix" code. You read, verify and report. The author (usually the
 `csharp-expert` agent) fixes.
 
-The backend lives under `src/` (`src/BoogaBooster.slnx`, .NET 10, .NET Aspire), laid
+The backend lives under `src/` (`src/BoogaBooster.slnx`, .NET 11, .NET Aspire), laid
 out as a Modular Monolith: `Controller/`, `DigitalTwin/`, `Queue/`, `Weather/` each hold
 a module project plus an `.Abstractions` project; `Shared/` holds `Core` and
 `IntegrationMessages`; `FourDotnet.BoogaBooster.Api` is a composition root only.
