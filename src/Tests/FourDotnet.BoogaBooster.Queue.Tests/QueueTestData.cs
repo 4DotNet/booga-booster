@@ -11,6 +11,9 @@ namespace FourDotnet.BoogaBooster.Queue.Tests;
 /// </summary>
 internal static class QueueTestData
 {
+    /// <summary>A fixed instant at which test groups join a queue directly.</summary>
+    public static readonly DateTimeOffset EnqueuedAt = new(2026, 6, 1, 12, 0, 0, TimeSpan.Zero);
+
     /// <summary>A neutral, valid mood: happiness 75, preferred intensity 75, nausea 0.</summary>
     public static readonly GuestMood Mood = GuestMood.Of(happiness: 75, preferredIntensity: 75, nausea: 0);
 

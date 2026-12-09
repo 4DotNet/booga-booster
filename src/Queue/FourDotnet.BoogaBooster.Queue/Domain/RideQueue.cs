@@ -86,15 +86,17 @@ public sealed class RideQueue : DomainModel
     /// Appends <paramref name="arrival"/> as a single contiguous group at the back
     /// of the queue and marks the aggregate <see cref="DomainModelState.Modified"/>.
     /// </summary>
+    /// <param name="arrival">The group joining the line.</param>
+    /// <param name="enqueuedAt">When the group joined — the start of its members' wait.</param>
     /// <exception cref="DomainValidationException">
     /// Adding the group would exceed <see cref="MaxPeople"/>, or the group is larger
     /// than <see cref="MaxBoardableGroupSize"/> and so could never board.
     /// </exception>
-    public QueuedGroup Enqueue(GroupArrival arrival)
+    public QueuedGroup Enqueue(GroupArrival arrival, DateTimeOffset enqueuedAt)
     {
         ArgumentNullException.ThrowIfNull(arrival);
 
-        return EnqueueAll([arrival])[0];
+        return EnqueueAll([arrival], enqueuedAt)[0];
     }
 
     /// <summary>
@@ -106,11 +108,16 @@ public sealed class RideQueue : DomainModel
     /// party that was split into several boardable groups from being half-admitted
     /// when the line is nearly full.
     /// </summary>
+    /// <param name="arrivals">The groups joining the line, in order.</param>
+    /// <param name="enqueuedAt">
+    /// When the groups joined — the start of their members' wait. Every group of the
+    /// batch shares it, because they arrived as one party.
+    /// </param>
     /// <exception cref="DomainValidationException">
     /// The arrivals together would exceed <see cref="MaxPeople"/>, or one of them is
     /// larger than <see cref="MaxBoardableGroupSize"/> and so could never board.
     /// </exception>
-    public IReadOnlyList<QueuedGroup> EnqueueAll(IReadOnlyList<GroupArrival> arrivals)
+    public IReadOnlyList<QueuedGroup> EnqueueAll(IReadOnlyList<GroupArrival> arrivals, DateTimeOffset enqueuedAt)
     {
         ArgumentNullException.ThrowIfNull(arrivals);
 
@@ -150,7 +157,7 @@ public sealed class RideQueue : DomainModel
             var groups = new List<QueuedGroup>(arrivals.Count);
             foreach (var arrival in arrivals)
             {
-                var group = new QueuedGroup(arrival);
+                var group = new QueuedGroup(arrival, enqueuedAt);
                 _groups.AddLast(group);
                 groups.Add(group);
             }

@@ -65,7 +65,7 @@ internal sealed class RideQueueService : IRideQueueService
         // Admit the whole party in one step so a split arrival is never half-admitted
         // when the line is nearly full.
         var arrivals = sizes.Select(_personGenerator.CreateGroup).ToArray();
-        var groups = queue.EnqueueAll(arrivals);
+        var groups = queue.EnqueueAll(arrivals, _timeProvider.GetUtcNow());
 
         var enqueued = new List<QueuedGroupDto>(groups.Count);
 
@@ -88,7 +88,7 @@ internal sealed class RideQueueService : IRideQueueService
                 RideId: rideId,
                 GroupId: group.GroupId,
                 PeopleCount: group.Size,
-                QueuedAt: _timeProvider.GetUtcNow());
+                QueuedAt: group.EnqueuedAt);
 
             await _publisher.PublishAsync(integrationEvent, cancellationToken);
 
