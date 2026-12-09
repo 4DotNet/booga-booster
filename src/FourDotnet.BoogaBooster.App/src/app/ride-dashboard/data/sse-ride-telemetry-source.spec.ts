@@ -345,6 +345,33 @@ describe('SseRideTelemetrySource', () => {
       expect(source.telemetry().boardedPassengerCount).toBe(9);
     });
 
+    it('maps the streamed rider experience onto the telemetry', () => {
+      const source = TestBed.inject(SseRideTelemetrySource);
+
+      fakeEventSource.emit(
+        'ride-telemetry',
+        loadingDto({
+          riderExperience: {
+            riderCount: 2,
+            averageHappiness: 81.6,
+            averagePreferredIntensity: 64,
+            averageNausea: 12.5,
+          },
+        }),
+      );
+
+      expect(source.telemetry().riderExperience.averageNausea).toBe(12.5);
+    });
+
+    it('treats a frame without riderExperience as zero riders', () => {
+      const source = TestBed.inject(SseRideTelemetrySource);
+
+      fakeEventSource.emit('ride-telemetry', loadingDto());
+
+      expect(source.telemetry().riderExperience.riderCount).toBe(0);
+      expect(source.telemetry().riderExperience.averageHappiness).toBeNull();
+    });
+
     it('updates the boarded count and total weight across two successive loading frames', () => {
       const source = TestBed.inject(SseRideTelemetrySource);
 

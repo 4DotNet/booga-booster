@@ -6,6 +6,7 @@ import {
   GONDOLA_COUNT,
   Gondola,
   HUB_COUNT,
+  NO_RIDER_EXPERIENCE,
   MotorDirection,
   RideCommand,
   RideTelemetry,
@@ -86,6 +87,7 @@ export function atRestTelemetry(): RideTelemetry {
     gondolaBrakeEngaged: true,
     brakesEngaged: false,
     boardedPassengerCount: 0,
+    riderExperience: NO_RIDER_EXPERIENCE,
   };
 }
 

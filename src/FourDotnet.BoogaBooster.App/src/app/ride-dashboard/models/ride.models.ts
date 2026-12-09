@@ -96,6 +96,25 @@ export interface Gondola {
   readonly angleDegrees: number;
 }
 
+/** Aggregate mood of everyone currently on the ride; averages are 0-100, `null` when empty. */
+export interface RiderExperience {
+  readonly riderCount: number;
+  readonly averageHappiness: number | null;
+  readonly averagePreferredIntensity: number | null;
+  readonly averageNausea: number | null;
+}
+
+/** Raw wire shape of {@link RiderExperience}; any field may be missing on an older backend. */
+export type RiderExperienceDto = Partial<RiderExperience>;
+
+/** The experience of an empty ride. */
+export const NO_RIDER_EXPERIENCE: RiderExperience = {
+  riderCount: 0,
+  averageHappiness: null,
+  averagePreferredIntensity: null,
+  averageNausea: null,
+};
+
 /** A full snapshot of ride telemetry. */
 export interface RideTelemetry {
   readonly state: RideState;
@@ -119,6 +138,8 @@ export interface RideTelemetry {
    * it is absent (see `RideStateService.occupiedSeats`).
    */
   readonly boardedPassengerCount?: number;
+  /** Mood aggregates of the riders on board. */
+  readonly riderExperience: RiderExperience;
 }
 
 /**
@@ -234,6 +255,7 @@ export interface RideTelemetryStreamDto {
   readonly gondolas: readonly RideTelemetryGondolaStreamDto[];
   readonly boardedPassengerCount: number;
   readonly brakesEngaged?: boolean;
+  readonly riderExperience?: RiderExperienceDto | null;
 }
 
 /** The backend's `GondolaBrakeState` names in index order (`0=Engaged, 1=Released`). */
@@ -315,6 +337,16 @@ function round(value: number, decimals = 0): number {
   return Math.round(value * factor) / factor;
 }
 
+/** Normalizes the wire rider experience; missing fields mean no riders / unknown averages. */
+export function mapRiderExperience(dto: RiderExperienceDto | null | undefined): RiderExperience {
+  return {
+    riderCount: dto?.riderCount ?? 0,
+    averageHappiness: dto?.averageHappiness ?? null,
+    averagePreferredIntensity: dto?.averagePreferredIntensity ?? null,
+    averageNausea: dto?.averageNausea ?? null,
+  };
+}
+
 /**
  * Maps one raw `RideTelemetry` wire snapshot (from the SSE stream or the
  * plain `GET`) onto the frontend's normalized {@link RideTelemetry}.
@@ -368,6 +400,7 @@ export function mapRideTelemetry(dto: RideTelemetryStreamDto): RideTelemetry {
     gondolaBrakeEngaged: dto.gondolas.every((gondola) => brakeEngaged(gondola.brake)),
     // Defaults to released for an older frame that doesn't carry the field.
     brakesEngaged: dto.brakesEngaged ?? false,
+    riderExperience: mapRiderExperience(dto.riderExperience),
   };
 }
 

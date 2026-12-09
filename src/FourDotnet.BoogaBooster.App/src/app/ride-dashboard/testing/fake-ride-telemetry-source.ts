@@ -5,6 +5,7 @@ import {
   GONDOLA_COUNT,
   Gondola,
   HUB_COUNT,
+  NO_RIDER_EXPERIENCE,
   RideCommand,
   RideTelemetry,
   SEATS_PER_GONDOLA,
@@ -92,6 +93,7 @@ export function createTelemetry(overrides: Partial<RideTelemetry> = {}): RideTel
     gondolas: createGondolas(),
     gondolaBrakeEngaged: false,
     brakesEngaged: false,
+    riderExperience: NO_RIDER_EXPERIENCE,
     ...overrides,
   };
 }

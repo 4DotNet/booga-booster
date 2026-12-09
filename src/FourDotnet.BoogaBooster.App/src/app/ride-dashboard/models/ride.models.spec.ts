@@ -231,6 +231,35 @@ describe('mapRideTelemetry', () => {
     expect(model.brakesEngaged).toBe(false);
   });
 
+  it('maps riderExperience from the wire field', () => {
+    const riderExperience = {
+      riderCount: 3,
+      averageHappiness: 70,
+      averagePreferredIntensity: 55,
+      averageNausea: 10,
+    };
+    expect(mapRideTelemetry(buildDto({ riderExperience })).riderExperience).toEqual(
+      riderExperience,
+    );
+  });
+
+  it('defaults riderExperience to zero riders and null averages when absent', () => {
+    expect(mapRideTelemetry(buildDto()).riderExperience).toEqual({
+      riderCount: 0,
+      averageHappiness: null,
+      averagePreferredIntensity: null,
+      averageNausea: null,
+    });
+  });
+
+  it('keeps null averages and defaults only the missing fields', () => {
+    const model = mapRideTelemetry(
+      buildDto({ riderExperience: { riderCount: 0, averageHappiness: null } }),
+    );
+    expect(model.riderExperience.averageHappiness).toBeNull();
+    expect(model.riderExperience.averageNausea).toBeNull();
+  });
+
   it('preserves the gondola and seat counts', () => {
     const model = mapRideTelemetry(buildDto());
     expect(model.gondolas).toHaveLength(GONDOLA_COUNT);

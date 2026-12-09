@@ -9,9 +9,11 @@ import {
   Gondola,
   HUB_COUNT,
   MotorDirection,
+  NO_RIDER_EXPERIENCE,
   RideCommand,
   RideState,
   RideTelemetry,
+  RiderExperience,
   SEATS_PER_GONDOLA,
   Seat,
   clampPower,
@@ -175,6 +177,28 @@ export class SimulatedRideTelemetrySource implements RideTelemetrySource {
       gondolas,
       gondolaBrakeEngaged: this.commands.gondolaBrakeEngaged,
       brakesEngaged: this.commands.brakesEngaged,
+      riderExperience: this.buildRiderExperience(gondolas),
+    };
+  }
+
+  /**
+   * Plausible rider mood: happiness falls and nausea rises with ride speed,
+   * while preferred intensity stays at a steady mid-level. Empty ride -> nulls.
+   */
+  private buildRiderExperience(gondolas: readonly Gondola[]): RiderExperience {
+    const riderCount = gondolas.reduce(
+      (total, gondola) => total + gondola.seats.filter((seat) => seat.state !== 'empty').length,
+      0,
+    );
+    if (riderCount === 0) {
+      return NO_RIDER_EXPERIENCE;
+    }
+    const speedFraction = this.millSpeed / MAX_MILL_RPM;
+    return {
+      riderCount,
+      averageHappiness: round(80 - speedFraction * 25, 1),
+      averagePreferredIntensity: 60,
+      averageNausea: round(5 + speedFraction * 40, 1),
     };
   }
 
