@@ -138,6 +138,29 @@ public sealed class RideBoardGroupTests
     }
 
     [Fact]
+    public void BoardGroup_WithTheSamePassengerTwice_SeatsNobody()
+    {
+        var ride = Ride.Create();
+        var twice = Passenger.OfWeight(70d);
+
+        Assert.Throws<DomainValidationException>(
+            () => ride.BoardGroup([twice, Passenger.OfWeight(80d), twice], NoDelay));
+        Assert.Equal(0, ride.Mill.BoardedPassengerCount);
+    }
+
+    [Fact]
+    public void BoardGroup_WithAPassengerAlreadyOnTheRide_SeatsNobody()
+    {
+        var ride = Ride.Create();
+        var seated = Passenger.OfWeight(70d);
+        ride.BoardGroup([seated], NoDelay);
+
+        Assert.Throws<DomainValidationException>(
+            () => ride.BoardGroup([Passenger.OfWeight(80d), seated], NoDelay));
+        Assert.Equal(1, ride.Mill.BoardedPassengerCount);
+    }
+
+    [Fact]
     public void BoardGroup_SeatsThePassengersItWasGiven()
     {
         var ride = Ride.Create();

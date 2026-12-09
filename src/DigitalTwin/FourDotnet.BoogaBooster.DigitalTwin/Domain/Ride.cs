@@ -50,11 +50,41 @@ public sealed class Ride : DomainModel
             [RideState.EmergencyStop] = [],
         };
 
-    /// <summary>The two seats of every gondola, walked when summarising the riders.</summary>
-    private static readonly SeatPosition[] SeatPositions = [SeatPosition.Left, SeatPosition.Right];
-
     /// <summary>The (immutable) rider-experience summary of an empty ride, shared by every snapshot.</summary>
     private static readonly RiderExperienceTelemetry NoRiders = new(0, null, null, null);
+
+    /// <summary>
+    /// Running mood sums over the passengers on board, averaged into the snapshot's
+    /// rider-experience summary (<c>docs/06-rider-experience.md</c> §6.7). A mutable
+    /// stack-only accumulator, so summarising the riders allocates nothing beyond the
+    /// summary itself. With nobody on board the averages are absent rather than 0, so a
+    /// client can tell "no riders" from "miserable riders".
+    /// </summary>
+    private struct RiderMoodTally
+    {
+        private int _riders;
+        private double _happiness;
+        private double _preferredIntensity;
+        private double _nausea;
+
+        public void Add(Passenger? passenger)
+        {
+            if (passenger is null)
+            {
+                return;
+            }
+
+            _riders++;
+            _happiness += passenger.Happiness.Value;
+            _preferredIntensity += passenger.PreferredIntensity.Value;
+            _nausea += passenger.Nausea.Value;
+        }
+
+        public readonly RiderExperienceTelemetry ToTelemetry() =>
+            _riders == 0
+                ? NoRiders
+                : new RiderExperienceTelemetry(_riders, _happiness / _riders, _preferredIntensity / _riders, _nausea / _riders);
+    }
 
     private readonly GreatMill _mill = new();
     private RideState _state = RideState.Idle;
@@ -246,12 +276,27 @@ public sealed class Ride : DomainModel
         }
 
         // Validate the whole group before seating anyone, so a bad member can never
-        // leave the group half-boarded.
-        foreach (var passenger in members)
+        // leave the group half-boarded. Groups hold at most a ride's worth of people,
+        // so the pairwise and seat scans are tiny.
+        for (var i = 0; i < members.Count; i++)
         {
+            var passenger = members[i];
             if (passenger is null)
             {
                 throw new DomainValidationException("A boarding group cannot contain a null passenger.");
+            }
+
+            for (var j = 0; j < i; j++)
+            {
+                if (ReferenceEquals(members[j], passenger))
+                {
+                    throw new DomainValidationException("A passenger cannot appear twice in a boarding group.");
+                }
+            }
+
+            if (IsSeated(passenger))
+            {
+                throw new DomainValidationException("A passenger who is already seated on the ride cannot board again.");
             }
         }
 
@@ -431,14 +476,24 @@ public sealed class Ride : DomainModel
             _state is RideState.Idle or RideState.Loading or RideState.Safe
             && reason == RideSafetyReason.None;
 
+        // One indexed walk over the rig builds the hub and gondola telemetry and tallies
+        // the riders' moods at the same time — no second pass, no boxed enumerators.
+        var millHubs = _mill.Hubs;
         var hubs = new List<HubTelemetry>(RideParameters.HubCount);
         var gondolas = new List<GondolaTelemetry>(RideParameters.HubCount * RideParameters.GondolasPerHub);
-        foreach (var hub in _mill.Hubs)
+        var riders = new RiderMoodTally();
+        for (var h = 0; h < millHubs.Count; h++)
         {
+            var hub = millHubs[h];
             hubs.Add(hub.ToTelemetry());
-            foreach (var gondola in hub.Gondolas)
+
+            var hubGondolas = hub.Gondolas;
+            for (var g = 0; g < hubGondolas.Count; g++)
             {
+                var gondola = hubGondolas[g];
                 gondolas.Add(gondola.ToTelemetry());
+                riders.Add(gondola.GetSeat(SeatPosition.Left).Occupant);
+                riders.Add(gondola.GetSeat(SeatPosition.Right).Occupant);
             }
         }
 
@@ -453,43 +508,28 @@ public sealed class Ride : DomainModel
             _mill.ToTelemetry(),
             hubs,
             gondolas,
-            RiderExperienceSummary());
+            riders.ToTelemetry());
     }
 
-    /// <summary>
-    /// Averages the mood of every passenger on board (<c>docs/06-rider-experience.md</c>
-    /// §6.7). With nobody on board the averages are absent rather than 0, so a client
-    /// can tell "no riders" from "miserable riders".
-    /// </summary>
-    private RiderExperienceTelemetry RiderExperienceSummary()
+    /// <summary><c>true</c> when <paramref name="passenger"/> already occupies a seat on this ride.</summary>
+    private bool IsSeated(Passenger passenger)
     {
-        var riders = 0;
-        var happiness = 0d;
-        var preferredIntensity = 0d;
-        var nausea = 0d;
-
-        foreach (var hub in _mill.Hubs)
+        var hubs = _mill.Hubs;
+        for (var h = 0; h < hubs.Count; h++)
         {
-            foreach (var gondola in hub.Gondolas)
+            var gondolas = hubs[h].Gondolas;
+            for (var g = 0; g < gondolas.Count; g++)
             {
-                foreach (var position in SeatPositions)
+                var gondola = gondolas[g];
+                if (ReferenceEquals(gondola.GetSeat(SeatPosition.Left).Occupant, passenger)
+                    || ReferenceEquals(gondola.GetSeat(SeatPosition.Right).Occupant, passenger))
                 {
-                    if (gondola.GetSeat(position).Occupant is not { } passenger)
-                    {
-                        continue;
-                    }
-
-                    riders++;
-                    happiness += passenger.Happiness.Value;
-                    preferredIntensity += passenger.PreferredIntensity.Value;
-                    nausea += passenger.Nausea.Value;
+                    return true;
                 }
             }
         }
 
-        return riders == 0
-            ? NoRiders
-            : new RiderExperienceTelemetry(riders, happiness / riders, preferredIntensity / riders, nausea / riders);
+        return false;
     }
 
     /// <summary>Runs the entry side-effects for the state being entered.</summary>
