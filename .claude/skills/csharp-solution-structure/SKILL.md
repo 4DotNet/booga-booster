@@ -22,8 +22,9 @@ say so.
 
 ## Non-negotiable
 
-- **`net11.0` in every project.** Never target a lower framework.
-  (repo convention — deliberate exception, see CLAUDE.md) — `adopt-dotnet-10` still names `net10.0`.
+- **`net11.0` in every project**, with the default C# 15 language version, and an
+  `11.0.x` SDK pinned in `global.json`. Never target a lower framework and never set
+  `<LangVersion>preview</LangVersion>`. (`adopt-dotnet-11`)
 - **The whole solution is rooted under `src/`.** (`modular-monolith-project-structure`)
 - **One module per bounded context, exactly two projects**: the module project
   and its `.Abstractions` project, both inside a folder named after the module.
@@ -82,6 +83,7 @@ Existing modules: `Controller`, `DigitalTwin`, `Queue`, `Weather`.
 - Module-specific logic that has drifted into `Shared/`.
 - A new project not added to `BoogaBooster.slnx`.
 - A `<TargetFramework>` below `net11.0`, or a project missing the element.
+- A `<LangVersion>` set to `preview` (or pinned below C# 15).
 - A test project inside a module folder instead of `src/Tests/`.
 
 ## Read further
@@ -89,6 +91,6 @@ Existing modules: `Controller`, `DigitalTwin`, `Queue`, `Weather`.
 For rationale, the microservices variant, or a case the rules above do not
 settle, use `get_document` on the `hexmaster-coding-standards` MCP server with
 `modular-monolith-project-structure` and `modular-solution-structure` (structure),
-`adopt-dotnet-10` (target framework) and `adopt-aspire-for-aspnet-web-services`
+`adopt-dotnet-11` (target framework) and `adopt-aspire-for-aspnet-web-services`
 (Aspire). Where they differ from this skill, the deliberate exceptions in
 `CLAUDE.md` win.

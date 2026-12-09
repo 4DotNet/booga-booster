@@ -23,6 +23,19 @@ if ! command -v copilot > /dev/null; then
   npm install --global @github/copilot
 fi
 
+# --- Aspire CLI ---------------------------------------------------------------------------
+# The Aspire VS Code extension drives the AppHost through the `aspire` CLI. Its version is taken
+# from the AppHost's Aspire.Hosting.AppHost reference, so CLI and hosting packages move together.
+# `dotnet tool update -g` installs when missing and is a no-op when the version already matches.
+# ~/.dotnet/tools is on PATH through devcontainer.json's remoteEnv.
+aspire_version="$(sed -n 's|.*Include="Aspire\.Hosting\.AppHost" Version="\([^"]*\)".*|\1|p' "$apphost_csproj")"
+step "Aspire CLI $aspire_version"
+if [ -z "$aspire_version" ]; then
+  warn "could not read the Aspire.Hosting.AppHost version from $apphost_csproj - skipping the Aspire CLI"
+else
+  dotnet tool update --global Aspire.Cli --version "$aspire_version"
+fi
+
 # --- Dapr ---------------------------------------------------------------------------------
 # Slim mode installs daprd without the default Redis/Zipkin/placement containers: BoogaBooster
 # only uses pub/sub, declared by the AppHost (design D3). The runtime version is pinned.

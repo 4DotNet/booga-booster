@@ -50,6 +50,8 @@ suggestion.
 Before implementing anything, enumerate the ADRs on the coding-standards server
 (`list_documents`), identify every ADR that applies to the change, read it, and verify
 the intended design complies with **all** of them. Known load-bearing ADRs include the
+target framework (`adopt-dotnet-11`: `net11.0` and C# 15, which you should use where
+it makes code clearer, but no preview language features), the
 Modular Monolith layout (`modular-monolith-project-structure`) and the rich domain
 model (`pragmatic-domain-driven-design`, implemented by the base classes in
 `Shared/FourDotnet.BoogaBooster.Core`), but never assume that list is

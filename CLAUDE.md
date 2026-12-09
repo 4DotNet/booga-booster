@@ -146,6 +146,12 @@ arrival rate; Queue publishes `group-queued`.
 - The server is authoritative on: target framework, API style (minimal APIs vs. controllers), domain modeling (DDD, value objects, entity state), solution/module/folder structure, unit testing tooling, and other C# standards.
 - If a rule from the coding standards conflicts with existing code in this repo, follow the coding standards and flag the discrepancy — **unless** the conflict is listed under *Deliberate exceptions* below, in which case the repo rule wins.
 - The `csharp-*`, `dto-organization` and `test-coverage` skills hold the rules as this repo applies them. Each rule cites the HexMaster document it comes from, or is marked *repo convention* where HexMaster is silent or where a deliberate exception applies.
+- **Target framework: .NET 11** (`adopt-dotnet-11`). Every project targets `net11.0`
+  with the default **C# 15** language version, and `global.json` pins SDK `11.0.101`.
+  Use C# 15 features (union types, closed hierarchies, …) where they make code
+  clearer; preview features that need `<LangVersion>preview</LangVersion>` are not
+  allowed. HexMaster tracks every new .NET release, LTS or STS, so expect a move to
+  .NET 12 when it ships in November 2027.
 
 ### Deliberate exceptions to the HexMaster standards
 
@@ -153,10 +159,6 @@ The repo was built against the earlier 4dotnet style guide. Where the HexMaster
 standards differ, the repo keeps its existing architecture on purpose. Follow the repo
 rule; do **not** "fix" these towards HexMaster.
 
-- **Target framework.** `adopt-dotnet-10` fixes `net10.0` (the LTS) as the baseline
-  until .NET 12 LTS. This repo has moved to **.NET 11** on purpose: every project
-  targets `net11.0` and `global.json` pins SDK `11.0.101`. Never retarget a project
-  back to `net10.0`; revisit this note when the standard is superseded.
 - **Single API host, endpoints in the module.** HexMaster puts `Endpoints/` in an API
   project (per-module `.Api` or the host). Here every module owns its `Endpoints/`
   and the single `FourDotnet.BoogaBooster.Api` host only composes. No per-module API

@@ -68,6 +68,10 @@ an **empty scaffold** — two `.csproj` files and nothing else.
 
 ## Backend — .NET 11 modular monolith
 
+Every project targets `net11.0` with the default C# 15 language version, and
+`global.json` pins SDK `11.0.101` (HexMaster `adopt-dotnet-11`). No preview
+`LangVersion`.
+
 Each bounded context is a folder with two projects: `FourDotnet.BoogaBooster.<Module>`
 (domain + application + features + endpoints) and
 `FourDotnet.BoogaBooster.<Module>.Abstractions` (public contract). Module anatomy:
@@ -201,8 +205,6 @@ when every task is done the branch is pushed and a PR into `development` is open
 The repo keeps its existing architecture where HexMaster differs. Follow the repo rule;
 do **not** "fix" these (full list in `CLAUDE.md`):
 
-- **Target framework** — `net11.0` everywhere (HexMaster `adopt-dotnet-10` says
-  `net10.0`); SDK `11.0.101` in `global.json`.
 - **Single API host; each module owns its `Endpoints/`**; exactly two projects per
   module; test projects in `src/Tests/`.
 - **Names** — `Shared/…Core`, `IntegrationMessages`, `Domain/`, `Application/`,

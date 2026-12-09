@@ -52,6 +52,8 @@ truth the tests are written against; read it before touching the physics.
 
 ## Quick start
 
+Full list of tools and versions, for both setups: [docs/prerequisites.md](docs/prerequisites.md).
+
 ### Dev container / Codespaces (recommended)
 
 The repo ships a dev container (`.devcontainer/`) that provides and provisions everything

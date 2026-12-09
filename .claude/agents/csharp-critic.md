@@ -58,7 +58,8 @@ Work through all of these; do not stop at the first problem.
 
 - **Structure** — a module referencing another module's non-`.Abstractions` project;
   module logic in `Shared/`; anything with behaviour in `Api/Program.cs`; endpoints
-  added outside the owning module's `Endpoints/` class.
+  added outside the owning module's `Endpoints/` class; a `<TargetFramework>` other
+  than `net11.0` or a `<LangVersion>preview</LangVersion>` (`adopt-dotnet-11`).
 - **Feature slices / CQRS** — one feature per `Features/<FeatureName>/`; handlers
   override `ExecuteAsync` (never `HandleAsync`) on the `CommandHandler<T>` /
   `QueryHandler<T,R>` base classes; no MediatR or any other mediator library.

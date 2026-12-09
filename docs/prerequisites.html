@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AI Crash Course — Get your machine ready</title>
+<!-- Source of prerequisites.pdf. Print it to A4 with headless Chrome:
+     chrome --headless=new --no-pdf-header-footer --print-to-pdf=prerequisites.pdf prerequisites.html
+     The long-form version of this content is prerequisites.md. -->
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+@page{size:A4;margin:0}
+:root{
+  --blue:#1E22AA;--blue-deep:#12145F;--pink:#D50965;--ink:#101820;
+  --paper:#F4F4FA;--soft:#EDEDF6;--line:#DCDCEA;--text2:#4B4B62;--text3:#74748E;
+  --sans:"Hanken Grotesk","Segoe UI",Arial,sans-serif;
+  --mono:"JetBrains Mono",Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:210mm;height:297mm}
+body{font-family:var(--sans);color:var(--ink);font-size:8.6pt;line-height:1.42;
+  -webkit-print-color-adjust:exact;print-color-adjust:exact;background:#fff}
+.page{width:210mm;height:297mm;overflow:hidden;display:flex;flex-direction:column}
+
+/* ---------- hero ---------- */
+.hero{flex-shrink:0;position:relative;background:var(--blue);color:#fff;padding:9mm 14mm 7mm;overflow:hidden}
+.hero .px{position:absolute;right:-6mm;top:-4mm;width:72mm;color:var(--pink)}
+.hero .px.ghost{color:#fff;opacity:.09;right:-1mm;top:-9mm}
+.logo{height:7mm;width:auto;display:block;color:#fff;position:relative}
+.eyebrow{display:inline-block;margin-top:7mm;background:var(--pink);color:#fff;font-weight:800;
+  font-size:7.5pt;letter-spacing:.16em;text-transform:uppercase;padding:1.3mm 2.6mm;border-radius:1mm}
+h1{font-size:31pt;line-height:1.02;font-weight:900;letter-spacing:-.02em;margin-top:3mm;white-space:nowrap;position:relative}
+.lead{position:relative;font-size:10pt;line-height:1.45;margin-top:2.6mm;max-width:128mm;color:#E3E4FA}
+.lead b{color:#fff}
+
+/* ---------- routes ---------- */
+.main{flex:1;padding:6mm 14mm 5mm;display:flex;flex-direction:column;justify-content:space-around;gap:5mm}
+.routes{display:grid;grid-template-columns:1fr 1fr;gap:5mm}
+.card{border:1px solid var(--line);border-radius:2.5mm;padding:5mm 5mm 4.5mm;background:#fff;position:relative}
+.card.rec{border:1.6px solid var(--blue);box-shadow:0 6px 18px -10px rgba(30,34,170,.45)}
+.badge{position:absolute;top:-2.6mm;right:4mm;background:var(--pink);color:#fff;font-weight:800;
+  font-size:6.8pt;letter-spacing:.12em;text-transform:uppercase;padding:.9mm 2.2mm;border-radius:.8mm}
+.route{font-size:7pt;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--pink)}
+h2{font-size:15pt;font-weight:900;color:var(--blue);letter-spacing:-.01em;line-height:1.1;margin:.8mm 0 1.6mm}
+.sub{color:var(--text2);margin-bottom:3mm}
+h3{font-size:7pt;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--text3);margin:3.2mm 0 1.5mm}
+
+ol.steps{list-style:none;counter-reset:s}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:6mm 1fr;align-items:start;padding:1.2mm 0;border-top:1px solid var(--soft)}
+ol.steps li:first-child{border-top:0}
+ol.steps li::before{content:counter(s);width:4.6mm;height:4.6mm;border-radius:50%;background:var(--blue);color:#fff;
+  font-weight:800;font-size:7pt;display:grid;place-items:center;margin-top:.2mm}
+ol.steps b{font-weight:800}
+ol.steps small{display:block;color:var(--text2);font-size:7.6pt}
+
+.chips{display:flex;flex-wrap:wrap;gap:1.3mm}
+.chip{background:var(--soft);border-radius:1mm;padding:.8mm 1.9mm;font-size:7.5pt;font-weight:600;white-space:nowrap}
+.chip i{font-style:normal;font-family:var(--mono);font-size:6.9pt;color:var(--blue);font-weight:500}
+
+.tip{margin-top:3.4mm;background:var(--paper);border-left:1mm solid var(--pink);padding:2.2mm 3mm;border-radius:0 1mm 1mm 0;font-size:7.9pt}
+.tip b{color:var(--blue)}
+
+table{width:100%;border-collapse:collapse;font-size:7.9pt}
+td{padding:1.25mm 0;border-top:1px solid var(--soft);vertical-align:top}
+tr:first-child td{border-top:0}
+td:first-child{font-weight:800;width:17mm}
+td:last-child{text-align:right;font-family:var(--mono);font-size:7.2pt;color:var(--blue);white-space:nowrap}
+td small{display:block;font-family:var(--sans);font-weight:400;color:var(--text3);font-size:7pt}
+
+code{font-family:var(--mono);font-size:.88em;color:var(--blue)}
+pre code{color:inherit}
+pre{background:var(--ink);color:#EEEEF7;font-family:var(--mono);font-size:6.9pt;line-height:1.55;
+  padding:2.4mm 3mm;border-radius:1.4mm;white-space:pre;overflow:hidden}
+pre .c{color:#7E86A0}
+pre .k{color:#FF5C9E}
+
+/* ---------- extras ---------- */
+.extras{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm}
+.extra{background:var(--paper);border-radius:2mm;padding:2.6mm 3mm}
+.extra .ic{width:6mm;height:6mm;border-radius:1.2mm;background:var(--blue);color:#fff;display:grid;place-items:center;margin-bottom:1.8mm}
+.extra .ic svg{width:3.6mm;height:3.6mm}
+.extra b{display:block;font-weight:800;font-size:8.4pt;line-height:1.2}
+.extra span{display:block;color:var(--text2);font-size:7.4pt;margin-top:.8mm;line-height:1.35}
+.section-title{display:flex;align-items:baseline;gap:3mm}
+.section-title h2{margin:0}
+.section-title p{color:var(--text3);font-size:8pt}
+
+/* ---------- footer ---------- */
+.foot{flex-shrink:0;margin-top:auto;background:var(--ink);color:#fff;padding:4.5mm 14mm;display:grid;grid-template-columns:auto 1fr auto;gap:7mm;align-items:center}
+.foot .when{font-size:7pt;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--pink);line-height:1.3}
+.foot .when strong{display:block;color:#fff;font-size:13pt;letter-spacing:-.01em;text-transform:none;font-weight:900}
+.foot ul{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:4mm;font-size:7.8pt;color:#C9CBE0}
+.foot li b{display:block;color:#fff;font-size:8.4pt}
+.foot .mark{width:11mm;height:11mm}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <g id="lg-p-shape">
+      <path d="M410.23,0V79Q385.59,52,342.68,52q-47.48,0-78.51,33.54-22.77,24.61-28.83,58.67H192.56V72h-72.2v72.22H72.22V.07H0V216.46H120.36v66.61h72.2V216.46H240.7a112.35,112.35,0,0,0,23.47,38.47q31,33.54,78.51,33.55,49.29,0,72.57-33.33V283h56.6V0ZM394.94,215.9q-16.2,16.42-40.85,16.43-25.57,0-42-17.34T295.66,169.8q0-27.39,16.66-44.73t41.77-17.35q24.2,0,40.62,16.66t16.44,45.87Q411.15,199.47,394.94,215.9Z"/>
+      <path d="M690.55,86.27q-36.3-35.14-86-34.23-49.75-.91-85.81,34.23T483.55,169.8q-.93,48.39,34.91,83.76T604.05,288q49.74.9,86.27-34.46t35.6-83.76Q726.84,121.43,690.55,86.27Zm-44.28,127.8q-16.66,17.35-41.77,17.35-25.56,0-42-17.35t-16.43-43.82q0-26.92,16.43-44.5t42-17.57q25.11,0,41.77,17.8t16.66,44.27Q662.93,196.74,646.27,214.07Z"/>
+      <path d="M809.53,225.26q-9.82-8-9.82-27.16v-89h63.91v-52H799.71V0H738.09V203.58q0,42,23.51,63.44t66.87,21.46A174.8,174.8,0,0,0,870.92,283V231.42q-21.46,1.83-29.21,1.82Q819.34,233.24,809.53,225.26Z"/>
+      <path d="M1446.9,233.24q-22.37,0-32.18-8t-9.81-27.16v-89h63.9v-52h-63.9V0h-61.62V203.58q0,42,23.51,63.44t66.86,21.46a174.8,174.8,0,0,0,42.45-5.48V231.42Q1454.66,233.25,1446.9,233.24Z"/>
+      <path d="M1010.74,52q-40.63,0-66.18,25.56V57.06H888V283h61.62V151.08q0-19.62,12.09-31.72t30.81-12.09q18.72,0,30.36,12.09t11.64,31.72V283h61.16V142.87q0-41.53-22.82-66.19T1010.74,52Z"/>
+      <path d="M1224.76,52q-48.84-.91-84,34.23t-34.23,84q-.91,49.31,35.37,84.22t88.33,34q49.74,0,90.37-33.78l-25.56-42q-29.67,22.83-63,22.83-24.64,0-41.31-11.64t-22.13-33.09H1327a146.36,146.36,0,0,0,4.11-33.78q0-44.73-29.89-74.86T1224.76,52Zm-56.14,95.39q5-21,19.62-33.32a51.48,51.48,0,0,1,34.24-12.32q20.54,0,34.46,12.55t14.38,33.09Z"/>
+    </g>
+    <polygon id="lg-s-vier" points="240.71 216.47 192.56 216.47 192.56 283.07 120.36 283.07 120.36 216.47 0 216.47 0 0.07 72.22 0.07 72.22 144.25 120.36 144.25 120.36 72.03 192.56 72.03 192.56 144.25 240.71 144.25 240.71 216.47"/>
+  </defs>
+  <symbol id="lg-primair" viewBox="0 0 1476.11 288.5"><use href="#lg-p-shape"/></symbol>
+  <symbol id="lg-icoon" viewBox="0 0 512 512">
+    <rect width="512" height="512" fill="#1E22AA"/>
+    <use href="#lg-s-vier" fill="#FFFFFF" transform="translate(185.38 127.905) scale(1.35689)"/>
+  </symbol>
+  <symbol id="px" viewBox="0 0 540 450">
+    <path fill="currentColor" fill-rule="evenodd" d="M180,90V0h90V90ZM450,270V180H360V90H540V270Zm-180,0V180h90v90ZM90,270V180h90v90Zm90,90V270h90v90Zm270,90V360h90v90ZM0,450V360H90v90Zm270,0V360h90v90Z"/>
+  </symbol>
+</svg>
+
+<div class="page">
+
+  <header class="hero">
+    <svg class="px ghost" aria-hidden="true"><use href="#px"/></svg>
+    <svg class="px" aria-hidden="true"><use href="#px"/></svg>
+    <svg class="logo" viewBox="0 0 1476.11 288.5" role="img" aria-label="4DotNet" fill="currentColor"><use href="#lg-primair"/></svg>
+    <span class="eyebrow">AI Crash Course · Prerequisites</span>
+    <h1>Get your machine ready</h1>
+    <p class="lead">Set this up <b>before day one</b>, so we can start building with AI straight away.
+      Pick a route: the dev container is the easy one. You install three tools, it brings the rest.</p>
+  </header>
+
+  <main class="main">
+    <section class="routes">
+
+      <article class="card rec">
+        <span class="badge">Recommended</span>
+        <div class="route">Route A</div>
+        <h2>Dev container</h2>
+        <p class="sub">Install three things. No version juggling, no “works on my machine”.</p>
+
+        <ol class="steps">
+          <li><div><b>Docker</b><small>Docker Desktop on Windows/macOS (WSL&nbsp;2 backend on Windows), Docker Engine on Linux. Podman works too.</small></div></li>
+          <li><div><b>VS Code + Dev Containers extension</b><small>Or any tool that reads <code>devcontainer.json</code>, such as the <code>devcontainer</code> CLI.</small></div></li>
+          <li><div><b>Git</b><small>To clone the course repository.</small></div></li>
+        </ol>
+
+        <h3>The container brings</h3>
+        <div class="chips">
+          <span class="chip">.NET SDK <i>11.0.101</i></span>
+          <span class="chip">Node <i>24</i> · npm <i>11.5.2</i></span>
+          <span class="chip">Docker-in-Docker</span>
+          <span class="chip">Aspire CLI <i>17.0.1</i></span>
+          <span class="chip">Dapr CLI <i>1.18.2</i> · runtime <i>1.17.4</i></span>
+          <span class="chip">Trusted HTTPS dev cert</span>
+          <span class="chip">GitHub CLI</span>
+          <span class="chip">Claude Code</span>
+          <span class="chip">Copilot CLI</span>
+          <span class="chip">C# Dev Kit · Aspire · Angular · Prettier</span>
+        </div>
+
+        <div class="tip"><b>Install nothing at all?</b> Open the course repository in a
+          <b>GitHub Codespace</b>. It uses the same configuration.<br>
+          <span style="color:var(--text3)">Optional: the .NET SDK on your host lets the container reuse your trusted dev certificate.</span></div>
+      </article>
+
+      <article class="card">
+        <div class="route">Route B</div>
+        <h2>Native install</h2>
+        <p class="sub">Install every tool yourself. The versions matter: the build rejects an older SDK.</p>
+
+        <table>
+          <tr><td>.NET SDK</td><td>Backend, <code>net11.0</code></td><td>11.0.101+</td></tr>
+          <tr><td>Node.js</td><td>Angular 22 frontend</td><td>24 LTS</td></tr>
+          <tr><td>npm</td><td>Frontend packages</td><td>11.5.2</td></tr>
+          <tr><td>Docker</td><td>Runs RabbitMQ</td><td>current</td></tr>
+          <tr><td>Dapr</td><td>Pub/sub sidecar · runtime <code>1.17.4</code></td><td>CLI 1.18.x</td></tr>
+          <tr><td>Git</td><td>Source control</td><td>recent</td></tr>
+        </table>
+
+        <h3>One-time setup</h3>
+<pre><span class="c"># Slim is enough: only pub/sub is used</span>
+<span class="k">dapr</span> init --slim --runtime-version 1.17.4
+<span class="c"># Trust HTTPS for the API and the dashboard</span>
+<span class="k">dotnet</span> dev-certs https --trust</pre>
+
+        <h3>Check your setup</h3>
+<pre><span class="k">dotnet</span> --version   <span class="c"># 11.0.101 or later</span>
+<span class="k">node</span> --version     <span class="c"># v24.x</span>
+<span class="k">npm</span> --version      <span class="c"># 11.5.2</span>
+<span class="k">docker</span> info        <span class="c"># engine must be running</span>
+<span class="k">dapr</span> --version     <span class="c"># CLI 1.18.x, runtime 1.17.4</span></pre>
+      </article>
+    </section>
+
+    <section>
+      <div class="section-title" style="margin-bottom:2.6mm"><h2>Nice to have</h2><p>For both routes, for the matching parts of the course</p></div>
+      <div class="extras">
+        <div class="extra">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 0 0-2.8 17.5c.5.1.6-.2.6-.4v-1.6c-2.5.5-3-1.1-3-1.1-.4-1-1-1.3-1-1.3-.8-.6.1-.6.1-.6.9.1 1.4.9 1.4.9.8 1.4 2.1 1 2.6.8.1-.6.3-1 .6-1.2-2-.2-4.1-1-4.1-4.4 0-1 .4-1.8.9-2.4-.1-.2-.4-1.1.1-2.4 0 0 .8-.2 2.5.9a8.6 8.6 0 0 1 4.5 0c1.7-1.1 2.5-.9 2.5-.9.5 1.3.2 2.2.1 2.4.6.6.9 1.4.9 2.4 0 3.4-2.1 4.2-4.1 4.4.3.3.6.8.6 1.6v2.4c0 .2.1.5.6.4A9 9 0 0 0 12 3Z"/></svg></div>
+          <b>GitHub CLI, signed in</b>
+          <span>Pushing branches, opening pull requests and triaging issues.</span>
+        </div>
+        <div class="extra">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4 17 6-5-6-5"/><path d="M12 19h8"/></svg></div>
+          <b>Claude Code and/or Copilot CLI</b>
+          <span>The AI-assisted workflow: agents, skills and spec-driven commands. Bring your own account.</span>
+        </div>
+        <div class="extra">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></div>
+          <b>Aspire CLI <span style="display:inline;font-family:var(--mono);font-size:7pt;color:var(--blue)">17.0.1</span></b>
+          <span>Native installs only: run the project with <code>aspire run</code>.</span>
+        </div>
+        <div class="extra">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg></div>
+          <b>Blender + uv on PATH</b>
+          <span>For the <code>blender</code> MCP server. Runs on your desktop, not in the container.</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="when">On course day<strong>You’re good to go</strong></div>
+    <ul>
+      <li><b>Docker is running</b>Start it before the course, so the first build can begin right away.</li>
+      <li><b>You get the repository</b>Clone it in a container volume: much faster on Windows and macOS.</li>
+      <li><b>Give it a few minutes</b>The first container build installs everything. Grab a coffee.</li>
+    </ul>
+    <svg class="mark" viewBox="0 0 512 512" role="img" aria-label="4DotNet"><use href="#lg-icoon"/></svg>
+  </footer>
+
+</div>
+</body>
+</html>

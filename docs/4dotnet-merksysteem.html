@@ -1,0 +1,2094 @@
+<title>4DotNet Merksysteem</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+/* ============================================================
+   4DOTNET MERKSYSTEEM
+   Brand tokens are taken verbatim from Merkhandboek_4dotnet.pdf
+   (september 2019). Derived values are marked as such.
+   ============================================================ */
+
+:root{
+  /* --- Canonical brand colours (merkhandboek 03A) --- */
+  --brand-blue:#1E22AA;
+  --brand-pink:#D50965;
+  --brand-ink:#101820;
+  --brand-white:#FFFFFF;
+
+  /* --- Derived, screen-only extensions (not in the handbook) --- */
+  --blue-deep:#12145F;
+  --blue-lift:#2E34D6;
+  --pink-screen:#FF2E85;
+  --code-blue:#8AA2FF;
+  --code-dim:#7E86A0;
+
+  /* --- UI surface tokens: light (default) --- */
+  --paper:#F4F4FA;
+  --surface:#FFFFFF;
+  --surface-2:#EDEDF6;
+  --line:#DCDCEA;
+  --line-strong:#C3C3D8;
+  --text:#101820;
+  --text-2:#4B4B62;
+  --text-3:#74748E;
+  --accent:var(--brand-blue);
+  --accent-2:var(--brand-pink);
+  --bad:#C4342F;
+  --good:#1F7A4D;
+  --shadow:0 1px 2px rgba(16,24,32,.06), 0 12px 32px -16px rgba(16,24,32,.18);
+  --ring:0 0 0 3px rgba(30,34,170,.35);
+
+  --sans:"Hanken Grotesk","Segoe UI",Helvetica,Arial,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+
+  --maxw:1180px;
+  --gut:clamp(16px,4vw,40px);
+}
+
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#080A11;
+    --surface:#11141E;
+    --surface-2:#191D2A;
+    --line:#252A3A;
+    --line-strong:#39405480;
+    --text:#EEEEF7;
+    --text-2:#A9AAC2;
+    --text-3:#84859E;
+    --accent:#6E74FF;
+    --accent-2:var(--pink-screen);
+    --bad:#E5645F;
+    --good:#4FBE8B;
+    --shadow:0 1px 2px rgba(0,0,0,.5), 0 18px 40px -20px rgba(0,0,0,.8);
+    --ring:0 0 0 3px rgba(110,116,255,.45);
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#080A11;
+  --surface:#11141E;
+  --surface-2:#191D2A;
+  --line:#252A3A;
+  --line-strong:#39405480;
+  --text:#EEEEF7;
+  --text-2:#A9AAC2;
+  --text-3:#84859E;
+  --accent:#6E74FF;
+  --accent-2:var(--pink-screen);
+  --bad:#E5645F;
+  --good:#4FBE8B;
+  --shadow:0 1px 2px rgba(0,0,0,.5), 0 18px 40px -20px rgba(0,0,0,.8);
+  --ring:0 0 0 3px rgba(110,116,255,.45);
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--paper);color:var(--text);
+  font-family:var(--sans);font-size:17px;line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+:focus-visible{outline:none;box-shadow:var(--ring);border-radius:2px}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.001ms!important;transition-duration:.001ms!important}}
+
+/* ---------- page shell ---------- */
+.wrap{max-width:var(--maxw);margin:0 auto;padding-inline:var(--gut)}
+
+/* ---------- top bar ---------- */
+.topbar{
+  position:sticky;top:env(safe-area-inset-top,0px);z-index:60;
+  background:color-mix(in srgb,var(--paper) 88%,transparent);
+  backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);
+}
+.topbar-in{
+  max-width:var(--maxw);margin:0 auto;padding:10px var(--gut);
+  display:flex;align-items:center;gap:18px;flex-wrap:wrap;
+}
+.nav{display:flex;gap:2px;flex-wrap:wrap;margin-right:auto}
+.nav a{
+  font:600 12.5px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;
+  color:var(--text-3);text-decoration:none;padding:7px 9px;border-radius:5px;
+}
+.nav a:hover{color:var(--text);background:var(--surface-2)}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sw{
+  display:inline-flex;align-items:center;gap:7px;cursor:pointer;
+  font:500 12px/1 var(--mono);letter-spacing:.02em;color:var(--text-2);
+  border:1px solid var(--line);background:var(--surface);
+  padding:7px 11px;border-radius:999px;user-select:none;white-space:nowrap;
+}
+.sw:hover{border-color:var(--line-strong);color:var(--text)}
+.sw input{appearance:none;margin:0;width:26px;height:15px;border-radius:999px;
+  background:var(--line-strong);position:relative;cursor:pointer;flex:none;transition:background .16s}
+.sw input::after{content:"";position:absolute;top:2px;left:2px;width:11px;height:11px;
+  border-radius:50%;background:var(--surface);transition:transform .16s}
+.sw input:checked{background:var(--accent)}
+.sw input:checked::after{transform:translateX(11px)}
+.sw--btn input{display:none}
+
+/* ---------- logo ----------
+   Both marks are the official single-path artwork, drawn with fill:currentColor
+   so one file serves the white and the black version the handbook allows. */
+.lg{display:block;width:auto;height:var(--lg-h,24px);fill:currentColor;flex:none}
+.lg--p{--lg-ratio:5.116}   /* primair    1476.11 x 288.5 */
+.lg--s{--lg-ratio:1.974}   /* secundair   564.37 x 285.9 */
+.lg--i{--lg-ratio:1}       /* icoon           512 x 512  */
+
+/* ---------- hero ---------- */
+.hero{border-bottom:1px solid var(--line);background:var(--surface)}
+.hero-grid{display:grid;grid-template-columns:1.32fr .68fr;min-height:clamp(380px,52vw,560px)}
+.hero-a{
+  background:var(--brand-blue);color:#fff;
+  padding:clamp(28px,4.4vw,56px);
+  display:flex;flex-direction:column;justify-content:space-between;gap:28px;
+}
+.hero-eyebrow{
+  font:700 12px/1 var(--mono);letter-spacing:.2em;text-transform:uppercase;
+  color:rgba(255,255,255,.72);display:flex;gap:14px;flex-wrap:wrap;
+}
+.hero-eyebrow span{color:#fff}
+.hero-q{
+  font-weight:900;font-size:clamp(38px,7.1vw,96px);line-height:.92;
+  letter-spacing:-.035em;text-wrap:balance;margin:0;
+}
+.hero-q em{font-style:normal;color:var(--pink-screen)}
+.hero-sub{
+  font-size:clamp(15px,1.4vw,19px);line-height:1.45;max-width:46ch;
+  color:rgba(255,255,255,.88);margin:0;
+}
+.hero-b{background:var(--brand-ink);position:relative;overflow:hidden;display:grid;place-items:center}
+.hero-b .px{width:78%;color:var(--brand-pink);opacity:.95}
+.hero-b .px.ghost{position:absolute;width:78%;color:#fff;opacity:.09;transform:translate(9%,-9%)}
+
+.spec-strip{
+  display:grid;grid-template-columns:repeat(4,1fr);
+  border-top:1px solid var(--line);background:var(--surface);
+}
+.spec-strip div{padding:18px clamp(16px,2.6vw,28px);border-left:1px solid var(--line)}
+.spec-strip div:first-child{border-left:0}
+.spec-strip b{display:block;font:900 clamp(22px,2.6vw,34px)/1 var(--sans);letter-spacing:-.03em}
+.spec-strip small{font:500 11px/1.3 var(--mono);letter-spacing:.11em;text-transform:uppercase;color:var(--text-3)}
+
+/* ---------- sections ---------- */
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+section{padding-block:clamp(52px,7vw,96px);border-bottom:1px solid var(--line);scroll-margin-top:74px}
+.sec-head{display:flex;gap:clamp(16px,3vw,40px);align-items:flex-start;margin-bottom:clamp(28px,4vw,48px);flex-wrap:wrap}
+.sec-no{
+  font:700 13px/1 var(--mono);letter-spacing:.12em;color:var(--accent-2);
+  padding-top:.7em;flex:none;
+}
+.sec-title{flex:1 1 320px;min-width:0}
+.sec-title h2{
+  margin:0 0 .35em;font-weight:900;letter-spacing:-.035em;
+  font-size:clamp(28px,4.4vw,56px);line-height:1.02;text-wrap:balance;
+}
+.sec-title p{margin:0;color:var(--text-2);max-width:64ch;font-size:16.5px}
+.lede{font-size:clamp(17px,1.7vw,20px);line-height:1.5;color:var(--text-2);max-width:62ch}
+
+h3.sub{
+  font:700 12px/1 var(--mono);letter-spacing:.17em;text-transform:uppercase;
+  color:var(--text-3);margin:0 0 16px;padding-bottom:10px;border-bottom:1px solid var(--line);
+}
+h3.sub + h3.sub{margin-top:0}
+.stack{display:grid;gap:clamp(34px,4.6vw,60px)}
+
+/* ---------- cards / grids ---------- */
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:3px}
+
+/* ---------- colour swatches ---------- */
+.sw-card{border-radius:3px;overflow:hidden;border:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column}
+.sw-chip{height:132px;display:flex;align-items:flex-end;padding:14px 16px}
+.sw-chip span{font:700 11px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase}
+.sw-meta{padding:14px 16px 16px;display:grid;gap:2px}
+.sw-meta strong{font-weight:800;font-size:16px;letter-spacing:-.01em}
+.sw-meta dl{margin:8px 0 0;display:grid;grid-template-columns:auto 1fr;gap:2px 12px;
+  font:500 12px/1.5 var(--mono);color:var(--text-2)}
+.sw-meta dt{color:var(--text-3);letter-spacing:.08em;text-transform:uppercase;font-size:10.5px}
+.sw-meta dd{margin:0;font-variant-numeric:tabular-nums}
+.tag{
+  display:inline-block;font:700 10px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;
+  padding:4px 7px;border-radius:2px;background:var(--surface-2);color:var(--text-3);
+}
+.tag--derived{background:color-mix(in srgb,var(--brand-pink) 13%,transparent);color:var(--accent-2)}
+
+/* contrast pair rows */
+.pairs{border:1px solid var(--line);border-radius:3px;overflow:hidden;background:var(--surface)}
+.pair{display:grid;grid-template-columns:minmax(150px,1.3fr) minmax(0,2fr) auto;
+  align-items:center;gap:14px;padding:11px 16px;border-top:1px solid var(--line)}
+.pair:first-child{border-top:0}
+.pair-name{font:500 12px/1.3 var(--mono);color:var(--text-2);letter-spacing:.02em}
+.pair-demo{padding:10px 14px;border-radius:2px;font-weight:800;font-size:19px;letter-spacing:-.02em}
+.pair-demo.hair{box-shadow:inset 0 0 0 1px var(--line)}
+.ratio{font:700 12px/1 var(--mono);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ratio i{font-style:normal;display:block;font-size:10px;letter-spacing:.1em;margin-top:4px;font-weight:500}
+.ok{color:var(--good)}.warn{color:#9A6B00}.no{color:var(--bad)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .warn{color:#D8A33A}}
+:root[data-theme="dark"] .warn{color:#D8A33A}
+
+.note{
+  border-left:3px solid var(--accent-2);background:var(--surface);
+  padding:14px 18px;font-size:15px;color:var(--text-2);border-radius:0 3px 3px 0;
+}
+.note strong{color:var(--text)}
+.note code,.inline-code{font:500 .88em/1 var(--mono);background:var(--surface-2);padding:2px 5px;border-radius:2px;color:var(--text)}
+
+/* ---------- typography specimen ---------- */
+.type-row{
+  display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:clamp(14px,3vw,36px);
+  align-items:end;padding:22px 0;border-top:1px solid var(--line);
+}
+.type-row:first-child{border-top:0}
+.type-spec{font:500 11.5px/1.75 var(--mono);color:var(--text-3)}
+.type-spec b{display:block;color:var(--accent-2);font-weight:700;letter-spacing:.14em;
+  text-transform:uppercase;font-size:10.5px;margin-bottom:6px}
+.type-spec span{color:var(--text-2);font-variant-numeric:tabular-nums}
+.tp{margin:0;letter-spacing:-.035em;text-wrap:balance;overflow-wrap:anywhere}
+.tp-titel{font-weight:900;font-size:clamp(46px,11vw,132px);line-height:.89;text-transform:uppercase}
+.tp-h1{font-weight:900;font-size:clamp(34px,6.6vw,74px);line-height:1.02}
+.tp-h2{font-weight:900;font-size:clamp(26px,4vw,46px);line-height:1.08}
+.tp-h3{font-weight:900;font-size:clamp(20px,2.4vw,30px);line-height:1.12;letter-spacing:-.025em}
+.tp-body{font-weight:400;font-size:19px;line-height:1.42;letter-spacing:0;max-width:52ch}
+.tp-detail{font-weight:400;font-size:14px;line-height:1.57;letter-spacing:0;max-width:60ch}
+.tp-cap{font-weight:800;font-size:14px;line-height:1;letter-spacing:.06em;text-transform:uppercase}
+.glyphs{font-weight:400;font-size:clamp(17px,2.2vw,25px);line-height:1.5;letter-spacing:.01em;word-spacing:.1em}
+.glyphs.heavy{font-weight:800}
+.aa{font-weight:900;font-size:clamp(90px,17vw,210px);line-height:.8;letter-spacing:-.05em}
+
+/* ---------- pixel element ---------- */
+.px{display:block;width:100%;height:auto}
+.px-demo{background:var(--brand-ink);border-radius:3px;padding:30px;display:grid;place-items:center;aspect-ratio:1}
+.px-demo.on-blue{background:var(--brand-blue)}
+.px-demo.on-white{background:#fff;box-shadow:inset 0 0 0 1px var(--line)}
+.px-demo .px{width:100%}
+.cap{font:500 11px/1.4 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--text-3);margin-top:9px}
+
+/* ---------- logo clear space ---------- */
+.clear{
+  background:var(--surface);border:1px solid var(--line);border-radius:3px;
+  padding:clamp(26px,5vw,58px);display:grid;place-items:center;
+}
+/* Clear space is driven by the one variable that also sizes the logo, so the
+   dashed box stays correct at every width: X = 0.84 H, Y = 1.0 H. */
+.clear-box{--lg-h:clamp(22px,4.2vw,44px);position:relative;
+  padding:var(--lg-h) calc(var(--lg-h) * .84)}
+.logo-plate{display:grid;place-items:center;border-radius:3px;
+  padding:clamp(24px,4.6vw,48px);min-height:clamp(110px,15vw,168px)}
+.logo-plate--hair{box-shadow:inset 0 0 0 1px var(--line)}
+.clear-box::before{
+  content:"";position:absolute;inset:0;
+  border:1px dashed color-mix(in srgb,var(--brand-pink) 55%,transparent);
+}
+.clear-box .lg{color:var(--text);position:relative}
+.cs-mark{position:absolute;font:700 11px/1 var(--mono);color:var(--accent-2)}
+.cs-mark.t{top:calc(var(--lg-h) / 2);left:50%;transform:translate(-50%,-50%)}
+.cs-mark.b{bottom:calc(var(--lg-h) / 2);left:50%;transform:translate(-50%,50%)}
+.cs-mark.l{left:calc(var(--lg-h) * .42);top:50%;transform:translate(-50%,-50%)}
+.cs-mark.r{right:calc(var(--lg-h) * .42);top:50%;transform:translate(50%,-50%)}
+
+.dont{background:var(--surface);border:1px solid var(--line);border-radius:3px;overflow:hidden}
+.dont-vis{height:104px;display:grid;place-items:center;background:var(--surface-2);position:relative;overflow:hidden}
+.dont-vis .lg{--lg-h:26px;color:var(--text)}
+.dont-vis::after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(to bottom right,transparent calc(50% - .7px),var(--bad) 50%,transparent calc(50% + .7px));
+  opacity:.5;
+}
+.dont-lab{padding:11px 13px;font:500 11.5px/1.35 var(--mono);color:var(--text-2)}
+.dont-lab b{display:block;color:var(--bad);font-weight:700;font-size:10px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:4px}
+.d-rot .lg{transform:rotate(-13deg)}
+.d-low .lg{color:color-mix(in srgb,var(--text) 22%,var(--surface-2))}
+.d-col .lg{color:#0F9D58}
+.d-sha .lg{filter:drop-shadow(3px 4px 0 rgba(16,24,32,.45))}
+.d-out .lg{fill:none;stroke:var(--text);stroke-width:9}
+.d-str .lg{transform:scaleX(1.9)}
+.d-gra .lg{fill:url(#lg-bad-gradient)}
+.d-mix .lg{position:relative;z-index:1}
+.d-mix::before{content:"★ ◆ ●";position:absolute;font-size:34px;color:color-mix(in srgb,var(--text) 30%,transparent);letter-spacing:.1em}
+
+/* ---------- components ---------- */
+.btn{
+  display:inline-flex;align-items:center;gap:9px;cursor:pointer;border:0;
+  font:800 14px/1 var(--sans);letter-spacing:-.005em;padding:14px 22px;border-radius:2px;
+  text-decoration:none;transition:background .15s,color .15s,box-shadow .15s;
+}
+.btn .arw{font:700 13px/1 var(--mono);transition:transform .15s}
+.btn:hover .arw{transform:translateX(3px)}
+.btn--primary{background:var(--brand-blue);color:#fff}
+.btn--primary:hover{background:var(--blue-lift)}
+.btn--secondary{background:var(--brand-pink);color:#fff}
+.btn--secondary:hover{background:#EE1272}
+.btn--ink{background:var(--brand-ink);color:#fff}
+.btn--ghost{background:transparent;color:var(--text);box-shadow:inset 0 0 0 1.5px currentColor}
+.btn--ghost:hover{background:var(--surface-2)}
+.comp-box{background:var(--surface);border:1px solid var(--line);border-radius:3px;padding:24px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.comp-box.dark{background:var(--brand-ink)}
+.comp-box.dark .btn--ghost{color:#fff}
+.comp-box.dark .btn--ghost:hover{background:rgba(255,255,255,.1)}
+.comp-box.dark .btn--primary{background:#fff;color:var(--brand-blue)}
+
+.chip{
+  display:inline-flex;align-items:center;gap:7px;
+  font:700 11px/1 var(--mono);letter-spacing:.13em;text-transform:uppercase;
+  padding:8px 12px;border-radius:2px;
+}
+.chip--blue{background:var(--brand-blue);color:#fff}
+.chip--pink{background:var(--brand-pink);color:#fff}
+.chip--ink{background:var(--brand-ink);color:#fff}
+.chip--out{box-shadow:inset 0 0 0 1.5px currentColor;color:var(--text)}
+.chip--bar{background:transparent;color:inherit;padding-left:0}
+.chip--bar::before{content:"";width:16px;height:3px;background:var(--brand-pink);display:block}
+
+.eyebrow-demo{font:800 14px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--accent-2)}
+
+/* ---------- template gallery ---------- */
+.tpl-head{
+  display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;
+  margin:0 0 12px;padding-bottom:9px;border-bottom:1px solid var(--line);
+}
+.tpl-head h4{margin:0;font-weight:800;font-size:17px;letter-spacing:-.02em}
+.tpl-dim{font:700 11.5px/1 var(--mono);letter-spacing:.06em;color:var(--accent-2);font-variant-numeric:tabular-nums}
+.tpl-use{font:400 13px/1.4 var(--sans);color:var(--text-3);margin-left:auto;text-align:right}
+.tpl{margin-bottom:clamp(38px,5vw,64px)}
+.stage-wrap{overflow-x:auto;overflow-y:hidden;background:var(--surface-2);
+  border:1px solid var(--line);border-radius:3px;padding:clamp(10px,1.8vw,20px)}
+.stage{
+  container-type:inline-size;width:100%;max-width:100%;
+  aspect-ratio:var(--w)/var(--h);position:relative;
+  background:#fff;box-shadow:0 2px 14px -6px rgba(16,24,32,.35);
+}
+/* Portrait/square canvases are capped so a 9:16 story does not run metres tall
+   in the gallery; in 1:1 mode the cap has to come off again. */
+.stage--tall{max-width:min(100%,420px);margin-inline:auto}
+.stage--avatar{max-width:min(100%,340px)}
+body.actual .stage{width:calc(var(--w) * 1px);max-width:none;flex:none}
+body.actual .stage--tall{margin-inline:0}
+.cv{
+  --u:calc(100cqw / var(--w));
+  position:absolute;inset:0;overflow:hidden;
+  font-family:var(--sans);color:#fff;
+  display:flex;flex-direction:column;
+}
+
+/* --- canvas-scoped primitives (all sizes in design units) --- */
+.cv .c-px{position:absolute;display:block;height:auto}
+.cv .c-eyebrow{
+  font:800 calc(var(--fs-eye) * var(--u))/1 var(--sans);
+  letter-spacing:.14em;text-transform:uppercase;
+}
+.cv .c-h{
+  font-weight:900;font-size:calc(var(--fs-h) * var(--u));
+  line-height:.95;letter-spacing:-.035em;margin:0;text-wrap:balance;
+}
+.cv .c-body{
+  font-weight:400;font-size:calc(var(--fs-b) * var(--u));
+  line-height:1.4;margin:0;
+}
+.cv .c-meta{
+  font:500 calc(var(--fs-m) * var(--u))/1.4 var(--mono);letter-spacing:.06em;
+}
+.cv .lg{height:calc(var(--logo-h) * var(--u))}
+.cv .c-rule{height:calc(4 * var(--u));background:var(--brand-pink);border:0;margin:0;width:calc(96 * var(--u))}
+
+/* safe-zone overlays, toggled globally */
+.safe{position:absolute;inset:0;pointer-events:none;display:none;z-index:9}
+body.guides .safe{display:block}
+.safe i{
+  position:absolute;display:block;
+  background:repeating-linear-gradient(45deg,rgba(213,9,101,.34) 0 6px,rgba(213,9,101,.08) 6px 12px);
+  outline:1px dashed rgba(255,255,255,.65);outline-offset:-1px;
+}
+.safe u{
+  position:absolute;font:700 calc(13 * var(--u))/1 var(--mono);letter-spacing:.1em;
+  text-transform:uppercase;text-decoration:none;color:#fff;
+  background:rgba(16,24,32,.78);padding:calc(6 * var(--u)) calc(9 * var(--u));
+}
+.safe-box{position:absolute;outline:2px dashed rgba(255,255,255,.85);outline-offset:0}
+
+/* ---------- export table ---------- */
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:3px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:600px;font-size:14.5px}
+th,td{text-align:left;padding:11px 16px;border-top:1px solid var(--line)}
+thead th{
+  border-top:0;font:700 10.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;
+  color:var(--text-3);background:var(--surface-2);white-space:nowrap;
+}
+td.num{font:500 13px/1 var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+tbody tr:hover{background:var(--surface-2)}
+
+/* ---------- footer ---------- */
+footer{padding-block:clamp(40px,6vw,72px);color:var(--text-3);font-size:14.5px}
+footer a{color:var(--accent)}
+.foot-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:28px}
+footer h5{margin:0 0 10px;font:700 10.5px/1 var(--mono);letter-spacing:.15em;text-transform:uppercase;color:var(--text-2)}
+footer ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+
+/* ---------- responsive ---------- */
+@media (max-width:1000px){
+  .hero-grid{grid-template-columns:1fr}
+  .hero-b{min-height:220px;padding:26px}
+  .spec-strip{grid-template-columns:repeat(2,1fr)}
+  .spec-strip div:nth-child(3){border-left:0}
+  .spec-strip div:nth-child(n+3){border-top:1px solid var(--line)}
+  .g4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .foot-grid{grid-template-columns:1fr 1fr}
+}
+@media (max-width:720px){
+  body{font-size:16px}
+  .g3,.g2{grid-template-columns:1fr}
+  .type-row{grid-template-columns:1fr;align-items:start;gap:14px}
+  .pair{grid-template-columns:1fr;gap:9px}
+  .ratio{text-align:left}
+  .tpl-use{margin-left:0;text-align:left;flex-basis:100%}
+  .foot-grid{grid-template-columns:1fr}
+  .nav{display:none}
+}
+@media (max-width:520px){
+  .g4{grid-template-columns:1fr}
+  .spec-strip{grid-template-columns:1fr}
+  .spec-strip div{border-left:0;border-top:1px solid var(--line)}
+  .spec-strip div:first-child{border-top:0}
+}
+
+/* ---------- print / PDF ----------
+   Each numbered chapter starts on a fresh sheet; nothing that reads as one
+   object (a swatch, a template, a spec row) is allowed to split across pages. */
+@media print{
+  @page{size:A4;margin:0}
+  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+  html,body{background:var(--paper)!important}
+  :root{padding:0!important}
+  body{font-size:12.5px}
+
+  .topbar{display:none!important}
+  .safe{display:none!important}
+
+  .hero{break-after:page;border-bottom:0}
+  .hero-grid{min-height:0}
+  .hero-a{padding:44px 40px;gap:30px}
+  .hero-b{min-height:300px;padding:30px}
+  .hero-q{font-size:62px}
+  .hero-sub{font-size:14px}
+
+  section{break-before:page;padding-block:34px 28px;border-bottom:0}
+  footer{break-before:page;padding-block:34px}
+  .wrap{max-width:none;padding-inline:34px}
+  .stack{gap:30px}
+  .sec-head{margin-bottom:26px;break-after:avoid}
+  .sec-title h2{font-size:40px}
+  h3.sub{break-after:avoid}
+
+  /* keep whole objects on one sheet */
+  .card,.sw-card,.dont,.tpl,.pair,.type-row,.px-demo,.comp-box,
+  .clear,.pairs,.tbl-wrap,.note,.stage-wrap,.spec-strip,.grid{break-inside:avoid}
+  table{break-inside:auto}
+  tr{break-inside:avoid}
+
+  .stage-wrap{overflow:visible!important}
+  .stage{box-shadow:none}
+  .tpl{margin-bottom:26px}
+
+  a{text-decoration:none;color:inherit}
+  .tp-titel{font-size:104px}
+  .aa{font-size:150px}
+}
+</style>
+
+<!-- Official logo artwork, from 4Dotnet_logo_primair_wit.svg and
+     4Dotnet_logo_secundair_wit.svg. Paths carry no fill of their own so each
+     instance inherits currentColor — white or black, never a third colour. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="lg-bad-gradient" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#FFB300"/><stop offset="1" stop-color="#00BFA5"/>
+    </linearGradient>
+    <!-- In the primary lockup the '4' and the 'd' are fused into one path, so the
+         two-colour original is split by clipping at x = 240.7 — the '4' glyph's
+         own right edge — rather than by separating the outlines. -->
+    <clipPath id="lg-clip-vier"><rect x="-20" y="-20" width="260.7" height="330"/></clipPath>
+    <clipPath id="lg-clip-woord"><rect x="240.7" y="-20" width="1255.41" height="330"/></clipPath>
+
+    <g id="lg-p-shape">
+      <path d="M410.23,0V79Q385.59,52,342.68,52q-47.48,0-78.51,33.54-22.77,24.61-28.83,58.67H192.56V72h-72.2v72.22H72.22V.07H0V216.46H120.36v66.61h72.2V216.46H240.7a112.35,112.35,0,0,0,23.47,38.47q31,33.54,78.51,33.55,49.29,0,72.57-33.33V283h56.6V0ZM394.94,215.9q-16.2,16.42-40.85,16.43-25.57,0-42-17.34T295.66,169.8q0-27.39,16.66-44.73t41.77-17.35q24.2,0,40.62,16.66t16.44,45.87Q411.15,199.47,394.94,215.9Z"/>
+      <path d="M690.55,86.27q-36.3-35.14-86-34.23-49.75-.91-85.81,34.23T483.55,169.8q-.93,48.39,34.91,83.76T604.05,288q49.74.9,86.27-34.46t35.6-83.76Q726.84,121.43,690.55,86.27Zm-44.28,127.8q-16.66,17.35-41.77,17.35-25.56,0-42-17.35t-16.43-43.82q0-26.92,16.43-44.5t42-17.57q25.11,0,41.77,17.8t16.66,44.27Q662.93,196.74,646.27,214.07Z"/>
+      <path d="M809.53,225.26q-9.82-8-9.82-27.16v-89h63.91v-52H799.71V0H738.09V203.58q0,42,23.51,63.44t66.87,21.46A174.8,174.8,0,0,0,870.92,283V231.42q-21.46,1.83-29.21,1.82Q819.34,233.24,809.53,225.26Z"/>
+      <path d="M1446.9,233.24q-22.37,0-32.18-8t-9.81-27.16v-89h63.9v-52h-63.9V0h-61.62V203.58q0,42,23.51,63.44t66.86,21.46a174.8,174.8,0,0,0,42.45-5.48V231.42Q1454.66,233.25,1446.9,233.24Z"/>
+      <path d="M1010.74,52q-40.63,0-66.18,25.56V57.06H888V283h61.62V151.08q0-19.62,12.09-31.72t30.81-12.09q18.72,0,30.36,12.09t11.64,31.72V283h61.16V142.87q0-41.53-22.82-66.19T1010.74,52Z"/>
+      <path d="M1224.76,52q-48.84-.91-84,34.23t-34.23,84q-.91,49.31,35.37,84.22t88.33,34q49.74,0,90.37-33.78l-25.56-42q-29.67,22.83-63,22.83-24.64,0-41.31-11.64t-22.13-33.09H1327a146.36,146.36,0,0,0,4.11-33.78q0-44.73-29.89-74.86T1224.76,52Zm-56.14,95.39q5-21,19.62-33.32a51.48,51.48,0,0,1,34.24-12.32q20.54,0,34.46,12.55t14.38,33.09Z"/>
+    </g>
+
+    <!-- In the secondary lockup the '4' is already its own polygon. -->
+    <polygon id="lg-s-vier" points="240.71 216.47 192.56 216.47 192.56 283.07 120.36 283.07 120.36 216.47 0 216.47 0 0.07 72.22 0.07 72.22 144.25 120.36 144.25 120.36 72.03 192.56 72.03 192.56 144.25 240.71 144.25 240.71 216.47"/>
+    <g id="lg-s-woord">
+      <path d="M336.61,37.67q-11.76-12.84-32.22-12.85-22.65,0-37.45,16a54.31,54.31,0,0,0-13.75,28,69.85,69.85,0,0,0-1.06,12.41,64.66,64.66,0,0,0,3.61,22,53.58,53.58,0,0,0,11.2,18.35q14.81,16,37.45,16,23.5,0,34.62-15.89V135h27V0h-29.4ZM329.32,103q-7.74,7.85-19.49,7.84-12.19,0-20-8.28T282,81q0-13.06,8-21.34a26.5,26.5,0,0,1,19.92-8.27,26.18,26.18,0,0,1,19.38,7.94q7.85,8,7.84,21.89T329.32,103Z"/>
+      <path d="M474.33,41.15Q457,24.4,433.29,24.82q-23.75-.43-40.94,16.33T375.59,81q-.45,23.09,16.65,40t40.83,16.44q23.73.44,41.15-16.44t17-39.95Q491.63,57.92,474.33,41.15Zm-21.12,61a26.46,26.46,0,0,1-19.92,8.27q-12.19,0-20-8.27t-7.83-20.9q0-12.85,7.83-21.23t20-8.39a26.12,26.12,0,0,1,19.92,8.5q7.95,8.49,8,21.12T453.21,102.12Z"/>
+      <path d="M535.09,107.45q-4.68-3.8-4.68-13V52h30.48V27.22H530.41V0H501V97.11q0,20,11.22,30.27t31.9,10.23A83.36,83.36,0,0,0,564.37,135V110.39c-6.82.59-11.46.87-13.93.87Q539.78,111.26,535.09,107.45Z"/>
+      <path d="M550.14,259.54q-10.68,0-15.36-3.81t-4.68-13V200.31h30.49V175.49H530.1V148.27H500.71v97.12q0,20,11.21,30.26t31.9,10.23a83.5,83.5,0,0,0,20.25-2.61v-24.6Q553.84,259.54,550.14,259.54Z"/>
+      <path d="M328.07,173.1q-19.38,0-31.57,12.19v-9.8h-27V283.27h29.4V220.34q0-9.34,5.77-15.13a19.91,19.91,0,0,1,14.69-5.77q8.92,0,14.48,5.77t5.56,15.13v62.93h29.17V216.43q0-19.81-10.88-31.58T328.07,173.1Z"/>
+      <path d="M437.17,173.1q-23.31-.43-40.07,16.33t-16.33,40.06q-.43,23.52,16.88,40.17t42.13,16.22q23.73,0,43.11-16.11l-12.19-20q-14.16,10.89-30.05,10.89-11.76,0-19.7-5.56a26.48,26.48,0,0,1-10.57-15.78h75.56a69.65,69.65,0,0,0,2-16.11q0-21.35-14.26-35.71T437.17,173.1Zm-26.79,45.5a28.91,28.91,0,0,1,9.37-15.89,24.53,24.53,0,0,1,16.33-5.88,23.66,23.66,0,0,1,16.44,6q6.63,6,6.86,15.78Z"/>
+    </g>
+  </defs>
+
+  <!-- Monochrome: inherits currentColor, so one symbol gives white and black. -->
+  <symbol id="lg-primair" viewBox="0 0 1476.11 288.5"><use href="#lg-p-shape"/></symbol>
+  <symbol id="lg-secundair" viewBox="0 0 564.37 285.9"><use href="#lg-s-vier"/><use href="#lg-s-woord"/></symbol>
+
+  <!-- Original: '4' in primary blue, wordmark in brand black. -->
+  <symbol id="lg-primair-origineel" viewBox="0 0 1476.11 288.5">
+    <use href="#lg-p-shape" clip-path="url(#lg-clip-vier)" fill="#1E22AA"/>
+    <use href="#lg-p-shape" clip-path="url(#lg-clip-woord)" fill="#101820"/>
+  </symbol>
+  <symbol id="lg-secundair-origineel" viewBox="0 0 564.37 285.9">
+    <use href="#lg-s-vier" fill="#1E22AA"/><use href="#lg-s-woord" fill="#101820"/>
+  </symbol>
+
+  <!-- Icon: blue square, '4' only at 3/4 of the square height, flush bottom right.
+       384 / 283 = 1.35689; 240.71 x 1.35689 = 326.62, so x starts at 512 - 326.62. -->
+  <symbol id="lg-icoon" viewBox="0 0 512 512">
+    <rect width="512" height="512" fill="#1E22AA"/>
+    <use href="#lg-s-vier" fill="#FFFFFF" transform="translate(185.38 127.905) scale(1.35689)"/>
+  </symbol>
+</svg>
+
+<div class="topbar">
+  <div class="topbar-in">
+    <nav class="nav" aria-label="Secties">
+      <a href="#fundament">01 Fundament</a>
+      <a href="#kleur">02 Kleur</a>
+      <a href="#typografie">03 Typografie</a>
+      <a href="#pixels">04 Pixels</a>
+      <a href="#logo">05 Logo</a>
+      <a href="#componenten">06 Componenten</a>
+      <a href="#social">07 Social</a>
+      <a href="#export">08 Export</a>
+    </nav>
+    <div class="ctl">
+      <label class="sw" for="tg-guides"><input type="checkbox" id="tg-guides">Veiligheidszones</label>
+      <label class="sw" for="tg-actual"><input type="checkbox" id="tg-actual">Ware grootte 1:1</label>
+      <label class="sw sw--btn" for="tg-theme"><input type="checkbox" id="tg-theme"><span id="theme-label">Donker</span></label>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ HERO ============================ -->
+<header class="hero">
+  <div class="hero-grid">
+    <div class="hero-a">
+      <div style="display:flex;flex-direction:column;align-items:flex-start;gap:clamp(14px,2.2vw,22px)">
+        <svg class="lg lg--p" style="--lg-h:clamp(24px,3.2vw,38px)" viewBox="0 0 1476.11 288.5" role="img" aria-label="4DotNet"><use href="#lg-primair"/></svg>
+        <div class="hero-eyebrow">Merksysteem <span>v2</span> November 2026</div>
+      </div>
+      <div>
+        <h1 class="hero-q">Klaar om betere<br>keuzes te <em>maken?</em></h1>
+      </div>
+      <p class="hero-sub">
+        Een werkend ontwerpsysteem op basis van het merkhandboek van september 2019 &mdash;
+        twee primaire kleuren, één letterfamilie, één grafisch element, en veertien social
+        templates op ware pixelmaat voor LinkedIn, Instagram en YouTube.
+      </p>
+    </div>
+    <div class="hero-b">
+      <svg class="px ghost" viewBox="0 0 540 450" aria-hidden="true">
+        <path fill="currentColor" fill-rule="evenodd" d="M180,90V0h90V90ZM450,270V180H360V90H540V270Zm-180,0V180h90v90ZM90,270V180h90v90Zm90,90V270h90v90Zm270,90V360h90v90ZM0,450V360H90v90Zm270,0V360h90v90Z"/>
+      </svg>
+      <svg class="px" viewBox="0 0 540 450" role="img" aria-label="Huisstijlelement pixels, rechts">
+        <path fill="currentColor" fill-rule="evenodd" d="M180,90V0h90V90ZM450,270V180H360V90H540V270Zm-180,0V180h90v90ZM90,270V180h90v90Zm90,90V270h90v90Zm270,90V360h90v90ZM0,450V360H90v90Zm270,0V360h90v90Z"/>
+      </svg>
+    </div>
+  </div>
+  <div class="spec-strip">
+    <div><b>#1E22AA</b><small>Primair &middot; Pantone 2736 C</small></div>
+    <div><b>#D50965</b><small>Secundair &middot; Pantone P 71-8 C</small></div>
+    <div><b>Neuzeit S</b><small>Book &amp; Book Heavy</small></div>
+    <div><b>14</b><small>Social templates op maat</small></div>
+  </div>
+</header>
+
+<!-- ============================ 01 FUNDAMENT ============================ -->
+<section id="fundament">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-no">01</div>
+      <div class="sec-title">
+        <h2>Fundament</h2>
+        <p>Het merkverhaal bepaalt de toon van elke uiting. Wat hier staat is geen
+           inspiratie &mdash; het is de bron waaruit de koppen in de templates worden geschreven.</p>
+      </div>
+    </div>
+
+    <div class="stack">
+      <div>
+        <h3 class="sub">Positionering</h3>
+        <div class="grid g3">
+          <div class="card" style="padding:22px">
+            <div class="chip chip--bar" style="margin-bottom:14px">Wat</div>
+            <p style="margin:0;font-size:15.5px;color:var(--text-2)">
+              Wij ondersteunen bedrijven bij het ontwikkelen van software op basis van
+              Microsoft-technologie. Projectmatig, gedetacheerd of door training.
+            </p>
+          </div>
+          <div class="card" style="padding:22px">
+            <div class="chip chip--bar" style="margin-bottom:14px">Hoe</div>
+            <p style="margin:0;font-size:15.5px;color:var(--text-2)">
+              Een persoonlijke benadering en een hoge mate van betrokkenheid. Wij verplaatsen
+              ons in het vraagstuk, zodat we het probleem gezamenlijk oplossen.
+            </p>
+          </div>
+          <div class="card" style="padding:22px">
+            <div class="chip chip--bar" style="margin-bottom:14px">Waarom</div>
+            <p style="margin:0;font-size:15.5px;color:var(--text-2)">
+              Gespecialiseerde externe expertise levert een betere en slimmere oplossing.
+              Kennis delen geeft elk team een krachtige impuls.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h3 class="sub">Vaste zinnen &mdash; gebruik deze letterlijk</h3>
+        <div class="grid g3">
+          <div class="card" style="background:var(--brand-blue);border-color:var(--brand-blue);padding:30px 26px;color:#fff">
+            <div style="font:900 clamp(24px,3vw,34px)/1.05 var(--sans);letter-spacing:-.035em">Samen.<br>Beter.<br>Slimmer.</div>
+            <div class="cap" style="color:rgba(255,255,255,.7)">Payoff &middot; altijd op één regel per woord</div>
+          </div>
+          <div class="card" style="background:var(--brand-pink);border-color:var(--brand-pink);padding:30px 26px;color:#fff">
+            <div style="font:900 clamp(22px,2.7vw,30px)/1.08 var(--sans);letter-spacing:-.035em">Klaar om betere keuzes te maken?</div>
+            <div class="cap" style="color:rgba(255,255,255,.75)">Openingsvraag &middot; campagne &amp; recruitment</div>
+          </div>
+          <div class="card" style="background:var(--brand-ink);border-color:var(--brand-ink);padding:30px 26px;color:#fff">
+            <div style="font:900 clamp(22px,2.7vw,30px)/1.08 var(--sans);letter-spacing:-.035em">Wij geven advies en richting.</div>
+            <div class="cap" style="color:rgba(255,255,255,.62)">Ondertitel &middot; consultancy &amp; detachering</div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h3 class="sub">Toon van de tekst</h3>
+        <div class="grid g2">
+          <div class="card" style="padding:20px 22px">
+            <div class="chip chip--out" style="margin-bottom:12px;color:var(--good)">Wel</div>
+            <ul style="margin:0;padding-left:1.15em;color:var(--text-2);font-size:15.5px;display:grid;gap:7px">
+              <li>Korte, uitgesproken koppen. Punt erachter.</li>
+              <li>Je-vorm. Direct de lezer aanspreken.</li>
+              <li>Eén boodschap per uiting. Eén call to action.</li>
+              <li>Engels alleen voor techniek: <span class="inline-code">Azure</span>, <span class="inline-code">.NET&nbsp;10</span>, <span class="inline-code">C#&nbsp;14</span>.</li>
+            </ul>
+          </div>
+          <div class="card" style="padding:20px 22px">
+            <div class="chip chip--out" style="margin-bottom:12px;color:var(--bad)">Niet</div>
+            <ul style="margin:0;padding-left:1.15em;color:var(--text-2);font-size:15.5px;display:grid;gap:7px">
+              <li>Superlatieven zonder onderbouwing (&ldquo;de beste partner&rdquo;).</li>
+              <li>Drie koppen op één post die om aandacht vechten.</li>
+              <li>Vaktaal waar de lezer een gewoon woord kent.</li>
+              <li>Uitroeptekens. De typografie doet het volume al.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 02 KLEUR ============================ -->
+<section id="kleur">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-no">02</div>
+      <div class="sec-title">
+        <h2>Kleur</h2>
+        <p>Vier kleuren vormen het merk: primair blauw, secundair roze, zwart en wit.
+           Blauw draagt, roze accentueert &mdash; nooit omgekeerd, en nooit fifty-fifty.</p>
+      </div>
+    </div>
+
+    <div class="stack">
+      <div>
+        <h3 class="sub">03A &mdash; Kleurenpalet uit het merkhandboek</h3>
+        <div class="grid g4">
+          <div class="sw-card">
+            <div class="sw-chip" style="background:#1E22AA"><span style="color:#fff">Primair</span></div>
+            <div class="sw-meta">
+              <strong>Primair blauw</strong>
+              <span class="tag">Draagkleur</span>
+              <dl>
+                <dt>Hex</dt><dd>#1E22AA</dd>
+                <dt>RGB</dt><dd>30 / 34 / 170</dd>
+                <dt>CMYK</dt><dd>97 / 95 / 0 / 0</dd>
+                <dt>Pantone</dt><dd>2736 C</dd>
+              </dl>
+            </div>
+          </div>
+          <div class="sw-card">
+            <div class="sw-chip" style="background:#D50965"><span style="color:#fff">Secundair</span></div>
+            <div class="sw-meta">
+              <strong>Secundair roze</strong>
+              <span class="tag">Accent</span>
+              <dl>
+                <dt>Hex</dt><dd>#D50965</dd>
+                <dt>RGB</dt><dd>213 / 9 / 101</dd>
+                <dt>CMYK</dt><dd>0 / 100 / 23 / 0</dd>
+                <dt>Pantone</dt><dd>P 71-8 C</dd>
+              </dl>
+            </div>
+          </div>
+          <div class="sw-card">
+            <div class="sw-chip" style="background:#101820"><span style="color:#fff">Zwart</span></div>
+            <div class="sw-meta">
+              <strong>Merkzwart</strong>
+              <span class="tag">Grond &amp; tekst</span>
+              <dl>
+                <dt>Hex</dt><dd>#101820</dd>
+                <dt>RGB</dt><dd>16 / 24 / 32</dd>
+                <dt>CMYK</dt><dd>100 / 79 / 44 / 93</dd>
+                <dt>Pantone</dt><dd>Black 6 C</dd>
+              </dl>
+            </div>
+          </div>
+          <div class="sw-card">
+            <div class="sw-chip" style="background:#FFFFFF;box-shadow:inset 0 0 0 1px var(--line)"><span style="color:#101820">Wit</span></div>
+            <div class="sw-meta">
+              <strong>Wit</strong>
+              <span class="tag">Grond &amp; tekst</span>
+              <dl>
+                <dt>Hex</dt><dd>#FFFFFF</dd>
+                <dt>RGB</dt><dd>255 / 255 / 255</dd>
+                <dt>CMYK</dt><dd>0 / 0 / 0 / 0</dd>
+                <dt>Pantone</dt><dd>&mdash;</dd>
+              </dl>
+            </div>
+          </div>
+        </div>
+        <div class="note" style="margin-top:18px">
+          <strong>Afwijking in de bestanden.</strong> De geleverde <code>pixels&nbsp;&hellip;&nbsp;primary.svg</code>
+          bestanden vullen met <code>#1226AA</code>, terwijl het merkhandboek <code>#1E22AA</code> voorschrijft.
+          Dit systeem volgt het handboek. De SVG&rsquo;s zijn hier opnieuw opgebouwd met dezelfde padgeometrie
+          en de juiste kleur; laat de brondbestanden bij een volgende ronde corrigeren.
+        </div>
+      </div>
+
+      <div>
+        <h3 class="sub">Afgeleide waarden &mdash; alleen voor beeldschermgebruik</h3>
+        <p class="lede" style="margin:-4px 0 16px;font-size:16px">
+          Het handboek schrijft geen interactiestatussen of donkere interfaces voor. Deze vier waarden
+          vullen dat gat en horen <em>niet</em> in print of in het logo terecht te komen.
+        </p>
+        <div class="grid g4">
+          <div class="sw-card">
+            <div class="sw-chip" style="background:#12145F"><span style="color:#fff">Diep blauw</span></div>
+            <div class="sw-meta"><strong>#12145F</strong><span class="tag tag--derived">Afgeleid</span>
+              <dl><dt>Rol</dt><dd>Donkere grond, ingedrukte knop</dd></dl></div>
+          </div>
+          <div class="sw-card">
+            <div class="sw-chip" style="background:#2E34D6"><span style="color:#fff">Licht blauw</span></div>
+            <div class="sw-meta"><strong>#2E34D6</strong><span class="tag tag--derived">Afgeleid</span>
+              <dl><dt>Rol</dt><dd>Hover-status op primair</dd></dl></div>
+          </div>
+          <div class="sw-card">
+            <div class="sw-chip" style="background:#FF2E85"><span style="color:#101820">Schermroze</span></div>
+            <div class="sw-meta"><strong>#FF2E85</strong><span class="tag tag--derived">Afgeleid</span>
+              <dl><dt>Rol</dt><dd>Accent op zwart &mdash; 5,1:1</dd></dl></div>
+          </div>
+          <div class="sw-card">
+            <div class="sw-chip" style="background:#8AA2FF"><span style="color:#101820">Codeblauw</span></div>
+            <div class="sw-meta"><strong>#8AA2FF</strong><span class="tag tag--derived">Afgeleid</span>
+              <dl><dt>Rol</dt><dd>Syntaxkleur in codebeeld</dd></dl></div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h3 class="sub">03B &mdash; Toegestane combinaties, met gemeten contrast</h3>
+        <div class="pairs">
+          <div class="pair">
+            <div class="pair-name">Wit op zwart</div>
+            <div class="pair-demo" style="background:#101820;color:#fff">Betere keuzes maken.</div>
+            <div class="ratio ok">17,9:1<i>AAA</i></div>
+          </div>
+          <div class="pair">
+            <div class="pair-name">Zwart op wit</div>
+            <div class="pair-demo hair" style="background:#fff;color:#101820">Betere keuzes maken.</div>
+            <div class="ratio ok">17,9:1<i>AAA</i></div>
+          </div>
+          <div class="pair">
+            <div class="pair-name">Wit op primair</div>
+            <div class="pair-demo" style="background:#1E22AA;color:#fff">Betere keuzes maken.</div>
+            <div class="ratio ok">11,3:1<i>AAA</i></div>
+          </div>
+          <div class="pair">
+            <div class="pair-name">Primair op wit</div>
+            <div class="pair-demo hair" style="background:#fff;color:#1E22AA">Betere keuzes maken.</div>
+            <div class="ratio ok">11,3:1<i>AAA</i></div>
+          </div>
+          <div class="pair">
+            <div class="pair-name">Wit op secundair</div>
+            <div class="pair-demo" style="background:#D50965;color:#fff">Betere keuzes maken.</div>
+            <div class="ratio ok">5,2:1<i>AA</i></div>
+          </div>
+          <div class="pair">
+            <div class="pair-name">Secundair op wit</div>
+            <div class="pair-demo hair" style="background:#fff;color:#D50965">Betere keuzes maken.</div>
+            <div class="ratio ok">5,2:1<i>AA</i></div>
+          </div>
+        </div>
+
+        <h3 class="sub" style="margin-top:34px">Combinaties die het handboek níet noemt &mdash; en waarom</h3>
+        <div class="pairs">
+          <div class="pair">
+            <div class="pair-name">Secundair op primair</div>
+            <div class="pair-demo" style="background:#1E22AA;color:#D50965">Betere keuzes maken.</div>
+            <div class="ratio no">2,2:1<i>Onleesbaar</i></div>
+          </div>
+          <div class="pair">
+            <div class="pair-name">Primair op zwart</div>
+            <div class="pair-demo" style="background:#101820;color:#1E22AA">Betere keuzes maken.</div>
+            <div class="ratio no">1,6:1<i>Onleesbaar</i></div>
+          </div>
+          <div class="pair">
+            <div class="pair-name">Secundair op zwart</div>
+            <div class="pair-demo" style="background:#101820;color:#D50965">Betere keuzes maken.</div>
+            <div class="ratio warn">3,5:1<i>Alleen ≥ 24 px</i></div>
+          </div>
+          <div class="pair">
+            <div class="pair-name">Schermroze op zwart <span style="color:var(--accent-2)">(afgeleid)</span></div>
+            <div class="pair-demo" style="background:#101820;color:#FF2E85">Betere keuzes maken.</div>
+            <div class="ratio ok">5,1:1<i>AA</i></div>
+          </div>
+        </div>
+        <div class="note" style="margin-top:18px">
+          <strong>Vuistregel voor social.</strong> Roze en blauw raken elkaar wel als vlak,
+          maar nooit als tekst-op-vlak. Zet tekst altijd wit op één van de drie donkere
+          gronden, of zwart op wit. In de templates hieronder is dat consequent doorgevoerd.
+        </div>
+      </div>
+
+      <div>
+        <h3 class="sub">Verdeling over een uiting</h3>
+        <div class="card" style="padding:0;overflow:hidden">
+          <div style="display:flex;height:64px">
+            <div style="flex:60;background:#1E22AA"></div>
+            <div style="flex:25;background:#101820"></div>
+            <div style="flex:10;background:#fff;box-shadow:inset 0 0 0 1px var(--line)"></div>
+            <div style="flex:5;background:#D50965"></div>
+          </div>
+          <div style="display:flex;padding:14px 16px;gap:22px;flex-wrap:wrap;font:500 12px/1.4 var(--mono);color:var(--text-2)">
+            <span><b style="color:var(--text)">60%</b> Primair blauw</span>
+            <span><b style="color:var(--text)">25%</b> Merkzwart</span>
+            <span><b style="color:var(--text)">10%</b> Wit</span>
+            <span><b style="color:var(--text)">5%</b> Secundair roze</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 03 TYPOGRAFIE ============================ -->
+<section id="typografie">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-no">03</div>
+      <div class="sec-title">
+        <h2>Typografie</h2>
+        <p>Neuzeit S LT Std in twee gewichten: Book en Book Heavy. Eén familie, geen
+           uitzonderingen. Kracht en stevigheid, gemengd met humanistische verbindingen.</p>
+      </div>
+    </div>
+
+    <div class="stack">
+      <div class="grid g2" style="gap:clamp(20px,3vw,40px)">
+        <div class="card" style="padding:clamp(22px,3vw,34px);display:flex;flex-direction:column;justify-content:space-between;gap:20px">
+          <div class="aa">Aa</div>
+          <div>
+            <div style="font:900 22px/1 var(--sans);letter-spacing:-.03em;margin-bottom:6px">Neuzeit S LT&nbsp;Std</div>
+            <div class="type-spec"><span>Book &middot; 400 &nbsp;/&nbsp; Book Heavy &middot; 800</span></div>
+          </div>
+        </div>
+        <div class="card" style="padding:clamp(22px,3vw,34px)">
+          <h3 class="sub" style="margin-top:0">Websubstituut</h3>
+          <p style="margin:0 0 16px;color:var(--text-2);font-size:15.5px">
+            Neuzeit S is geen webfont en is niet vrij te licentiëren. Deze pagina zet
+            <strong>Hanken Grotesk</strong> in als substituut: dezelfde humanistisch-geometrische
+            bouw, een vergelijkbare x-hoogte en de twee benodigde gewichten.
+          </p>
+          <div class="tbl-wrap" style="border:0">
+            <table style="min-width:0;font-size:14px">
+              <thead><tr><th>Rol</th><th>Merkhandboek</th><th>Web</th></tr></thead>
+              <tbody>
+                <tr><td>Licht</td><td class="num">Book &middot; 400</td><td class="num">Hanken Grotesk 400</td></tr>
+                <tr><td>Zwaar</td><td class="num">Book Heavy &middot; 800</td><td class="num">Hanken Grotesk 800</td></tr>
+                <tr><td>Data &amp; specs</td><td class="num">&mdash;</td><td class="num">JetBrains Mono 500</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin:16px 0 0;color:var(--text-3);font-size:14px">
+            Print en officiële documenten blijven op de licentie van Neuzeit S. Een derde
+            letterfamilie voor cijfers en specs is een toevoeging van dit systeem, niet van het handboek.
+          </p>
+        </div>
+      </div>
+
+      <div>
+        <h3 class="sub">Letterfamilie</h3>
+        <div class="card" style="padding:clamp(20px,3vw,32px);display:grid;gap:26px">
+          <div>
+            <div class="cap" style="margin:0 0 10px">Neuzeit S LT Std Book &mdash; 400</div>
+            <p class="glyphs" style="margin:0">abcdefghijklmnopqrstuvwxyz<br>ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>0123456789</p>
+          </div>
+          <div style="border-top:1px solid var(--line);padding-top:26px">
+            <div class="cap" style="margin:0 0 10px">Neuzeit S LT Std Book Heavy &mdash; 800</div>
+            <p class="glyphs heavy" style="margin:0">abcdefghijklmnopqrstuvwxyz<br>ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>0123456789</p>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h3 class="sub">04B &mdash; Hiërarchie</h3>
+        <p class="lede" style="margin:-4px 0 10px;font-size:16px">
+          De maten rechts zijn de specificatie uit het handboek. Het voorbeeld links schaalt
+          mee met het venster; de <em>verhouding</em> tussen de niveaus blijft gelijk.
+        </p>
+        <div class="card" style="padding:clamp(18px,3vw,30px)">
+          <div class="type-row">
+            <p class="tp tp-titel">Titel</p>
+            <div class="type-spec"><b>Titel</b>
+              Gewicht <span>Book Heavy</span><br>
+              Grootte <span>180</span><br>
+              Regelafstand <span>160</span><br>
+              Gebruik <span>Hoofdletters</span>
+            </div>
+          </div>
+          <div class="type-row">
+            <p class="tp tp-h1">Headline 01</p>
+            <div class="type-spec"><b>H1</b>
+              Gewicht <span>Book Heavy</span><br>
+              Grootte <span>90</span><br>
+              Regelafstand <span>99</span>
+            </div>
+          </div>
+          <div class="type-row">
+            <p class="tp tp-h2">Headline 02</p>
+            <div class="type-spec"><b>H2</b>
+              Gewicht <span>Book Heavy</span><br>
+              Grootte <span>56</span><br>
+              Regelafstand <span>62</span>
+            </div>
+          </div>
+          <div class="type-row">
+            <p class="tp tp-h3">Headline 03</p>
+            <div class="type-spec"><b>H3</b>
+              Gewicht <span>Book Heavy</span><br>
+              Grootte <span>32</span><br>
+              Regelafstand <span>35</span>
+            </div>
+          </div>
+          <div class="type-row">
+            <p class="tp tp-cap" style="color:var(--accent-2)">4Dotnet caption</p>
+            <div class="type-spec"><b>Caption</b>
+              Gewicht <span>Book Heavy</span><br>
+              Grootte <span>14</span><br>
+              Regelafstand <span>enkele regel</span>
+            </div>
+          </div>
+          <div class="type-row">
+            <p class="tp tp-body">Wij helpen organisaties om betere keuzes te maken. Waarom
+              worstelen of het wiel opnieuw uitvinden als je ook kunt leren en werken met
+              ervaren mensen?</p>
+            <div class="type-spec"><b>Body copy</b>
+              Gewicht <span>Book</span><br>
+              Grootte <span>20</span><br>
+              Regelafstand <span>28</span>
+            </div>
+          </div>
+          <div class="type-row">
+            <p class="tp tp-detail">Wij geven advies en richting. Wij ondersteunen organisaties
+              bij de ontwikkeling van Microsoft .NET-technologie. Door consultancy. Door
+              detachering. Door trainingen. De basis goed neerzetten om zelfstandig de reis
+              in de goede richting voort te zetten.</p>
+            <div class="type-spec"><b>Detail copy</b>
+              Gewicht <span>Book</span><br>
+              Grootte <span>14</span><br>
+              Regelafstand <span>22</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 04 PIXELS ============================ -->
+<section id="pixels">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-no">04</div>
+      <div class="sec-title">
+        <h2>Huisstijlelement &lsquo;pixels&rsquo;</h2>
+        <p>Het enige toegestane grafische element naast het logo. Een raster van 6&nbsp;&times;&nbsp;5
+           vierkanten van 90&nbsp;eenheden, waaruit vlakken zijn weggelaten tot een diagonale
+           oplossing ontstaat. Twee varianten: links- en rechtsgeankerd.</p>
+      </div>
+    </div>
+
+    <div class="stack">
+      <div>
+        <h3 class="sub">Beide varianten &middot; viewBox 540 &times; 450 &middot; cel 90</h3>
+        <div class="grid g2" style="gap:clamp(18px,3vw,32px)">
+          <div>
+            <div class="px-demo on-blue">
+              <svg class="px" viewBox="0 0 540 450" role="img" aria-label="pixels links">
+                <path fill="#fff" fill-rule="evenodd" d="M90,270v90h90v90H0V270Zm450,90v90H450V360Zm-180,0v90H270V360Zm90-90v90H360V270ZM180,180v90H90V180Zm180,0v90H270V180ZM90,90v90H0V90ZM360,0V90H270V0Z"/>
+              </svg>
+            </div>
+            <div class="cap">pixels links &mdash; wit op primair &middot; dichtheid links onder</div>
+          </div>
+          <div>
+            <div class="px-demo">
+              <svg class="px" viewBox="0 0 540 450" role="img" aria-label="pixels rechts">
+                <path fill="#D50965" fill-rule="evenodd" d="M180,90V0h90V90ZM450,270V180H360V90H540V270Zm-180,0V180h90v90ZM90,270V180h90v90Zm90,90V270h90v90Zm270,90V360h90v90ZM0,450V360H90v90Zm270,0V360h90v90Z"/>
+              </svg>
+            </div>
+            <div class="cap">pixels rechts &mdash; secundair op merkzwart</div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h3 class="sub">Toegestane kleurversies</h3>
+        <div class="grid g4">
+          <div>
+            <div class="px-demo on-white" style="padding:22px">
+              <svg class="px" viewBox="0 0 540 450" aria-hidden="true"><path fill="#1E22AA" fill-rule="evenodd" d="M180,90V0h90V90ZM450,270V180H360V90H540V270Zm-180,0V180h90v90ZM90,270V180h90v90Zm90,90V270h90v90Zm270,90V360h90v90ZM0,450V360H90v90Zm270,0V360h90v90Z"/></svg>
+            </div>
+            <div class="cap">Primair op wit</div>
+          </div>
+          <div>
+            <div class="px-demo on-white" style="padding:22px">
+              <svg class="px" viewBox="0 0 540 450" aria-hidden="true"><path fill="#D50965" fill-rule="evenodd" d="M180,90V0h90V90ZM450,270V180H360V90H540V270Zm-180,0V180h90v90ZM90,270V180h90v90Zm90,90V270h90v90Zm270,90V360h90v90ZM0,450V360H90v90Zm270,0V360h90v90Z"/></svg>
+            </div>
+            <div class="cap">Secundair op wit</div>
+          </div>
+          <div>
+            <div class="px-demo on-white" style="padding:22px">
+              <svg class="px" viewBox="0 0 540 450" aria-hidden="true"><path fill="#101820" fill-rule="evenodd" d="M180,90V0h90V90ZM450,270V180H360V90H540V270Zm-180,0V180h90v90ZM90,270V180h90v90Zm90,90V270h90v90Zm270,90V360h90v90ZM0,450V360H90v90Zm270,0V360h90v90Z"/></svg>
+            </div>
+            <div class="cap">Zwart op wit</div>
+          </div>
+          <div>
+            <div class="px-demo" style="padding:22px">
+              <svg class="px" viewBox="0 0 540 450" aria-hidden="true"><path fill="#fff" fill-rule="evenodd" d="M180,90V0h90V90ZM450,270V180H360V90H540V270Zm-180,0V180h90v90ZM90,270V180h90v90Zm90,90V270h90v90Zm270,90V360h90v90ZM0,450V360H90v90Zm270,0V360h90v90Z"/></svg>
+            </div>
+            <div class="cap">Wit op zwart</div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h3 class="sub">Gebruiksregels</h3>
+        <div class="grid g2">
+          <div class="card" style="padding:20px 22px">
+            <div class="chip chip--out" style="margin-bottom:12px;color:var(--good)">Wel</div>
+            <ul style="margin:0;padding-left:1.15em;color:var(--text-2);font-size:15.5px;display:grid;gap:7px">
+              <li>Ankeren in een hoek en over de rand laten lopen.</li>
+              <li>Eén variant per uiting &mdash; links óf rechts.</li>
+              <li>Op 8&ndash;12% dekking als textuur achter een kop.</li>
+              <li>Op volle dekking als eigen vlak, los van de tekst.</li>
+            </ul>
+          </div>
+          <div class="card" style="padding:20px 22px">
+            <div class="chip chip--out" style="margin-bottom:12px;color:var(--bad)">Niet</div>
+            <ul style="margin:0;padding-left:1.15em;color:var(--text-2);font-size:15.5px;display:grid;gap:7px">
+              <li>Op volle dekking achter tekst &mdash; dat vreet het contrast.</li>
+              <li>Roteren, spiegelen of de celverhouding veranderen.</li>
+              <li>Cellen toevoegen of weglaten om een vorm te maken.</li>
+              <li>Blauw en roze cellen door elkaar in één raster.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 05 LOGO ============================ -->
+<section id="logo">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-no">05</div>
+      <div class="sec-title">
+        <h2>Logo</h2>
+        <p>Twee logo&rsquo;s en één icoon. Elk daarvan komt in drie versies: de originele
+           kleurcombinatie met een blauwe &lsquo;4&rsquo;, volledig wit, of volledig zwart.
+           Een vierde versie bestaat niet.</p>
+      </div>
+    </div>
+
+    <div class="stack">
+      <div>
+        <h3 class="sub">02A &amp; 02B &mdash; De twee logo&rsquo;s, in de originele kleuren</h3>
+        <div class="grid g2" style="gap:clamp(18px,3vw,32px)">
+          <div>
+            <div class="logo-plate logo-plate--hair" style="background:#fff">
+              <svg class="lg lg--p" style="--lg-h:clamp(24px,4.2vw,44px)" viewBox="0 0 1476.11 288.5" role="img" aria-label="4DotNet primair logo"><use href="#lg-primair-origineel"/></svg>
+            </div>
+            <div class="cap">Primair &middot; 1476 &times; 288,5 &middot; verhouding 5,12 : 1</div>
+            <p style="margin:12px 0 0;font-size:15.5px;color:var(--text-2)">
+              De standaard. Gebruik dit overal waar een brede strook beschikbaar is:
+              banners, voetregels, landscape-posts, eindschermen.
+            </p>
+          </div>
+          <div>
+            <div class="logo-plate logo-plate--hair" style="background:#fff">
+              <svg class="lg lg--s" style="--lg-h:clamp(52px,9vw,92px)" viewBox="0 0 564.37 285.9" role="img" aria-label="4DotNet secundair logo"><use href="#lg-secundair-origineel"/></svg>
+            </div>
+            <div class="cap">Secundair &middot; 564 &times; 286 &middot; verhouding 1,97 : 1</div>
+            <p style="margin:12px 0 0;font-size:15.5px;color:var(--text-2)">
+              Voor vierkante en krappe plekken: een hoek van een post, een kop boven een
+              smalle kolom. Niet gebruiken waar het primaire logo past.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h3 class="sub">02C &mdash; Icoon</h3>
+        <div class="grid g2" style="gap:clamp(18px,3vw,32px)">
+          <div>
+            <div class="logo-plate" style="background:var(--surface-2)">
+              <svg class="lg lg--i" style="--lg-h:clamp(108px,17vw,168px)" viewBox="0 0 512 512" role="img" aria-label="4DotNet icoon"><use href="#lg-icoon"/></svg>
+            </div>
+            <div class="cap">Icoon &middot; vierkant &middot; de &lsquo;4&rsquo; op 3/4 van de hoogte, rechtsonder</div>
+          </div>
+          <div class="card" style="padding:clamp(20px,3vw,30px);display:flex;flex-direction:column;gap:16px;justify-content:center">
+            <div>
+              <div class="cap" style="margin:0 0 6px">Opbouw</div>
+              <p style="margin:0;font-size:15.5px;color:var(--text-2)">Een vlak in primair blauw met daarin alleen de &lsquo;4&rsquo;, wit.
+                De 4 is <strong>3/4 van de hoogte</strong> van het vlak en sluit <strong>rechtsonder</strong> aan op de rand.
+                Op 512&nbsp;px is de 4 dus 384 hoog en 327 breed, met de linkerzijde op 185.</p>
+            </div>
+            <div style="border-top:1px solid var(--line);padding-top:16px">
+              <div class="cap" style="margin:0 0 6px">Waarvoor</div>
+              <p style="margin:0;font-size:15.5px;color:var(--text-2)">Vierkante plekken waar geen woordmerk past: favicon, app-icoon,
+                profielfoto op LinkedIn, een hoekmarkering op een carrousel.</p>
+            </div>
+            <div style="border-top:1px solid var(--line);padding-top:16px">
+              <div class="cap" style="margin:0 0 6px">Vrije ruimte</div>
+              <p style="margin:0;font-size:15.5px;color:var(--text-2)">Rondom het icoon minimaal <strong>het icoon zelf</strong>, aan alle vier de zijden.
+                Binnen het vlak geldt geen vrije ruimte &mdash; de 4 raakt de rand, dat is het ontwerp.</p>
+            </div>
+          </div>
+        </div>
+        <div class="grid g4" style="margin-top:16px">
+          <div>
+            <div class="logo-plate" style="background:var(--surface-2);min-height:0;padding:clamp(16px,3vw,30px)">
+              <svg class="lg lg--i" style="--lg-h:64px" viewBox="0 0 512 512" aria-hidden="true"><use href="#lg-icoon"/></svg>
+            </div>
+            <div class="cap">64 px &middot; app-icoon</div>
+          </div>
+          <div>
+            <div class="logo-plate" style="background:var(--surface-2);min-height:0;padding:clamp(16px,3vw,30px)">
+              <svg class="lg lg--i" style="--lg-h:32px" viewBox="0 0 512 512" aria-hidden="true"><use href="#lg-icoon"/></svg>
+            </div>
+            <div class="cap">32 px &middot; favicon</div>
+          </div>
+          <div>
+            <div class="logo-plate" style="background:var(--surface-2);min-height:0;padding:clamp(16px,3vw,30px)">
+              <svg class="lg lg--i" style="--lg-h:16px" viewBox="0 0 512 512" aria-hidden="true"><use href="#lg-icoon"/></svg>
+            </div>
+            <div class="cap">16 px &middot; ondergrens</div>
+          </div>
+          <div>
+            <div class="logo-plate" style="background:var(--surface-2);min-height:0;padding:clamp(16px,3vw,30px);position:relative">
+              <svg class="lg lg--i" style="--lg-h:64px;clip-path:circle(50%)" viewBox="0 0 512 512" aria-hidden="true"><use href="#lg-icoon"/></svg>
+            </div>
+            <div class="cap" style="color:var(--bad)">Ronde uitsnede &middot; de 4 valt weg</div>
+          </div>
+        </div>
+        <div class="note" style="margin-top:18px">
+          <strong>Niet gebruiken bij een ronde uitsnede.</strong> Omdat de 4 rechtsonder tegen
+          de rand aan sluit, snijdt een cirkelmasker er een hap uit &mdash; zie de vierde tegel
+          hierboven. Voor ronde avatars (YouTube, Instagram) staat het secundaire logo
+          gecentreerd op blauw; dat is de versie die in de templates hieronder staat.
+        </div>
+      </div>
+
+      <div>
+        <h3 class="sub">03C &mdash; Toegestane kleurversies</h3>
+        <div class="grid g3">
+          <div>
+            <div class="logo-plate logo-plate--hair" style="background:#fff;min-height:0">
+              <svg class="lg lg--p" style="--lg-h:clamp(16px,2.4vw,26px)" viewBox="0 0 1476.11 288.5" aria-hidden="true"><use href="#lg-primair-origineel"/></svg>
+            </div>
+            <div class="cap">Origineel op wit</div>
+          </div>
+          <div>
+            <div class="logo-plate logo-plate--hair" style="background:#fff;color:#101820;min-height:0">
+              <svg class="lg lg--p" style="--lg-h:clamp(16px,2.4vw,26px)" viewBox="0 0 1476.11 288.5" aria-hidden="true"><use href="#lg-primair"/></svg>
+            </div>
+            <div class="cap">Zwart op wit</div>
+          </div>
+          <div>
+            <div class="logo-plate" style="background:#1E22AA;color:#fff;min-height:0">
+              <svg class="lg lg--p" style="--lg-h:clamp(16px,2.4vw,26px)" viewBox="0 0 1476.11 288.5" aria-hidden="true"><use href="#lg-primair"/></svg>
+            </div>
+            <div class="cap">Wit op primair</div>
+          </div>
+          <div>
+            <div class="logo-plate" style="background:#D50965;color:#fff;min-height:0">
+              <svg class="lg lg--p" style="--lg-h:clamp(16px,2.4vw,26px)" viewBox="0 0 1476.11 288.5" aria-hidden="true"><use href="#lg-primair"/></svg>
+            </div>
+            <div class="cap">Wit op secundair</div>
+          </div>
+          <div>
+            <div class="logo-plate" style="background:#101820;color:#fff;min-height:0">
+              <svg class="lg lg--p" style="--lg-h:clamp(16px,2.4vw,26px)" viewBox="0 0 1476.11 288.5" aria-hidden="true"><use href="#lg-primair"/></svg>
+            </div>
+            <div class="cap">Wit op zwart</div>
+          </div>
+          <div>
+            <div class="logo-plate logo-plate--hair" style="background:#fff;min-height:0;position:relative;overflow:hidden">
+              <svg class="lg lg--p" style="--lg-h:clamp(16px,2.4vw,26px)" viewBox="0 0 1476.11 288.5" aria-hidden="true"><use href="#lg-secundair-origineel"/></svg>
+            </div>
+            <div class="cap">Geldt net zo voor het secundaire logo</div>
+          </div>
+        </div>
+        <div class="note" style="margin-top:18px">
+          <strong>De originele versie is er maar voor lichte gronden.</strong> Het woordmerk is
+          daarin merkzwart, dus op blauw, roze of zwart valt het weg &mdash; gebruik daar de
+          volledig witte versie. In de tekstlaag van het merkhandboek staat bij 03C een regel
+          die zich laat lezen als &lsquo;origineel op zwart&rsquo;; dat kan met een zwart woordmerk
+          niet kloppen. Even naleggen bij het gedrukte origineel.
+        </div>
+        <div class="note" style="margin-top:14px">
+          <strong>Over de bronbestanden.</strong> Geleverd zijn de witte versies
+          <code>4Dotnet_logo_primair_wit.svg</code> en <code>4Dotnet_logo_secundair_wit.svg</code>,
+          die vullen met <code>#F9F8F9</code> &mdash; gebroken wit, niet <code>#FFFFFF</code>.
+          In dit systeem tekent één set paden alle drie de versies: monochroom via
+          <code>fill:currentColor</code>, origineel via twee gekleurde lagen. In het primaire
+          logo zijn de &lsquo;4&rsquo; en de &lsquo;d&rsquo; één samengevoegd pad, dus de
+          tweekleurenversie wordt gesplitst op <code>x&nbsp;=&nbsp;240,7</code> &mdash; de rechterrand
+          van de 4. Een los tweekleurenbestand is alsnog het netst om aan te leveren.
+        </div>
+      </div>
+
+      <div>
+        <h3 class="sub">02D &mdash; Vrije ruimte</h3>
+        <div class="grid g2" style="gap:clamp(18px,3vw,32px)">
+          <div>
+            <div class="clear">
+              <div class="clear-box">
+                <svg class="lg lg--p" viewBox="0 0 1476.11 288.5" role="img" aria-label="4DotNet"><use href="#lg-primair"/></svg>
+                <span class="cs-mark t">Y</span>
+                <span class="cs-mark b">Y</span>
+                <span class="cs-mark l">X</span>
+                <span class="cs-mark r">X</span>
+              </div>
+            </div>
+            <div class="cap">Y = hoogte van de &lsquo;4&rsquo;, X = breedte van de &lsquo;4&rsquo; &middot; geldt voor beide logo&rsquo;s</div>
+          </div>
+          <div class="card" style="padding:clamp(20px,3vw,30px);display:flex;flex-direction:column;gap:18px;justify-content:center">
+            <div>
+              <div class="cap" style="margin:0 0 6px">Boven &amp; onder &mdash; Y</div>
+              <p style="margin:0;font-size:15.5px;color:var(--text-2)">Gelijk aan de hoogte van de cijfer&nbsp;4. In beide bestanden is die
+                283 van de 288,5 eenheden hoog, dus <strong>Y = 0,98 &times; de logohoogte</strong>.</p>
+            </div>
+            <div style="border-top:1px solid var(--line);padding-top:18px">
+              <div class="cap" style="margin:0 0 6px">Links &amp; rechts &mdash; X</div>
+              <p style="margin:0;font-size:15.5px;color:var(--text-2)">Gelijk aan de breedte van de cijfer&nbsp;4: 240,7 eenheden, dus
+                <strong>X = 0,84 &times; de logohoogte</strong>.</p>
+            </div>
+            <div style="border-top:1px solid var(--line);padding-top:18px">
+              <div class="cap" style="margin:0 0 6px">In de praktijk</div>
+              <p style="margin:0;font-size:15.5px;color:var(--text-2)">Reken met <strong>één logohoogte rondom</strong>. Dat is iets ruimer dan
+                de regel eist en scheelt rekenwerk.</p>
+            </div>
+            <div style="border-top:1px solid var(--line);padding-top:18px">
+              <div class="cap" style="margin:0 0 6px">In de social templates</div>
+              <p style="margin:0;font-size:15.5px;color:var(--text-2)">De canvasmarge van 90 eenheden is overal ruimer dan de vereiste
+                vrije ruimte, dus elke logopositie hieronder voldoet.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h3 class="sub">02F &mdash; Incorrect gebruik</h3>
+        <div class="grid g4">
+          <div class="dont"><div class="dont-vis d-rot"><svg class="lg lg--p" viewBox="0 0 1476.11 288.5" role="img" aria-label="4DotNet"><use href="#lg-primair"/></svg></div>
+            <div class="dont-lab"><b>Niet toegestaan</b>Roteren</div></div>
+          <div class="dont"><div class="dont-vis d-low"><svg class="lg lg--p" viewBox="0 0 1476.11 288.5" role="img" aria-label="4DotNet"><use href="#lg-primair"/></svg></div>
+            <div class="dont-lab"><b>Niet toegestaan</b>Gebruik met laag contrast</div></div>
+          <div class="dont"><div class="dont-vis d-col"><svg class="lg lg--p" viewBox="0 0 1476.11 288.5" role="img" aria-label="4DotNet"><use href="#lg-primair"/></svg></div>
+            <div class="dont-lab"><b>Niet toegestaan</b>De kleur veranderen</div></div>
+          <div class="dont"><div class="dont-vis d-sha"><svg class="lg lg--p" viewBox="0 0 1476.11 288.5" role="img" aria-label="4DotNet"><use href="#lg-primair"/></svg></div>
+            <div class="dont-lab"><b>Niet toegestaan</b>Een dropshadow toepassen</div></div>
+          <div class="dont"><div class="dont-vis d-out"><svg class="lg lg--p" viewBox="0 0 1476.11 288.5" role="img" aria-label="4DotNet"><use href="#lg-primair"/></svg></div>
+            <div class="dont-lab"><b>Niet toegestaan</b>Omzetten naar outline</div></div>
+          <div class="dont"><div class="dont-vis d-str"><svg class="lg lg--p" viewBox="0 0 1476.11 288.5" role="img" aria-label="4DotNet"><use href="#lg-primair"/></svg></div>
+            <div class="dont-lab"><b>Niet toegestaan</b>Uitrekken of verdraaien</div></div>
+          <div class="dont"><div class="dont-vis d-gra"><svg class="lg lg--p" viewBox="0 0 1476.11 288.5" role="img" aria-label="4DotNet"><use href="#lg-primair"/></svg></div>
+            <div class="dont-lab"><b>Niet toegestaan</b>Een gradient overlay</div></div>
+          <div class="dont"><div class="dont-vis d-mix"><svg class="lg lg--p" viewBox="0 0 1476.11 288.5" role="img" aria-label="4DotNet"><use href="#lg-primair"/></svg></div>
+            <div class="dont-lab"><b>Niet toegestaan</b>Combineren met andere grafische elementen</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 06 COMPONENTEN ============================ -->
+<section id="componenten">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-no">06</div>
+      <div class="sec-title">
+        <h2>Componenten</h2>
+        <p>De bouwstenen die in de templates terugkomen. Rechte hoeken: een radius van
+           2&nbsp;px houdt de vorm strak en volgt de rechthoekige logica van het pixelelement.</p>
+      </div>
+    </div>
+
+    <div class="stack">
+      <div>
+        <h3 class="sub">Knoppen &mdash; op wit</h3>
+        <div class="comp-box">
+          <a class="btn btn--primary" href="#social">Bekijk de templates <span class="arw">&rarr;</span></a>
+          <a class="btn btn--secondary" href="#social">Plan een gesprek <span class="arw">&rarr;</span></a>
+          <a class="btn btn--ink" href="#social">Download het merkhandboek</a>
+          <a class="btn btn--ghost" href="#social">Meer lezen</a>
+        </div>
+        <h3 class="sub" style="margin-top:26px">Knoppen &mdash; op merkzwart</h3>
+        <div class="comp-box dark">
+          <a class="btn btn--primary" href="#social">Bekijk de templates <span class="arw">&rarr;</span></a>
+          <a class="btn btn--secondary" href="#social">Plan een gesprek <span class="arw">&rarr;</span></a>
+          <a class="btn btn--ghost" href="#social">Meer lezen</a>
+        </div>
+      </div>
+
+      <div>
+        <h3 class="sub">Labels</h3>
+        <div class="comp-box">
+          <span class="chip chip--blue">Consultancy</span>
+          <span class="chip chip--pink">Vacature</span>
+          <span class="chip chip--ink">.NET 10</span>
+          <span class="chip chip--out">Training</span>
+          <span class="chip chip--bar">Meetup</span>
+          <span class="eyebrow-demo">Kennissessie</span>
+        </div>
+        <p style="margin:14px 0 0;color:var(--text-3);font-size:14.5px">
+          Het roze label is gereserveerd voor één ding per kanaal &mdash; in de praktijk voor
+          recruitment. Zodra alles roze is, betekent roze niets meer.
+        </p>
+      </div>
+
+      <div>
+        <h3 class="sub">Spreker &mdash; gebruikt in quote- en eventtemplates</h3>
+        <div class="comp-box" style="gap:26px">
+          <div style="display:flex;align-items:center;gap:14px">
+            <div style="width:52px;height:52px;background:var(--brand-blue);color:#fff;
+                        display:grid;place-items:center;font:900 20px/1 var(--sans);letter-spacing:-.04em;flex:none">EK</div>
+            <div>
+              <div style="font-weight:800;font-size:16px;letter-spacing:-.015em">Eduard Keilholz</div>
+              <div style="font:500 12px/1.3 var(--mono);color:var(--text-3);letter-spacing:.04em">Cloud Solution Architect</div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:14px">
+            <svg class="lg lg--i" style="--lg-h:52px" viewBox="0 0 512 512" aria-hidden="true"><use href="#lg-icoon"/></svg>
+            <div>
+              <div style="font-weight:800;font-size:16px;letter-spacing:-.015em">Naam spreker</div>
+              <div style="font:500 12px/1.3 var(--mono);color:var(--text-3);letter-spacing:.04em">Functie &middot; 4DotNet</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h3 class="sub">Ruimte &amp; raster</h3>
+        <div class="grid g3">
+          <div class="card" style="padding:20px 22px">
+            <div class="cap" style="margin:0 0 8px">Marge</div>
+            <p style="margin:0;font-size:15.5px;color:var(--text-2)">
+              Elk canvas krijgt een marge van <strong>1/12 van de korte zijde</strong>.
+              Bij 1080&nbsp;px is dat 90&nbsp;px &mdash; precies één pixelcel.
+            </p>
+          </div>
+          <div class="card" style="padding:20px 22px">
+            <div class="cap" style="margin:0 0 8px">Raster</div>
+            <p style="margin:0;font-size:15.5px;color:var(--text-2)">
+              Alles ligt op een veelvoud van <strong>90&nbsp;eenheden</strong>, de celmaat van
+              het pixelelement. Zo rijmt de opbouw met het merkteken.
+            </p>
+          </div>
+          <div class="card" style="padding:20px 22px">
+            <div class="cap" style="margin:0 0 8px">Hoeken</div>
+            <p style="margin:0;font-size:15.5px;color:var(--text-2)">
+              Vlakken zijn recht. De enige afronding in het systeem is 2&nbsp;px op knoppen
+              en labels in interfaces &mdash; niet in beeldmateriaal.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 07 SOCIAL ============================ -->
+<section id="social">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-no">07</div>
+      <div class="sec-title">
+        <h2>Social templates</h2>
+        <p>Veertien templates op ware pixelmaat. Elk canvas is opgebouwd in ontwerp&shy;eenheden waarbij
+           1&nbsp;eenheid&nbsp;=&nbsp;1&nbsp;pixel bij de schakelaar <em>Ware grootte 1:1</em> bovenin.
+           Zet <em>Veiligheidszones</em> aan om te zien waar de interface van het platform het beeld afdekt.</p>
+      </div>
+    </div>
+
+    <!-- ---------------- LINKEDIN ---------------- -->
+    <h3 class="sub" style="margin-bottom:26px;border-bottom-width:2px;border-bottom-color:var(--accent-2);color:var(--text);font-size:14px">LinkedIn</h3>
+
+    <!-- LI 1: square statement -->
+    <div class="tpl">
+      <div class="tpl-head">
+        <h4>Statement</h4><span class="tpl-dim">1200 &times; 1200</span>
+        <span class="tpl-use">Losse post in de tijdlijn &middot; één boodschap, geen body</span>
+      </div>
+      <div class="stage-wrap"><div class="stage" style="--w:1200;--h:1200">
+        <div class="cv" style="--fs-eye:26;--fs-h:146;--fs-b:34;--fs-m:24;--logo-h:50;background:#1E22AA">
+          <svg class="c-px" viewBox="0 0 540 450" aria-hidden="true"
+               style="width:66%;right:0;bottom:0;opacity:.12">
+            <path fill="#fff" fill-rule="evenodd" d="M180,90V0h90V90ZM450,270V180H360V90H540V270Zm-180,0V180h90v90ZM90,270V180h90v90Zm90,90V270h90v90Zm270,90V360h90v90ZM0,450V360H90v90Zm270,0V360h90v90Z"/>
+          </svg>
+          <div style="position:relative;padding:calc(100 * var(--u));display:flex;flex-direction:column;height:100%;gap:calc(40 * var(--u))">
+            <div class="c-eyebrow" style="color:#FF2E85">Merkverhaal</div>
+            <h2 class="c-h" style="margin-top:auto">Klaar om betere keuzes te maken?</h2>
+            <hr class="c-rule">
+            <p class="c-body" style="max-width:26ch;color:rgba(255,255,255,.9)">
+              Waarom worstelen of het wiel opnieuw uitvinden, als je ook kunt werken met
+              mensen die het al eens hebben gebouwd?
+            </p>
+            <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:calc(30 * var(--u));margin-top:auto">
+              <svg class="lg lg--p" viewBox="0 0 1476.11 288.5" role="img" aria-label="4DotNet"><use href="#lg-primair"/></svg>
+              <span class="c-meta" style="color:rgba(255,255,255,.72)">4dotnet.nl</span>
+            </div>
+          </div>
+        </div>
+      </div></div>
+    </div>
+
+    <!-- LI 2: landscape event -->
+    <div class="tpl">
+      <div class="tpl-head">
+        <h4>Aankondiging</h4><span class="tpl-dim">1200 &times; 627</span>
+        <span class="tpl-use">Post met link &middot; datum en plaats direct leesbaar</span>
+      </div>
+      <div class="stage-wrap"><div class="stage" style="--w:1200;--h:627">
+        <div class="cv" style="--fs-eye:20;--fs-h:72;--fs-b:24;--fs-m:20;--logo-h:36;background:#101820;flex-direction:row">
+          <div style="flex:none;width:calc(300 * var(--u));background:#D50965;
+                      display:flex;flex-direction:column;justify-content:center;align-items:center;
+                      padding:calc(36 * var(--u));text-align:center;position:relative;overflow:hidden">
+            <svg class="c-px" viewBox="0 0 540 450" aria-hidden="true" style="width:150%;left:-25%;bottom:-8%;opacity:.16">
+              <path fill="#fff" fill-rule="evenodd" d="M90,270v90h90v90H0V270Zm450,90v90H450V360Zm-180,0v90H270V360Zm90-90v90H360V270ZM180,180v90H90V180Zm180,0v90H270V180ZM90,90v90H0V90ZM360,0V90H270V0Z"/>
+            </svg>
+            <div style="position:relative">
+              <div class="c-eyebrow" style="color:rgba(255,255,255,.8)">Donderdag</div>
+              <div style="font:900 calc(130 * var(--u))/1 var(--sans);letter-spacing:-.05em;margin:calc(8 * var(--u)) 0">22</div>
+              <div style="font:800 calc(34 * var(--u))/1 var(--sans);letter-spacing:.02em;text-transform:uppercase">Oktober</div>
+              <div class="c-meta" style="margin-top:calc(20 * var(--u));color:rgba(255,255,255,.85)">19:00 &ndash; 21:30</div>
+            </div>
+          </div>
+          <div style="flex:1;padding:calc(54 * var(--u));display:flex;flex-direction:column;gap:calc(22 * var(--u))">
+            <div style="display:flex;gap:calc(12 * var(--u))">
+              <span style="background:#1E22AA;color:#fff;font:700 calc(19 * var(--u))/1 var(--mono);
+                           letter-spacing:.12em;text-transform:uppercase;padding:calc(11 * var(--u)) calc(15 * var(--u))">Kennissessie</span>
+              <span style="box-shadow:inset 0 0 0 calc(2 * var(--u)) rgba(255,255,255,.35);color:#fff;
+                           font:700 calc(19 * var(--u))/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;
+                           padding:calc(11 * var(--u)) calc(15 * var(--u))">Gratis</span>
+            </div>
+            <h2 class="c-h" style="margin-top:auto">Van monoliet naar .NET&nbsp;Aspire in zes sprints</h2>
+            <p class="c-body" style="color:rgba(255,255,255,.75);max-width:34ch">
+              Wat werkte, wat niet, en wat we de tweede keer anders zouden doen.
+            </p>
+            <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:calc(24 * var(--u));margin-top:auto">
+              <div style="display:flex;align-items:center;gap:calc(16 * var(--u))">
+                <div style="width:calc(62 * var(--u));height:calc(62 * var(--u));background:#1E22AA;flex:none;
+                            display:grid;place-items:center;font:900 calc(24 * var(--u))/1 var(--sans);letter-spacing:-.04em">EK</div>
+                <div>
+                  <div style="font:800 calc(23 * var(--u))/1.2 var(--sans);letter-spacing:-.02em">Eduard Keilholz</div>
+                  <div class="c-meta" style="color:rgba(255,255,255,.6);margin-top:calc(5 * var(--u))">Cloud Solution Architect</div>
+                </div>
+              </div>
+              <svg class="lg lg--p" viewBox="0 0 1476.11 288.5" role="img" aria-label="4DotNet" style="opacity:.95"><use href="#lg-primair"/></svg>
+            </div>
+          </div>
+        </div>
+      </div></div>
+    </div>
+
+    <!-- LI 3: vacature -->
+    <div class="tpl">
+      <div class="tpl-head">
+        <h4>Vacature</h4><span class="tpl-dim">1200 &times; 1200</span>
+        <span class="tpl-use">Recruitment &middot; het enige gebruik van roze als hoofdvlak</span>
+      </div>
+      <div class="stage-wrap"><div class="stage" style="--w:1200;--h:1200">
+        <div class="cv" style="--fs-eye:26;--fs-h:120;--fs-b:32;--fs-m:24;--logo-h:84;background:#D50965">
+          <svg class="c-px" viewBox="0 0 540 450" aria-hidden="true" style="width:58%;left:0;top:0;opacity:.14;transform:scaleY(-1)">
+            <path fill="#fff" fill-rule="evenodd" d="M90,270v90h90v90H0V270Zm450,90v90H450V360Zm-180,0v90H270V360Zm90-90v90H360V270ZM180,180v90H90V180Zm180,0v90H270V180ZM90,90v90H0V90ZM360,0V90H270V0Z"/>
+          </svg>
+          <div style="position:relative;padding:calc(100 * var(--u));display:flex;flex-direction:column;height:100%">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:calc(24 * var(--u))">
+              <div class="c-eyebrow">Vacature &middot; 32&ndash;40 uur</div>
+              <svg class="lg lg--s" viewBox="0 0 564.37 285.9" role="img" aria-label="4DotNet"><use href="#lg-secundair"/></svg>
+            </div>
+            <h2 class="c-h" style="margin-top:auto">Senior .NET Developer</h2>
+            <div style="display:flex;gap:calc(14 * var(--u));flex-wrap:wrap;margin-top:calc(40 * var(--u))">
+              <span style="background:#101820;color:#fff;font:700 calc(21 * var(--u))/1 var(--mono);letter-spacing:.1em;
+                           text-transform:uppercase;padding:calc(13 * var(--u)) calc(17 * var(--u))">Meppel</span>
+              <span style="background:#101820;color:#fff;font:700 calc(21 * var(--u))/1 var(--mono);letter-spacing:.1em;
+                           text-transform:uppercase;padding:calc(13 * var(--u)) calc(17 * var(--u))">Hybride</span>
+              <span style="background:#101820;color:#fff;font:700 calc(21 * var(--u))/1 var(--mono);letter-spacing:.1em;
+                           text-transform:uppercase;padding:calc(13 * var(--u)) calc(17 * var(--u))">Azure</span>
+            </div>
+            <p class="c-body" style="max-width:30ch;margin-top:calc(44 * var(--u));color:rgba(255,255,255,.92)">
+              Je werkt bij opdrachtgevers die écht iets bouwen &mdash; en je neemt onze developers
+              mee in wat je daar leert.
+            </p>
+            <div style="margin-top:auto;display:flex;align-items:center;gap:calc(20 * var(--u));
+                        background:#fff;color:#D50965;align-self:flex-start;
+                        padding:calc(22 * var(--u)) calc(30 * var(--u));
+                        font:800 calc(30 * var(--u))/1 var(--sans);letter-spacing:-.02em">
+              Solliciteer op 4dotnet.nl/werken <span style="font-family:var(--mono);font-size:.8em">&rarr;</span>
+            </div>
+          </div>
+        </div>
+      </div></div>
+    </div>
+
+    <!-- LI 4: carousel -->
+    <div class="tpl">
+      <div class="tpl-head">
+        <h4>Carrousel&shy;slide</h4><span class="tpl-dim">1080 &times; 1080</span>
+        <span class="tpl-use">Document-post &middot; genummerd, want de volgorde is de inhoud</span>
+      </div>
+      <div class="stage-wrap"><div class="stage" style="--w:1080;--h:1080">
+        <div class="cv" style="--fs-eye:24;--fs-h:104;--fs-b:30;--fs-m:22;--logo-h:42;background:#fff;color:#101820">
+          <div style="position:relative;padding:calc(90 * var(--u));display:flex;flex-direction:column;height:100%">
+            <div style="display:flex;justify-content:space-between;align-items:baseline">
+              <div class="c-eyebrow" style="color:#D50965">Betere keuzes &middot; 03</div>
+              <div class="c-meta" style="color:#74748E">03 / 07</div>
+            </div>
+            <div style="font:900 calc(200 * var(--u))/1 var(--sans);letter-spacing:-.06em;color:#1E22AA;
+                        margin-top:calc(50 * var(--u))">03</div>
+            <h2 class="c-h" style="margin-top:calc(30 * var(--u))">Kies de simpelste oplossing die het probleem écht dekt.</h2>
+            <p class="c-body" style="max-width:34ch;margin-top:calc(28 * var(--u));color:#4B4B62">
+              Een queue die je niet nodig hebt, is geen architectuur. Het is onderhoud
+              dat je over twee jaar niet meer kunt uitleggen.
+            </p>
+            <div style="margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:calc(24 * var(--u))">
+              <svg class="lg lg--p" viewBox="0 0 1476.11 288.5" role="img" aria-label="4DotNet"><use href="#lg-primair-origineel"/></svg>
+              <div style="display:flex;gap:calc(8 * var(--u));align-items:center">
+                <i style="width:calc(26 * var(--u));height:calc(8 * var(--u));background:#DCDCEA"></i>
+                <i style="width:calc(26 * var(--u));height:calc(8 * var(--u));background:#DCDCEA"></i>
+                <i style="width:calc(52 * var(--u));height:calc(8 * var(--u));background:#D50965"></i>
+                <i style="width:calc(26 * var(--u));height:calc(8 * var(--u));background:#DCDCEA"></i>
+                <i style="width:calc(26 * var(--u));height:calc(8 * var(--u));background:#DCDCEA"></i>
+                <i style="width:calc(26 * var(--u));height:calc(8 * var(--u));background:#DCDCEA"></i>
+                <i style="width:calc(26 * var(--u));height:calc(8 * var(--u));background:#DCDCEA"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div></div>
+    </div>
+
+    <!-- LI 5: banner -->
+    <div class="tpl">
+      <div class="tpl-head">
+        <h4>Profiel&shy;banner</h4><span class="tpl-dim">1584 &times; 396</span>
+        <span class="tpl-use">Persoonlijk profiel &middot; de avatar dekt links onder af</span>
+      </div>
+      <div class="stage-wrap"><div class="stage" style="--w:1584;--h:396">
+        <div class="cv" style="--fs-eye:19;--fs-h:60;--fs-b:22;--fs-m:19;--logo-h:40;background:#101820">
+          <svg class="c-px" viewBox="0 0 540 450" aria-hidden="true" style="width:34%;right:calc(90 * var(--u));top:-38%;opacity:1">
+            <path fill="#D50965" fill-rule="evenodd" d="M180,90V0h90V90ZM450,270V180H360V90H540V270Zm-180,0V180h90v90ZM90,270V180h90v90Zm90,90V270h90v90Zm270,90V360h90v90ZM0,450V360H90v90Zm270,0V360h90v90Z"/>
+          </svg>
+          <div style="position:relative;padding:calc(54 * var(--u)) calc(70 * var(--u));display:flex;
+                      align-items:center;height:100%;gap:calc(50 * var(--u))">
+            <div style="flex:none;width:calc(330 * var(--u))"></div>
+            <div style="flex:1">
+              <div class="c-eyebrow" style="color:#FF2E85">Samen. Beter. Slimmer.</div>
+              <h2 class="c-h" style="margin-top:calc(16 * var(--u))">Microsoft .NET &amp; Azure, zonder omwegen</h2>
+            </div>
+            <div style="flex:none;text-align:right;display:flex;flex-direction:column;
+                        align-items:flex-end;gap:calc(14 * var(--u))">
+              <svg class="lg lg--p" viewBox="0 0 1476.11 288.5" role="img" aria-label="4DotNet"><use href="#lg-primair"/></svg>
+              <span class="c-meta" style="color:rgba(255,255,255,.62)">4dotnet.nl</span>
+            </div>
+          </div>
+          <div class="safe">
+            <i style="left:0;bottom:0;width:calc(330 * var(--u));height:calc(200 * var(--u))"></i>
+            <u style="left:calc(24 * var(--u));bottom:calc(214 * var(--u))">Avatar &amp; naam</u>
+          </div>
+        </div>
+      </div></div>
+    </div>
+
+    <!-- LI 6: bedrijfslogo -->
+    <div class="tpl">
+      <div class="tpl-head">
+        <h4>Bedrijfslogo</h4><span class="tpl-dim">400 &times; 400</span>
+        <span class="tpl-use">Bedrijfspagina &middot; vierkant weergegeven, dus hier hoort het icoon</span>
+      </div>
+      <div class="stage-wrap"><div class="stage stage--avatar" style="--w:400;--h:400">
+        <div class="cv" style="background:#1E22AA">
+          <svg class="lg lg--i" viewBox="0 0 512 512" role="img" aria-label="4DotNet icoon"
+               style="position:absolute;inset:0;width:100%;height:100%"><use href="#lg-icoon"/></svg>
+        </div>
+      </div></div>
+    </div>
+
+    <!-- ---------------- INSTAGRAM ---------------- -->
+    <h3 class="sub" style="margin:clamp(34px,5vw,56px) 0 26px;border-bottom-width:2px;border-bottom-color:var(--accent-2);color:var(--text);font-size:14px">Instagram</h3>
+
+    <!-- IG 1: quote square -->
+    <div class="tpl">
+      <div class="tpl-head">
+        <h4>Quote</h4><span class="tpl-dim">1080 &times; 1080</span>
+        <span class="tpl-use">Feed &middot; uitspraak van één persoon, met bron</span>
+      </div>
+      <div class="stage-wrap"><div class="stage" style="--w:1080;--h:1080">
+        <div class="cv" style="--fs-eye:24;--fs-h:96;--fs-b:28;--fs-m:22;--logo-h:42;background:#101820">
+          <svg class="c-px" viewBox="0 0 540 450" aria-hidden="true" style="width:72%;left:0;bottom:0;opacity:.1">
+            <path fill="#fff" fill-rule="evenodd" d="M90,270v90h90v90H0V270Zm450,90v90H450V360Zm-180,0v90H270V360Zm90-90v90H360V270ZM180,180v90H90V180Zm180,0v90H270V180ZM90,90v90H0V90ZM360,0V90H270V0Z"/>
+          </svg>
+          <div style="position:relative;padding:calc(90 * var(--u));display:flex;flex-direction:column;height:100%">
+            <div style="font:900 calc(200 * var(--u))/.7 var(--sans);color:#D50965;height:calc(120 * var(--u))">&ldquo;</div>
+            <h2 class="c-h" style="margin-top:auto">Je lost een probleem niet op door er een framework naast te zetten.</h2>
+            <div style="display:flex;align-items:center;gap:calc(20 * var(--u));margin-top:calc(54 * var(--u))">
+              <div style="width:calc(78 * var(--u));height:calc(78 * var(--u));background:#1E22AA;flex:none;
+                          display:grid;place-items:center;font:900 calc(30 * var(--u))/1 var(--sans);letter-spacing:-.04em">EK</div>
+              <div>
+                <div style="font:800 calc(30 * var(--u))/1.2 var(--sans);letter-spacing:-.02em">Eduard Keilholz</div>
+                <div class="c-meta" style="color:rgba(255,255,255,.6);margin-top:calc(7 * var(--u))">Cloud Solution Architect</div>
+              </div>
+            </div>
+            <div style="margin-top:auto;display:flex;align-items:flex-end;justify-content:space-between;gap:calc(24 * var(--u))">
+              <svg class="lg lg--p" viewBox="0 0 1476.11 288.5" role="img" aria-label="4DotNet"><use href="#lg-primair"/></svg>
+              <span class="c-meta" style="color:rgba(255,255,255,.55)">@4dotnet</span>
+            </div>
+          </div>
+        </div>
+      </div></div>
+    </div>
+
+    <!-- IG 2: portrait tech tip -->
+    <div class="tpl">
+      <div class="tpl-head">
+        <h4>Tech tip</h4><span class="tpl-dim">1080 &times; 1350</span>
+        <span class="tpl-use">Feed, portret &middot; code is het beeld, niet de decoratie</span>
+      </div>
+      <div class="stage-wrap"><div class="stage" style="--w:1080;--h:1350">
+        <div class="cv" style="--fs-eye:24;--fs-h:76;--fs-b:27;--fs-m:22;--logo-h:76;background:#1E22AA">
+          <div style="position:relative;padding:calc(90 * var(--u));display:flex;flex-direction:column;height:100%">
+            <div style="display:flex;justify-content:space-between;align-items:baseline;gap:calc(20 * var(--u))">
+              <div class="c-eyebrow" style="color:#FF2E85">Tech tip &middot; C# 14</div>
+              <svg class="lg lg--s" viewBox="0 0 564.37 285.9" role="img" aria-label="4DotNet"><use href="#lg-secundair"/></svg>
+            </div>
+            <h2 class="c-h" style="margin-top:calc(46 * var(--u))">Het <span style="color:#FF2E85">field</span>-keyword haalt je backing field weg</h2>
+            <div style="background:#101820;margin-top:calc(46 * var(--u));padding:calc(40 * var(--u));
+                        font:500 calc(28 * var(--u))/1.65 var(--mono);white-space:pre;overflow:hidden"
+                 ><span style="color:#7E86A0">// C# 13 — en eerder</span>
+<span style="color:#8AA2FF">private string</span> _naam;
+<span style="color:#8AA2FF">public string</span> Naam
+{
+    <span style="color:#FF2E85">get</span> => _naam;
+    <span style="color:#FF2E85">set</span> => _naam = value.Trim();
+}</div>
+            <div style="background:#fff;color:#101820;margin-top:calc(22 * var(--u));padding:calc(40 * var(--u));
+                        font:500 calc(28 * var(--u))/1.65 var(--mono);white-space:pre;overflow:hidden"
+                 ><span style="color:#74748E">// C# 14</span>
+<span style="color:#1E22AA">public string</span> Naam
+{
+    <span style="color:#D50965">get</span> => field;
+    <span style="color:#D50965">set</span> => field = value.Trim();
+}</div>
+            <p class="c-body" style="margin-top:auto;padding-top:calc(34 * var(--u));color:rgba(255,255,255,.88);max-width:36ch">
+              Eén declaratie minder, en niemand kan het veld nog per ongeluk rechtstreeks zetten.
+            </p>
+          </div>
+        </div>
+      </div></div>
+    </div>
+
+    <!-- IG 3: story -->
+    <div class="tpl">
+      <div class="tpl-head">
+        <h4>Story &amp; Reel-cover</h4><span class="tpl-dim">1080 &times; 1920</span>
+        <span class="tpl-use">Alles wat telt tussen 250 en 1500 px verticaal</span>
+      </div>
+      <div class="stage-wrap"><div class="stage stage--tall" style="--w:1080;--h:1920">
+        <div class="cv" style="--fs-eye:26;--fs-h:118;--fs-b:32;--fs-m:24;--logo-h:54;background:#101820">
+          <svg class="c-px" viewBox="0 0 540 450" aria-hidden="true" style="width:100%;right:0;top:calc(250 * var(--u));opacity:.13">
+            <path fill="#fff" fill-rule="evenodd" d="M180,90V0h90V90ZM450,270V180H360V90H540V270Zm-180,0V180h90v90ZM90,270V180h90v90Zm90,90V270h90v90Zm270,90V360h90v90ZM0,450V360H90v90Zm270,0V360h90v90Z"/>
+          </svg>
+          <div style="position:relative;padding:calc(280 * var(--u)) calc(90 * var(--u)) calc(450 * var(--u));
+                      display:flex;flex-direction:column;height:100%">
+            <div class="c-eyebrow" style="color:#FF2E85">Nieuwe aflevering</div>
+            <h2 class="c-h" style="margin-top:auto">Wat kost een verkeerde keuze je over twee jaar?</h2>
+            <hr class="c-rule" style="margin-top:calc(46 * var(--u));width:calc(140 * var(--u))">
+            <p class="c-body" style="margin-top:calc(34 * var(--u));color:rgba(255,255,255,.82);max-width:24ch">
+              In 12 minuten: technische schuld uitrekenen in geld, niet in gevoel.
+            </p>
+            <div style="margin-top:auto;display:flex;flex-direction:column;gap:calc(30 * var(--u))">
+              <div style="background:#D50965;align-self:flex-start;padding:calc(24 * var(--u)) calc(34 * var(--u));
+                          font:800 calc(34 * var(--u))/1 var(--sans);letter-spacing:-.02em">Swipe up &nbsp;&uarr;</div>
+              <svg class="lg lg--p" viewBox="0 0 1476.11 288.5" role="img" aria-label="4DotNet"><use href="#lg-primair"/></svg>
+            </div>
+          </div>
+          <div class="safe">
+            <i style="left:0;top:0;width:100%;height:calc(250 * var(--u))"></i>
+            <i style="left:0;bottom:0;width:100%;height:calc(420 * var(--u))"></i>
+            <u style="left:calc(30 * var(--u));top:calc(266 * var(--u))">Naam &amp; menu &mdash; 250 px</u>
+            <u style="left:calc(30 * var(--u));bottom:calc(436 * var(--u))">Reactiebalk &mdash; 420 px</u>
+            <div class="safe-box" style="left:calc(90 * var(--u));top:calc(250 * var(--u));
+                 width:calc(900 * var(--u));height:calc(1250 * var(--u))"></div>
+          </div>
+        </div>
+      </div></div>
+    </div>
+
+    <!-- ---------------- YOUTUBE ---------------- -->
+    <h3 class="sub" style="margin:clamp(34px,5vw,56px) 0 26px;border-bottom-width:2px;border-bottom-color:var(--accent-2);color:var(--text);font-size:14px">YouTube</h3>
+
+    <!-- YT 1: thumbnail blue -->
+    <div class="tpl">
+      <div class="tpl-head">
+        <h4>Thumbnail</h4><span class="tpl-dim">1280 &times; 720</span>
+        <span class="tpl-use">Maximaal vier woorden &mdash; op een telefoon is dit 168 px breed</span>
+      </div>
+      <div class="stage-wrap"><div class="stage" style="--w:1280;--h:720">
+        <div class="cv" style="--fs-eye:22;--fs-h:128;--fs-b:26;--fs-m:20;--logo-h:42;background:#1E22AA;flex-direction:row">
+          <div style="flex:1;padding:calc(70 * var(--u));display:flex;flex-direction:column;
+                      justify-content:space-between;position:relative;z-index:2">
+            <div class="c-eyebrow" style="color:#FF2E85">Aflevering 12</div>
+            <h2 class="c-h" style="max-width:15ch">Stop met micro&shy;services</h2>
+            <div style="display:flex;align-items:center;gap:calc(18 * var(--u))">
+              <svg class="lg lg--p" viewBox="0 0 1476.11 288.5" role="img" aria-label="4DotNet"><use href="#lg-primair"/></svg>
+              <span style="width:calc(2 * var(--u));height:calc(26 * var(--u));background:rgba(255,255,255,.35)"></span>
+              <span class="c-meta" style="color:rgba(255,255,255,.7)">14:22</span>
+            </div>
+          </div>
+          <div style="flex:none;width:calc(430 * var(--u));background:#101820;position:relative;overflow:hidden">
+            <svg class="c-px" viewBox="0 0 540 450" aria-hidden="true" style="width:135%;right:-18%;bottom:0;opacity:.9">
+              <path fill="#D50965" fill-rule="evenodd" d="M180,90V0h90V90ZM450,270V180H360V90H540V270Zm-180,0V180h90v90ZM90,270V180h90v90Zm90,90V270h90v90Zm270,90V360h90v90ZM0,450V360H90v90Zm270,0V360h90v90Z"/>
+            </svg>
+            <div style="position:absolute;inset:0;display:grid;place-items:center">
+              <span style="font:700 calc(20 * var(--u))/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;
+                           color:rgba(255,255,255,.5);text-align:center;padding:calc(20 * var(--u))">Foto&shy;kader<br>430 &times; 720</span>
+            </div>
+          </div>
+          <div class="safe">
+            <i style="right:0;bottom:0;width:calc(160 * var(--u));height:calc(44 * var(--u))"></i>
+            <u style="right:calc(170 * var(--u));bottom:calc(10 * var(--u))">Tijdsduur</u>
+          </div>
+        </div>
+      </div></div>
+    </div>
+
+    <!-- YT 2: thumbnail dark variant -->
+    <div class="tpl">
+      <div class="tpl-head">
+        <h4>Thumbnail, donkere variant</h4><span class="tpl-dim">1280 &times; 720</span>
+        <span class="tpl-use">Wissel per serie af, zodat een kanaalpagina niet één blauw vlak wordt</span>
+      </div>
+      <div class="stage-wrap"><div class="stage" style="--w:1280;--h:720">
+        <div class="cv" style="--fs-eye:22;--fs-h:118;--fs-b:26;--fs-m:20;--logo-h:68;background:#101820">
+          <svg class="c-px" viewBox="0 0 540 450" aria-hidden="true" style="width:52%;left:0;bottom:0;opacity:.16">
+            <path fill="#fff" fill-rule="evenodd" d="M90,270v90h90v90H0V270Zm450,90v90H450V360Zm-180,0v90H270V360Zm90-90v90H360V270ZM180,180v90H90V180Zm180,0v90H270V180ZM90,90v90H0V90ZM360,0V90H270V0Z"/>
+          </svg>
+          <div style="position:relative;padding:calc(70 * var(--u));display:flex;flex-direction:column;height:100%">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:calc(20 * var(--u))">
+              <span style="background:#D50965;font:700 calc(20 * var(--u))/1 var(--mono);letter-spacing:.14em;
+                           text-transform:uppercase;padding:calc(12 * var(--u)) calc(16 * var(--u))">Live gebouwd</span>
+              <svg class="lg lg--s" viewBox="0 0 564.37 285.9" role="img" aria-label="4DotNet"><use href="#lg-secundair"/></svg>
+            </div>
+            <h2 class="c-h" style="margin-top:auto;max-width:17ch">
+              Azure Functions in <span style="color:#FF2E85">12 minuten</span>
+            </h2>
+            <hr class="c-rule" style="margin-top:calc(34 * var(--u));width:calc(180 * var(--u))">
+          </div>
+        </div>
+      </div></div>
+    </div>
+
+    <!-- YT 3: channel banner -->
+    <div class="tpl">
+      <div class="tpl-head">
+        <h4>Kanaalbanner</h4><span class="tpl-dim">2560 &times; 1440</span>
+        <span class="tpl-use">Alleen 1546 &times; 423 in het midden is op elk apparaat zichtbaar</span>
+      </div>
+      <div class="stage-wrap"><div class="stage" style="--w:2560;--h:1440">
+        <div class="cv" style="--fs-eye:30;--fs-h:112;--fs-b:34;--fs-m:28;--logo-h:62;background:#1E22AA">
+          <svg class="c-px" viewBox="0 0 540 450" aria-hidden="true" style="width:34%;left:0;bottom:0;opacity:.13">
+            <path fill="#fff" fill-rule="evenodd" d="M90,270v90h90v90H0V270Zm450,90v90H450V360Zm-180,0v90H270V360Zm90-90v90H360V270ZM180,180v90H90V180Zm180,0v90H270V180ZM90,90v90H0V90ZM360,0V90H270V0Z"/>
+          </svg>
+          <svg class="c-px" viewBox="0 0 540 450" aria-hidden="true" style="width:34%;right:0;top:0;opacity:.13">
+            <path fill="#fff" fill-rule="evenodd" d="M180,90V0h90V90ZM450,270V180H360V90H540V270Zm-180,0V180h90v90ZM90,270V180h90v90Zm90,90V270h90v90Zm270,90V360h90v90ZM0,450V360H90v90Zm270,0V360h90v90Z"/>
+          </svg>
+          <div style="position:absolute;left:calc(507 * var(--u));top:calc(508 * var(--u));
+                      width:calc(1546 * var(--u));height:calc(423 * var(--u));
+                      display:flex;align-items:center;gap:calc(60 * var(--u));padding:0 calc(40 * var(--u))">
+            <div style="flex:1">
+              <div class="c-eyebrow" style="color:#FF2E85">Microsoft .NET &amp; Azure</div>
+              <h2 class="c-h" style="margin-top:calc(20 * var(--u))">Betere keuzes, elke twee weken</h2>
+            </div>
+            <div style="flex:none;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:calc(16 * var(--u))">
+              <svg class="lg lg--p" viewBox="0 0 1476.11 288.5" role="img" aria-label="4DotNet"><use href="#lg-primair"/></svg>
+              <span class="c-meta" style="color:rgba(255,255,255,.72)">4dotnet.nl</span>
+            </div>
+          </div>
+          <div class="safe">
+            <i style="left:0;top:0;width:100%;height:calc(508 * var(--u))"></i>
+            <i style="left:0;bottom:0;width:100%;height:calc(509 * var(--u))"></i>
+            <i style="left:0;top:calc(508 * var(--u));width:calc(507 * var(--u));height:calc(423 * var(--u))"></i>
+            <i style="right:0;top:calc(508 * var(--u));width:calc(507 * var(--u));height:calc(423 * var(--u))"></i>
+            <div class="safe-box" style="left:calc(507 * var(--u));top:calc(508 * var(--u));
+                 width:calc(1546 * var(--u));height:calc(423 * var(--u))"></div>
+            <u style="left:calc(527 * var(--u));top:calc(440 * var(--u))">Veilig op alle apparaten &mdash; 1546 &times; 423</u>
+          </div>
+        </div>
+      </div></div>
+    </div>
+
+    <!-- YT 4: eindscherm -->
+    <div class="tpl">
+      <div class="tpl-head">
+        <h4>Eindscherm</h4><span class="tpl-dim">1280 &times; 720</span>
+        <span class="tpl-use">Laatste 20 seconden &middot; houd de twee klikvlakken rechts leeg</span>
+      </div>
+      <div class="stage-wrap"><div class="stage" style="--w:1280;--h:720">
+        <div class="cv" style="--fs-eye:22;--fs-h:84;--fs-b:26;--fs-m:20;--logo-h:46;background:#101820">
+          <svg class="c-px" viewBox="0 0 540 450" aria-hidden="true" style="width:44%;left:-6%;top:-10%;opacity:.1">
+            <path fill="#D50965" fill-rule="evenodd" d="M180,90V0h90V90ZM450,270V180H360V90H540V270Zm-180,0V180h90v90ZM90,270V180h90v90Zm90,90V270h90v90Zm270,90V360h90v90ZM0,450V360H90v90Zm270,0V360h90v90Z"/>
+          </svg>
+          <div style="position:relative;padding:calc(80 * var(--u));display:flex;height:100%;gap:calc(50 * var(--u))">
+            <div style="flex:1;display:flex;flex-direction:column;justify-content:space-between">
+              <div class="c-eyebrow" style="color:#FF2E85">Bedankt voor het kijken</div>
+              <h2 class="c-h">Nog één keuze:<br>abonneer je.</h2>
+              <div style="display:flex;align-items:center;gap:calc(20 * var(--u))">
+                <svg class="lg lg--p" viewBox="0 0 1476.11 288.5" role="img" aria-label="4DotNet"><use href="#lg-primair"/></svg>
+                <span class="c-meta" style="color:rgba(255,255,255,.62)">4dotnet.nl</span>
+              </div>
+            </div>
+            <div style="flex:none;width:calc(420 * var(--u));display:flex;flex-direction:column;gap:calc(30 * var(--u))">
+              <div style="flex:1;box-shadow:inset 0 0 0 calc(3 * var(--u)) rgba(255,255,255,.22);
+                          display:grid;place-items:center;font:700 calc(19 * var(--u))/1.4 var(--mono);
+                          letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.45);text-align:center">Video&shy;element</div>
+              <div style="flex:1;box-shadow:inset 0 0 0 calc(3 * var(--u)) rgba(255,255,255,.22);
+                          display:grid;place-items:center;font:700 calc(19 * var(--u))/1.4 var(--mono);
+                          letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.45);text-align:center">Abonneer&shy;element</div>
+            </div>
+          </div>
+        </div>
+      </div></div>
+    </div>
+
+    <!-- YT 5: community / avatar -->
+    <div class="tpl">
+      <div class="tpl-head">
+        <h4>Kanaal-avatar</h4><span class="tpl-dim">800 &times; 800</span>
+        <span class="tpl-use">Rond afgesneden, dus het secundaire logo &mdash; niet het icoon</span>
+      </div>
+      <div class="stage-wrap"><div class="stage stage--avatar" style="--w:800;--h:800">
+        <div class="cv" style="--logo-h:190;background:#1E22AA;display:grid;place-items:center">
+          <svg class="lg lg--s" viewBox="0 0 564.37 285.9" role="img" aria-label="4DotNet" style="position:relative;z-index:2"><use href="#lg-secundair"/></svg>
+          <div class="safe">
+            <div class="safe-box" style="left:0;top:0;width:100%;height:100%;border-radius:50%;
+                 outline-offset:calc(-8 * var(--u))"></div>
+            <u style="left:50%;bottom:calc(40 * var(--u));transform:translateX(-50%)">Zichtbare cirkel</u>
+          </div>
+        </div>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 08 EXPORT ============================ -->
+<section id="export">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-no">08</div>
+      <div class="sec-title">
+        <h2>Export</h2>
+        <p>Alle maten op één rij, plus de kortste weg van deze pagina naar een bestand dat
+           je kunt plaatsen.</p>
+      </div>
+    </div>
+
+    <div class="stack">
+      <div>
+        <h3 class="sub">Maatvoering</h3>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr><th>Kanaal</th><th>Template</th><th>Pixels</th><th>Verhouding</th><th>Veilige zone</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>LinkedIn</td><td>Statement</td><td class="num">1200 &times; 1200</td><td class="num">1:1</td><td class="num">&mdash;</td></tr>
+              <tr><td>LinkedIn</td><td>Aankondiging</td><td class="num">1200 &times; 627</td><td class="num">1,91:1</td><td class="num">&mdash;</td></tr>
+              <tr><td>LinkedIn</td><td>Vacature</td><td class="num">1200 &times; 1200</td><td class="num">1:1</td><td class="num">&mdash;</td></tr>
+              <tr><td>LinkedIn</td><td>Carrouselslide</td><td class="num">1080 &times; 1080</td><td class="num">1:1</td><td class="num">&mdash;</td></tr>
+              <tr><td>LinkedIn</td><td>Profielbanner</td><td class="num">1584 &times; 396</td><td class="num">4:1</td><td class="num">330 px links onder vrij</td></tr>
+              <tr><td>LinkedIn</td><td>Bedrijfslogo</td><td class="num">400 &times; 400</td><td class="num">1:1</td><td class="num">Vierkant &mdash; icoon</td></tr>
+              <tr><td>Instagram</td><td>Quote</td><td class="num">1080 &times; 1080</td><td class="num">1:1</td><td class="num">&mdash;</td></tr>
+              <tr><td>Instagram</td><td>Tech tip</td><td class="num">1080 &times; 1350</td><td class="num">4:5</td><td class="num">&mdash;</td></tr>
+              <tr><td>Instagram</td><td>Story / Reel</td><td class="num">1080 &times; 1920</td><td class="num">9:16</td><td class="num">250 px boven, 420 px onder</td></tr>
+              <tr><td>YouTube</td><td>Thumbnail</td><td class="num">1280 &times; 720</td><td class="num">16:9</td><td class="num">160 &times; 44 rechts onder vrij</td></tr>
+              <tr><td>YouTube</td><td>Thumbnail, donker</td><td class="num">1280 &times; 720</td><td class="num">16:9</td><td class="num">160 &times; 44 rechts onder vrij</td></tr>
+              <tr><td>YouTube</td><td>Kanaalbanner</td><td class="num">2560 &times; 1440</td><td class="num">16:9</td><td class="num">1546 &times; 423 gecentreerd</td></tr>
+              <tr><td>YouTube</td><td>Eindscherm</td><td class="num">1280 &times; 720</td><td class="num">16:9</td><td class="num">2 vlakken van 420 px rechts</td></tr>
+              <tr><td>YouTube</td><td>Kanaal-avatar</td><td class="num">800 &times; 800</td><td class="num">1:1</td><td class="num">Ronde uitsnede</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div>
+        <h3 class="sub">Van deze pagina naar een bestand</h3>
+        <div class="grid g3">
+          <div class="card" style="padding:22px">
+            <div class="cap" style="margin:0 0 9px">01 &middot; Zet op ware grootte</div>
+            <p style="margin:0;font-size:15.5px;color:var(--text-2)">
+              Schakel <strong>Ware grootte 1:1</strong> bovenin aan. Elk canvas staat dan op
+              exact zijn pixelmaat; 1&nbsp;ontwerpeenheid is 1&nbsp;pixel.
+            </p>
+          </div>
+          <div class="card" style="padding:22px">
+            <div class="cap" style="margin:0 0 9px">02 &middot; Zet de zones uit</div>
+            <p style="margin:0;font-size:15.5px;color:var(--text-2)">
+              <strong>Veiligheidszones</strong> uit. De roze arcering is een hulplijn en hoort
+              nooit in een export terecht te komen.
+            </p>
+          </div>
+          <div class="card" style="padding:22px">
+            <div class="cap" style="margin:0 0 9px">03 &middot; Leg het canvas vast</div>
+            <p style="margin:0;font-size:15.5px;color:var(--text-2)">
+              Rechtsklik het canvas in de browser &rarr; <em>Inspecteren</em>, en gebruik
+              <em>Capture node screenshot</em> op het <span class="inline-code">.stage</span>-element.
+              Dat levert de PNG op precies de juiste maat.
+            </p>
+          </div>
+        </div>
+        <div class="note" style="margin-top:18px">
+          <strong>Eén ding vóór livegang.</strong> De logo&rsquo;s zijn het echte vectorwerk en kunnen
+          zo mee. De letter niet: zet de tekst in Neuzeit S LT Std als de uiting ook naar print
+          gaat. Hanken Grotesk is het websubstituut, niet de merkletter.
+        </div>
+      </div>
+
+      <div>
+        <h3 class="sub">Wat dit systeem toevoegt aan het handboek van 2019</h3>
+        <div class="grid g2">
+          <div class="card" style="padding:20px 22px">
+            <div class="cap" style="margin:0 0 10px;color:var(--accent-2)">Toegevoegd</div>
+            <ul style="margin:0;padding-left:1.15em;color:var(--text-2);font-size:15.5px;display:grid;gap:7px">
+              <li>Vier afgeleide schermkleuren voor status en donkere interfaces.</li>
+              <li>Gemeten contrastwaarden bij elke toegestane combinatie.</li>
+              <li>Een raster van 90 eenheden en een marge van 1/12 van de korte zijde.</li>
+              <li>Elf social formaten met de veilige zones van de platforms.</li>
+              <li>JetBrains Mono voor cijfers, maten en code.</li>
+            </ul>
+          </div>
+          <div class="card" style="padding:20px 22px">
+            <div class="cap" style="margin:0 0 10px">Ongewijzigd overgenomen</div>
+            <ul style="margin:0;padding-left:1.15em;color:var(--text-2);font-size:15.5px;display:grid;gap:7px">
+              <li>De vier merkkleuren, met Pantone-, RGB- en CMYK-waarden.</li>
+              <li>De zes toegestane kleurcombinaties voor tekst en logo.</li>
+              <li>De typografische hiërarchie, van Titel 180 tot Detail 14.</li>
+              <li>De vrije ruimte rond logo en icoon, in X en Y van de &lsquo;4&rsquo;.</li>
+              <li>De acht vormen van incorrect logogebruik.</li>
+              <li>De padgeometrie van het pixelelement.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <svg class="lg lg--p" viewBox="0 0 1476.11 288.5" role="img" aria-label="4DotNet" style="--lg-h:30px;color:var(--text)"><use href="#lg-primair"/></svg>
+        <p style="margin:12px 0 0;max-width:40ch">
+          Merksysteem v2, afgeleid van <em>Merkhandboek 4DotNet</em>, september 2019.
+          Bij twijfel tussen deze pagina en het handboek: het handboek wint.
+        </p>
+      </div>
+      <div>
+        <h5>Bronbestanden</h5>
+        <ul>
+          <li>Merkhandboek_4dotnet.pdf</li>
+          <li>4Dotnet_logo_primair_wit.svg</li>
+          <li>4Dotnet_logo_secundair_wit.svg</li>
+          <li>Huisstijlelement &lsquo;pixels&rsquo;</li>
+        </ul>
+      </div>
+      <div>
+        <h5>Openstaand</h5>
+        <ul>
+          <li>Kleur in pixels-SVG&rsquo;s corrigeren naar #1E22AA</li>
+          <li>Zwarte logovarianten als eigen bestand leveren</li>
+          <li>Neuzeit S weblicentie of definitief substituut vastleggen</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var body = document.body;
+  var guides = document.getElementById('tg-guides');
+  var actual = document.getElementById('tg-actual');
+  var theme  = document.getElementById('tg-theme');
+  var label  = document.getElementById('theme-label');
+
+  function store(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+  function load(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+
+  guides.addEventListener('change', function(){
+    body.classList.toggle('guides', guides.checked);
+    store('4dn-guides', guides.checked ? '1' : '0');
+  });
+  actual.addEventListener('change', function(){
+    body.classList.toggle('actual', actual.checked);
+    store('4dn-actual', actual.checked ? '1' : '0');
+  });
+
+  function applyTheme(dark){
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    label.textContent = dark ? 'Licht' : 'Donker';
+  }
+  theme.addEventListener('change', function(){
+    applyTheme(theme.checked);
+    store('4dn-theme', theme.checked ? 'dark' : 'light');
+  });
+
+  // restore per-viewer preferences
+  if (load('4dn-guides') === '1'){ guides.checked = true; body.classList.add('guides'); }
+  if (load('4dn-actual') === '1'){ actual.checked = true; body.classList.add('actual'); }
+  var t = load('4dn-theme');
+  if (t === 'dark' || t === 'light'){ theme.checked = (t === 'dark'); applyTheme(t === 'dark'); }
+  else {
+    var sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    theme.checked = !!sysDark;
+    label.textContent = sysDark ? 'Licht' : 'Donker';
+  }
+})();
+</script>
