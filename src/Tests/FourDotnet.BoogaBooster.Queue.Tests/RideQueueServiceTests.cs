@@ -1,3 +1,4 @@
+using FourDotnet.BoogaBooster.Core;
 using FourDotnet.BoogaBooster.IntegrationMessages;
 using FourDotnet.BoogaBooster.IntegrationMessages.Events.Queue;
 using FourDotnet.BoogaBooster.Queue.Infrastructure;
@@ -10,13 +11,22 @@ namespace FourDotnet.BoogaBooster.Queue.Tests;
 
 public class RideQueueServiceTests
 {
-    private static (RideQueueService service, Mock<IIntegrationEventPublisher> publisher, IRideQueueStore store) CreateService(int maxQueueLength = 100)
+    private static (RideQueueService service, Mock<IIntegrationEventPublisher> publisher, IRideQueueStore store) CreateService(
+        int maxQueueLength = 100,
+        int maxSingles = 50)
     {
-        var options = Options.Create(new QueueModuleOptions { MaxQueueLength = maxQueueLength });
+        var options = Options.Create(new QueueModuleOptions
+        {
+            MaxQueueLength = maxQueueLength,
+            MaxSingleRiderQueueLength = maxSingles,
+        });
         var store = new InMemoryRideQueueStore(options);
         var publisher = new Mock<IIntegrationEventPublisher>();
         publisher
             .Setup(p => p.PublishAsync(It.IsAny<GroupQueuedIntegrationEvent>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+        publisher
+            .Setup(p => p.PublishAsync(It.IsAny<SingleRiderQueuedIntegrationEvent>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
         var service = new RideQueueService(
@@ -152,5 +162,166 @@ public class RideQueueServiceTests
         Assert.Equal(0, status.GroupCount);
         Assert.Equal(0, status.PeopleWaiting);
         Assert.Empty(status.Groups);
+        Assert.Equal(0, status.SingleRidersWaiting);
+        Assert.Empty(status.SingleRiders);
+        Assert.Equal(0, status.TotalPeopleWaiting);
+    }
+
+    [Fact]
+    public async Task EnqueueSingleRiderAsync_PublishesSingleRiderQueuedEvent_ForThatPerson()
+    {
+        var (service, publisher, _) = CreateService();
+        var rideId = Guid.NewGuid();
+
+        var rider = await service.EnqueueSingleRiderAsync(rideId, CancellationToken.None);
+
+        Assert.True(rider.Number > 0);
+        Assert.False(string.IsNullOrWhiteSpace(rider.Name));
+        Assert.InRange(rider.WeightInKilograms, Domain.Person.MinWeightInKilograms, Domain.Person.MaxWeightInKilograms);
+        publisher.Verify(
+            p => p.PublishAsync(
+                It.Is<SingleRiderQueuedIntegrationEvent>(e => e.RideId == rideId && e.PersonNumber == rider.Number),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+        publisher.Verify(
+            p => p.PublishAsync(It.IsAny<GroupQueuedIntegrationEvent>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task EnqueueSingleRiderAsync_AtCapacity_IsRefused_AndPublishesNothing()
+    {
+        var (service, publisher, _) = CreateService(maxSingles: 1);
+        var rideId = Guid.NewGuid();
+        await service.EnqueueSingleRiderAsync(rideId, CancellationToken.None);
+        publisher.Invocations.Clear();
+
+        await Assert.ThrowsAsync<DomainValidationException>(
+            () => service.EnqueueSingleRiderAsync(rideId, CancellationToken.None));
+
+        Assert.Equal(1, service.GetStatus(rideId).SingleRidersWaiting);
+        Assert.Empty(publisher.Invocations);
+    }
+
+    [Fact]
+    public async Task TakeSingleRidersAsync_ReturnsAndRemovesTheFront_InArrivalOrder()
+    {
+        var (service, _, _) = CreateService();
+        var rideId = Guid.NewGuid();
+        var a = await service.EnqueueSingleRiderAsync(rideId, CancellationToken.None);
+        var b = await service.EnqueueSingleRiderAsync(rideId, CancellationToken.None);
+        var c = await service.EnqueueSingleRiderAsync(rideId, CancellationToken.None);
+
+        var taken = await service.TakeSingleRidersAsync(rideId, 2, CancellationToken.None);
+
+        Assert.Equal([a, b], taken);
+        Assert.Equal([c], service.GetStatus(rideId).SingleRiders);
+    }
+
+    [Fact]
+    public async Task TakeSingleRidersAsync_MoreThanWaiting_ReturnsEveryone()
+    {
+        var (service, _, _) = CreateService();
+        var rideId = Guid.NewGuid();
+        await service.EnqueueSingleRiderAsync(rideId, CancellationToken.None);
+
+        var taken = await service.TakeSingleRidersAsync(rideId, 5, CancellationToken.None);
+
+        Assert.Single(taken);
+        Assert.Equal(0, service.GetStatus(rideId).SingleRidersWaiting);
+    }
+
+    [Theory]
+    [InlineData(3)]
+    [InlineData(0)]
+    public async Task TakeSingleRidersAsync_ForUnknownRide_ReturnsEmpty(int count)
+    {
+        var (service, _, store) = CreateService();
+        var rideId = Guid.NewGuid();
+
+        var taken = await service.TakeSingleRidersAsync(rideId, count, CancellationToken.None);
+
+        Assert.Empty(taken);
+        Assert.Null(store.FindSingles(rideId));
+    }
+
+    [Fact]
+    public async Task TakeSingleRidersAsync_FromAnEmptyLine_ReturnsEmpty()
+    {
+        var (service, _, _) = CreateService();
+        var rideId = Guid.NewGuid();
+        await service.EnqueueSingleRiderAsync(rideId, CancellationToken.None);
+        await service.TakeSingleRidersAsync(rideId, 1, CancellationToken.None);
+
+        Assert.Empty(await service.TakeSingleRidersAsync(rideId, 1, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task RequeueSingleRidersAsync_RestoresRidersToTheFront_InTheirOriginalOrder()
+    {
+        var (service, _, _) = CreateService();
+        var rideId = Guid.NewGuid();
+        var a = await service.EnqueueSingleRiderAsync(rideId, CancellationToken.None);
+        var b = await service.EnqueueSingleRiderAsync(rideId, CancellationToken.None);
+        var c = await service.EnqueueSingleRiderAsync(rideId, CancellationToken.None);
+        var taken = await service.TakeSingleRidersAsync(rideId, 2, CancellationToken.None);
+
+        await service.RequeueSingleRidersAsync(rideId, taken, CancellationToken.None);
+
+        Assert.Equal([a, b, c], service.GetStatus(rideId).SingleRiders);
+    }
+
+    [Fact]
+    public async Task RequeueSingleRidersAsync_WithNobody_DoesNotCreateALine()
+    {
+        var (service, _, store) = CreateService();
+        var rideId = Guid.NewGuid();
+
+        await service.RequeueSingleRidersAsync(rideId, [], CancellationToken.None);
+
+        Assert.Null(store.FindSingles(rideId));
+        await Assert.ThrowsAsync<ArgumentNullException>(
+            () => service.RequeueSingleRidersAsync(rideId, null!, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task GetStatus_ReportsBothLines_WithGroupCountsUnaffectedBySingles()
+    {
+        var (service, _, _) = CreateService();
+        var rideId = Guid.NewGuid();
+        await service.EnqueueGroupAsync(rideId, 2, CancellationToken.None);
+        await service.EnqueueGroupAsync(rideId, 3, CancellationToken.None);
+        await service.EnqueueGroupAsync(rideId, 4, CancellationToken.None);
+        var before = service.GetStatus(rideId);
+
+        for (var i = 0; i < 4; i++)
+        {
+            await service.EnqueueSingleRiderAsync(rideId, CancellationToken.None);
+        }
+
+        var status = service.GetStatus(rideId);
+        Assert.Equal(3, status.GroupCount);
+        Assert.Equal(9, status.PeopleWaiting);
+        Assert.Equal(before.GroupCount, status.GroupCount);
+        Assert.Equal(before.PeopleWaiting, status.PeopleWaiting);
+        Assert.Equal(4, status.SingleRidersWaiting);
+        Assert.Equal(4, status.SingleRiders.Count);
+        Assert.Equal(13, status.TotalPeopleWaiting);
+        Assert.DoesNotContain(
+            status.SingleRiders,
+            rider => status.Groups.SelectMany(g => g.People).Any(p => p.Number == rider.Number));
+    }
+
+    [Fact]
+    public async Task GetStatus_AGroupOfOne_IsNotASingleRider()
+    {
+        var (service, _, _) = CreateService();
+        var rideId = Guid.NewGuid();
+
+        await service.EnqueueGroupAsync(rideId, 1, CancellationToken.None);
+
+        var status = service.GetStatus(rideId);
+        Assert.Equal(1, status.GroupCount);
+        Assert.Equal(0, status.SingleRidersWaiting);
     }
 }

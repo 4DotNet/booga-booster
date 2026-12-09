@@ -51,6 +51,7 @@ public sealed class DomainInstrumentTests : IDisposable
         ("boogabooster.ride.state.transitions", "{transition}", nameof(BoogaBoosterTelemetry.RideStateTransitions)),
         ("boogabooster.queue.groups.queued", "{group}", nameof(BoogaBoosterTelemetry.QueueGroupsQueued)),
         ("boogabooster.queue.people.queued", "{person}", nameof(BoogaBoosterTelemetry.QueuePeopleQueued)),
+        ("boogabooster.queue.single_riders.queued", "{person}", nameof(BoogaBoosterTelemetry.QueueSingleRidersQueued)),
         ("boogabooster.weather.disturbances", "{disturbance}", nameof(BoogaBoosterTelemetry.WeatherDisturbances)),
         ("boogabooster.messaging.events.published", "{event}", nameof(BoogaBoosterTelemetry.IntegrationEventsPublished)),
     ];

@@ -21,6 +21,12 @@ internal static class QueueTelemetryAttributes
     /// <summary>How many people are waiting — a count, never the people themselves.</summary>
     internal const string PeopleWaiting = "queue.people.waiting";
 
+    /// <summary>How many single riders are waiting — a count, never the people themselves.</summary>
+    internal const string SingleRidersWaiting = "queue.single_riders.waiting";
+
+    /// <summary>Single riders a fill pass added to the single-riders line.</summary>
+    internal const string SingleRidersAdded = "queue.single_riders.added";
+
     /// <summary>Groups a fill pass added to the line.</summary>
     internal const string GroupsAdded = "queue.groups.added";
 

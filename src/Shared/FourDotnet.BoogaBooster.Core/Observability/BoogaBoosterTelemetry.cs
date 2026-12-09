@@ -90,6 +90,15 @@ public static class BoogaBoosterTelemetry
         description: "Number of people added to a ride queue.");
 
     /// <summary>
+    /// Counts individual guests joining a ride's single-riders line. Kept apart from
+    /// <see cref="QueuePeopleQueued"/>, which counts people arriving in groups.
+    /// </summary>
+    public static readonly Counter<long> QueueSingleRidersQueued = Meter.CreateCounter<long>(
+        "boogabooster.queue.single_riders.queued",
+        unit: "{person}",
+        description: "Number of single riders added to a ride's single-riders line.");
+
+    /// <summary>
     /// Counts weather disturbances an operator raised, tagged by kind
     /// (<c>precipitation</c> / <c>strong-wind</c>).
     /// </summary>

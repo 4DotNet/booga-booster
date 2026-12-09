@@ -5,8 +5,10 @@ namespace FourDotnet.BoogaBooster.Queue.Abstractions;
 
 /// <summary>
 /// Public contract of the Queue module. Adds arriving groups to a ride's waiting
-/// line and reports the current line state. Enqueuing a group publishes a
-/// <c>GroupQueuedIntegrationEvent</c> as a side effect.
+/// line and individual guests to its single-riders line, reports the state of both,
+/// and hands guests over for boarding. Enqueuing publishes a
+/// <c>GroupQueuedIntegrationEvent</c> or <c>SingleRiderQueuedIntegrationEvent</c>
+/// as a side effect.
 /// </summary>
 public interface IRideQueueService
 {
@@ -44,4 +46,35 @@ public interface IRideQueueService
     /// treat <c>null</c> as "already gone" and move on rather than retry.
     /// </returns>
     Task<QueuedGroupDto?> TakeGroupAsync(Guid rideId, Guid groupId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Adds one freshly arrived guest to the back of the given ride's single-riders
+    /// line — a guest willing to be seated beside a stranger — publishes a
+    /// single-rider-queued integration event, and returns the person as enqueued.
+    /// </summary>
+    /// <remarks>
+    /// Throws the Core module's <c>DomainValidationException</c> when the ride's
+    /// single-riders line is at its capacity; nobody is added and no event is
+    /// published. Callers that must not fail check capacity first.
+    /// </remarks>
+    Task<PersonDto> EnqueueSingleRiderAsync(Guid rideId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Removes up to <paramref name="count"/> single riders from the front of the
+    /// given ride's single-riders line, longest-waiting first, and returns them in
+    /// that order. Returns fewer when fewer are waiting, and an empty list when
+    /// nobody is waiting, the ride has no single-riders line yet, or
+    /// <paramref name="count"/> is zero or less. It never throws for any of those
+    /// cases.
+    /// </summary>
+    Task<IReadOnlyList<PersonDto>> TakeSingleRidersAsync(Guid rideId, int count, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Returns <paramref name="people"/> — single riders taken with
+    /// <see cref="TakeSingleRidersAsync"/> who could not be seated — to the
+    /// <em>front</em> of the given ride's single-riders line in their original
+    /// relative order, so a failed boarding neither loses a guest nor costs them
+    /// their place. Capacity is not enforced for a requeue.
+    /// </summary>
+    Task RequeueSingleRidersAsync(Guid rideId, IReadOnlyList<PersonDto> people, CancellationToken cancellationToken);
 }
