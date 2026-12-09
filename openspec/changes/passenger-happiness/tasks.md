@@ -20,7 +20,7 @@
 - [x] 3.1 Write `docs/06-rider-experience.md` (experienced intensity, Gaussian happiness gain, exact-solution nausea ODE, max-G episode rule) and add the constants to `docs/appendix-parameters.md` with a sanity check; verify the doc's worked numbers (≥ 5 pts in 10 s at match, ≈ 0.011 pt/s at Δ = 30, ≈ 12 / 63 nausea after 10 / 20 s) by hand.
 - [x] 3.2 Add the `Rider experience` constants to `RideParameters` (`HappinessGainPeakRate`, `HappinessGainWidth`, `NauseaIntensityExcessThreshold`, `NauseaBaseRate`, `NauseaGrowthRate`, `MaxGSustainDuration`, `MaxGNauseaPenalty`) with XML docs pointing to the new doc; verify the build.
 - [x] 3.3 Implement the stateless `RiderExperienceModel` (experienced intensity from G, happiness gain, nausea step) plus a DigitalTwin `Rating` value object; verify with unit tests covering every `rider-experience` scenario that does not need a gondola (50 % and 100 % preference peaks, 29-point excess → no nausea, accelerating nausea, clamping at 100).
-- [ ] 3.4 Give `Passenger` its mood (`Happiness`, `PreferredIntensity`, `Nausea`) with `ExperienceIntensity(intensity, dt)` and `SufferMaxGEpisode()`; keep `Passenger.OfWeight` with a neutral default mood; verify with `Passenger` unit tests and that all existing physics tests still pass.
+- [x] 3.4 Give `Passenger` its mood (`Happiness`, `PreferredIntensity`, `Nausea`) with `ExperienceIntensity(intensity, dt)` and `SufferMaxGEpisode()`; keep `Passenger.OfWeight` with a neutral default mood; verify with `Passenger` unit tests and that all existing physics tests still pass.
 
 ## 4. DigitalTwin — tick integration, boarding and telemetry
 
