@@ -35,7 +35,7 @@
 - [x] 5.1 Extend the queue DTO/model + mapper with the person mood fields and `averageHappiness` (missing → `null`); verify with updated `queue.models.spec.ts`.
 - [x] 5.2 Extend the ride telemetry model + mapper with `riderExperience` (missing → zero riders, null averages) and add it to `simulated-ride-telemetry-source.ts`; verify with updated `ride.models.spec.ts` and `sse-ride-telemetry-source.spec.ts`.
 - [x] 5.3 Expose `riderExperience` as a computed on the ride state and `averageHappiness` as a signal on `QueueStateService`; verify with their specs.
-- [ ] 5.4 Run the `api-contract-guardian` in audit mode; verify it reports no drift between the C# DTOs and the TypeScript models.
+- [x] 5.4 Run the `api-contract-guardian` in audit mode; verify it reports no drift between the C# DTOs and the TypeScript models.
 
 ## 6. Angular — Rider Experience panel
 
