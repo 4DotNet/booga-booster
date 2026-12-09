@@ -222,6 +222,19 @@ public sealed class RideSeatSingleRidersTests
         Assert.Equal(TotalGondolas - 1, store.EmptyGondolaCount);
     }
 
+    [Fact]
+    public void ANegativeDelayForALaterRider_SeatsNobody_AndLeavesTheRideIdle()
+    {
+        var ride = Ride.Create();
+        var delays = new Queue<TimeSpan>([TimeSpan.Zero, TimeSpan.FromSeconds(-1)]);
+
+        Assert.Throws<DomainValidationException>(() => ride.SeatSingleRiders(Riders(2), delays.Dequeue));
+
+        Assert.True(ride.Mill.IsEmpty);
+        Assert.Equal(TotalSeats, ride.FreeSeatCount);
+        Assert.Equal(RideState.Idle, ride.CurrentState);
+    }
+
     [Theory]
     [InlineData(new[] { 0 })] // too few picks
     [InlineData(new[] { 0, 0 })] // not distinct

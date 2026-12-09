@@ -334,7 +334,7 @@ public sealed class Ride : DomainModel
         var gapRiders = Math.Min(riders.Count, gaps.Length);
         var empty = _mill.EmptyGondolas().ToArray();
         var pairedRiders = riders.Count - gapRiders;
-        var emptyNeeded = (pairedRiders + 1) / RideParameters.SeatsPerGondola;
+        var emptyNeeded = (pairedRiders + RideParameters.SeatsPerGondola - 1) / RideParameters.SeatsPerGondola;
 
         var gapPicks = Select(gaps.Length, gapRiders, selectGondolas);
         var emptyPicks = Select(empty.Length, emptyNeeded, selectGondolas);
@@ -354,9 +354,25 @@ public sealed class Ride : DomainModel
             }
         }
 
+        // Build every passenger and draw every delay before touching a seat: a null
+        // rider or a negative delay must leave the ride exactly as it was, never with
+        // some riders seated and the rest about to be requeued (the seats themselves
+        // are distinct and free by construction of the plan).
+        var passengers = new Passenger[riders.Count];
+        var delays = new TimeSpan[riders.Count];
         for (var i = 0; i < riders.Count; i++)
         {
-            plan[i].Gondola.Board(plan[i].Seat, new Passenger(riders[i]), restraintCloseDelay());
+            passengers[i] = new Passenger(riders[i]);
+            delays[i] = restraintCloseDelay();
+            if (delays[i] < TimeSpan.Zero)
+            {
+                throw new DomainValidationException("The restraint-close delay cannot be negative.");
+            }
+        }
+
+        for (var i = 0; i < riders.Count; i++)
+        {
+            plan[i].Gondola.Board(plan[i].Seat, passengers[i], delays[i]);
         }
 
         _state = RideState.Loading;
