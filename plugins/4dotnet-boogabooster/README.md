@@ -6,17 +6,12 @@ Plugin bundling the development tooling for BoogaBooster-style projects. Works w
 
 - **Agents**
   - `angular-architect` — zoneless, signal-first, PrimeNG-based Angular work
-  - `csharp-expert` — C# / .NET backend work, ADR-compliant, style-guide driven
+  - `csharp-expert` — C# / .NET backend work, ADR-compliant, coding-standards driven
 - **Skills**
   - `dto-organization` — enforces DTO placement in module Abstractions projects
   - `test-coverage` — maintains ≥80% line coverage on module and shared libraries
 - **MCP server**
-  - `4dotnet-csharp-style-guide` — authoritative C# style guide and ADRs
-
-## Prerequisite
-
-The MCP server runs the `4dotnet-csharp-style-guide` executable, which must be
-installed and on `PATH` before the plugin is enabled.
+  - `hexmaster-coding-standards` — authoritative HexMaster C# coding standards and ADRs
 
 ## Install
 

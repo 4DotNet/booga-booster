@@ -3,7 +3,7 @@ using FourDotnet.BoogaBooster.Core;
 namespace FourDotnet.BoogaBooster.Queue.Domain;
 
 /// <summary>
-/// A single person waiting for a ride (ADR-0003). Identity is the unique
+/// A single person waiting for a ride (pragmatic-domain-driven-design). Identity is the unique
 /// <see cref="Number"/>; a person also carries a <see cref="Name"/> and a
 /// <see cref="WeightInKilograms"/> that the booster's downstream weight
 /// calculations depend on. All values are validated on construction and never

@@ -13,7 +13,7 @@ namespace FourDotnet.BoogaBooster.Weather.Tests;
 
 /// <summary>
 /// Covers the span attributes the Weather handlers add on top of the base-class
-/// instrumentation (ADR-0009), the disturbance counter both commands record, and the
+/// instrumentation (adopt-opentelemetry-for-observability), the disturbance counter both commands record, and the
 /// span the simulation service emits per advance.
 /// </summary>
 public sealed class WeatherHandlerTelemetryTests : IDisposable

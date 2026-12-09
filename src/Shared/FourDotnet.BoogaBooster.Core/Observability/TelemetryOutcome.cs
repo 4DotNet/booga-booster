@@ -3,7 +3,7 @@ namespace FourDotnet.BoogaBooster.Core.Observability;
 /// <summary>
 /// The bounded set of values the <c>outcome</c> metric tag takes. Declared once so
 /// every instrument that reports success or failure agrees on the spelling and a
-/// dashboard can filter on it (ADR-0009's low-cardinality rule).
+/// dashboard can filter on it (adopt-opentelemetry-for-observability's low-cardinality rule).
 /// </summary>
 public static class TelemetryOutcome
 {

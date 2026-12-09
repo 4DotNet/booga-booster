@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines the per-handler, background-service and integration-publishing observability contract (ADR-0009): the span attributes, failure status and metrics every backend operation must emit through the shared ActivitySource and Meter, their naming convention, and how tests verify them.
+Defines the per-handler, background-service and integration-publishing observability contract (`adopt-opentelemetry-for-observability`): the span attributes, failure status and metrics every backend operation must emit through the shared ActivitySource and Meter, their naming convention, and how tests verify them.
 
 ## Requirements
 

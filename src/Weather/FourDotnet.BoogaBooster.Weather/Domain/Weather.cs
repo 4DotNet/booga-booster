@@ -4,7 +4,7 @@ using FourDotnet.BoogaBooster.Weather.Abstractions;
 namespace FourDotnet.BoogaBooster.Weather.Domain;
 
 /// <summary>
-/// The single world-weather aggregate (ADR-0003). Owns the current readings as
+/// The single world-weather aggregate (pragmatic-domain-driven-design). Owns the current readings as
 /// validated value objects, the active regime, and the remaining time on any
 /// active event. Its readings only change through the validated <c>SetX()</c>
 /// operations, and the whole simulation advances through <see cref="Advance"/>.

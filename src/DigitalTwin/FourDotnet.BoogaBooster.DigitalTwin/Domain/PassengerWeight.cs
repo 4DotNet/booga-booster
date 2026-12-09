@@ -3,7 +3,7 @@ using FourDotnet.BoogaBooster.Core;
 namespace FourDotnet.BoogaBooster.DigitalTwin.Domain;
 
 /// <summary>
-/// A passenger's body weight, validated on construction (ADR-0003). A person weighs
+/// A passenger's body weight, validated on construction (pragmatic-domain-driven-design). A person weighs
 /// between <see cref="RideParameters.MinPassengerKg"/> and
 /// <see cref="RideParameters.MaxPassengerKg"/> kilograms.
 /// </summary>

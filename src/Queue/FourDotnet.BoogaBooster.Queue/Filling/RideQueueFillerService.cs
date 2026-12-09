@@ -97,7 +97,7 @@ internal sealed class RideQueueFillerService : BackgroundService
 
     /// <summary>
     /// Fills one ride's line. The pass acts every ten seconds at most, so it is worth
-    /// a span of its own (ADR-0009) — including the passes that add nobody, which is
+    /// a span of its own (adopt-opentelemetry-for-observability) — including the passes that add nobody, which is
     /// the answer to "why is the line not growing".
     /// </summary>
     private async Task FillRideAsync(Guid rideId, CancellationToken cancellationToken)

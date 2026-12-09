@@ -8,7 +8,7 @@ using Xunit;
 namespace FourDotnet.BoogaBooster.IntegrationMessages.Tests;
 
 /// <summary>
-/// Covers the trace and metric the publisher emits per publish (ADR-0009): the
+/// Covers the trace and metric the publisher emits per publish (adopt-opentelemetry-for-observability): the
 /// messaging attributes on the span, the error status and <c>error</c>-outcome
 /// counter when the transport throws, and the nesting under the work that caused
 /// the publish (design D7).

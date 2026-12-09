@@ -141,7 +141,7 @@ The review invocation SHALL deny the `shell` and `url` permission kinds outright
 #### Scenario: No MCP server starts in CI
 
 - **WHEN** the review runs in a fresh checkout
-- **THEN** built-in MCP servers are disabled and no MCP configuration is supplied, so the `4dotnet-csharp-style-guide` executable — which is not present on the runner — is never launched
+- **THEN** built-in MCP servers are disabled and no MCP configuration is supplied, so none of the servers in `.mcp.json` (including the `hexmaster-coding-standards` HTTP server) is contacted
 
 #### Scenario: The reviewer cannot reach the network
 

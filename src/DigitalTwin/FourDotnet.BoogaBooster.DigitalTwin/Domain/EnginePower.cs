@@ -4,7 +4,7 @@ namespace FourDotnet.BoogaBooster.DigitalTwin.Domain;
 
 /// <summary>
 /// A motor power setting as a throttle percentage (0–100), validated on
-/// construction (ADR-0003). The operator commands power, not speed: the resulting
+/// construction (pragmatic-domain-driven-design). The operator commands power, not speed: the resulting
 /// rotation speed emerges from this setting, the friction, and the load.
 /// </summary>
 public sealed record EnginePower

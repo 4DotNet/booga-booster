@@ -1,7 +1,7 @@
 namespace FourDotnet.BoogaBooster.Core.Cqrs;
 
 /// <summary>
-/// Handles exactly one query type and always returns a response (ADR-0005).
+/// Handles exactly one query type and always returns a response (cqrs-for-aspnet-apis).
 /// Resolved via dependency injection by the dispatching endpoint.
 /// </summary>
 /// <typeparam name="TQuery">The query this handler handles.</typeparam>

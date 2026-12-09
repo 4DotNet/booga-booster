@@ -7,7 +7,7 @@ namespace FourDotnet.BoogaBooster.Core.Tests;
 
 /// <summary>
 /// Covers the domain instruments the modules publish through the one shared
-/// <see cref="BoogaBoosterTelemetry.Meter"/> (ADR-0009): that each is declared on
+/// <see cref="BoogaBoosterTelemetry.Meter"/> (adopt-opentelemetry-for-observability): that each is declared on
 /// that meter under the agreed name and unit, and that a measurement recorded
 /// against it reaches a listener attached to the shared meter name — the spec's
 /// "all metrics share one meter" requirement.
@@ -125,7 +125,7 @@ public sealed class DomainInstrumentTests : IDisposable
     [Fact]
     public void TheActivitySourceAndMeter_ShareOneWellKnownName()
     {
-        // ADR-0009 mandates a single source and meter name per service, and
+        // adopt-opentelemetry-for-observability mandates a single source and meter name per service, and
         // ServiceDefaults registers exactly this one name as both.
         Assert.Equal(BoogaBoosterTelemetry.SourceName, BoogaBoosterTelemetry.ActivitySource.Name);
         Assert.Equal(BoogaBoosterTelemetry.SourceName, BoogaBoosterTelemetry.Meter.Name);

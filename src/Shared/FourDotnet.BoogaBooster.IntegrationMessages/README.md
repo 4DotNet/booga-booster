@@ -46,7 +46,7 @@ public async Task Handle(IIntegrationEventPublisher publisher, CancellationToken
 ## Subscribing
 
 Subscribers are **minimal API endpoints** annotated with Dapr's `WithTopic(...)`,
-mapped from the owning module's `Map<Module>Endpoints()` extension (ADR-0007). Use the
+mapped from the owning module's `Map<Module>Endpoints()` extension (repo convention: module-owned endpoints, see CLAUDE.md). Use the
 same topic name declared on the event's `[TopicName]` — the shared
 `IntegrationMessagingDefaults.PubSubName` constant names the pub/sub component.
 

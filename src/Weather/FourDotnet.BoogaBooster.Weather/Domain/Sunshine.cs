@@ -4,7 +4,7 @@ namespace FourDotnet.BoogaBooster.Weather.Domain;
 
 /// <summary>
 /// Sunshine intensity as a percentage (0–100), validated on construction
-/// (ADR-0003). Higher means brighter, sunnier weather.
+/// (pragmatic-domain-driven-design). Higher means brighter, sunnier weather.
 /// </summary>
 public sealed record Sunshine
 {

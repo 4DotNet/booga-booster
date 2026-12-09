@@ -15,7 +15,7 @@ using Xunit;
 namespace FourDotnet.BoogaBooster.Weather.Tests;
 
 /// <summary>
-/// Verifies the Weather module composition entry point (ADR-0007): a single
+/// Verifies the Weather module composition entry point (repo convention: module-owned endpoints, see CLAUDE.md): a single
 /// <see cref="WeatherModuleExtensions.AddWeatherModule"/> call registers the store,
 /// sampler, provider, publisher, feature handlers, and the hosted simulation loop.
 /// </summary>

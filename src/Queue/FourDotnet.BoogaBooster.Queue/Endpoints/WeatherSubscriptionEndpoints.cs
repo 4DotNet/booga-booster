@@ -11,7 +11,7 @@ namespace FourDotnet.BoogaBooster.Queue.Endpoints;
 
 /// <summary>
 /// The Queue module's subscription to the weather-update integration event
-/// (ADR-0007). Mapped as part of <see cref="QueueEndpoints.MapQueueEndpoints"/> and
+/// (repo convention: module-owned endpoints, see CLAUDE.md). Mapped as part of <see cref="QueueEndpoints.MapQueueEndpoints"/> and
 /// discovered by the Dapr sidecar via <c>WithTopic</c> + the host's
 /// <c>MapSubscribeHandler()</c>; no static subscription YAML is used.
 /// </summary>
@@ -33,7 +33,7 @@ internal static class WeatherSubscriptionEndpoints
     /// <summary>
     /// Maps the integration event to a <see cref="RecordWeatherUpdateCommand"/>,
     /// dispatches it to the injected handler and acknowledges the message. Like
-    /// every endpoint in the module it holds no logic of its own (ADR-0005).
+    /// every endpoint in the module it holds no logic of its own (cqrs-for-aspnet-apis).
     /// </summary>
     internal static async Task<Ok> HandleWeatherUpdate(
         WeatherUpdateIntegrationEvent @event,

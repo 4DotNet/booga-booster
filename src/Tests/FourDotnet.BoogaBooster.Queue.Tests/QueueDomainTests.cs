@@ -6,7 +6,7 @@ namespace FourDotnet.BoogaBooster.Queue.Tests;
 
 /// <summary>
 /// Covers the validation invariants of the Queue domain value objects and
-/// aggregate constructors (ADR-0003).
+/// aggregate constructors (pragmatic-domain-driven-design).
 /// </summary>
 public class QueueDomainTests
 {

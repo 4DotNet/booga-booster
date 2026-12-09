@@ -19,7 +19,7 @@ using Xunit;
 namespace FourDotnet.BoogaBooster.DigitalTwin.Tests;
 
 /// <summary>
-/// Verifies the DigitalTwin module composition entry point (ADR-0007): a single
+/// Verifies the DigitalTwin module composition entry point (repo convention: module-owned endpoints, see CLAUDE.md): a single
 /// <see cref="DigitalTwinModuleExtensions.AddDigitalTwinModule"/> call registers the
 /// store, sampler, telemetry provider, feature handlers, and the hosted loop.
 /// </summary>

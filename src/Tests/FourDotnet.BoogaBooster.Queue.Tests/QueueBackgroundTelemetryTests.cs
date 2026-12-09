@@ -13,7 +13,7 @@ using Xunit;
 namespace FourDotnet.BoogaBooster.Queue.Tests;
 
 /// <summary>
-/// Covers the trace and metrics the Queue module's background work emits (ADR-0009):
+/// Covers the trace and metrics the Queue module's background work emits (adopt-opentelemetry-for-observability):
 /// a span per fill pass carrying the ride and what the pass added, the queued-groups
 /// and queued-people counters, and an error status when a pass throws.
 /// </summary>

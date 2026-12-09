@@ -4,7 +4,7 @@ using Xunit;
 namespace FourDotnet.BoogaBooster.Core.Tests;
 
 /// <summary>
-/// Exercises the hand-written CQRS base types (ADR-0005) through minimal concrete
+/// Exercises the hand-written CQRS base types (cqrs-for-aspnet-apis) through minimal concrete
 /// command/query handlers, confirming the base plumbing dispatches as intended.
 /// </summary>
 public class CqrsTests

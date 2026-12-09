@@ -3,7 +3,7 @@ using FourDotnet.BoogaBooster.Core;
 namespace FourDotnet.BoogaBooster.Queue.Domain;
 
 /// <summary>
-/// Aggregate root for a single ride's waiting line (ADR-0003). Holds groups in
+/// Aggregate root for a single ride's waiting line (pragmatic-domain-driven-design). Holds groups in
 /// arrival order and preserves each group's membership so members stay adjacent
 /// and board together. All mutation goes through intent-revealing methods; a
 /// per-ride lock protects ordering against concurrent filling and reads.

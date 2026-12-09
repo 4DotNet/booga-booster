@@ -1,7 +1,8 @@
 ---
 name: csharp-aspire
 description: >-
-  Aspire orchestration and service-integration rules (ADR-0008). Use whenever
+  Aspire orchestration and service-integration rules
+  (adopt-aspire-for-aspnet-web-services). Use whenever
   touching the AppHost or ServiceDefaults projects, adding or configuring a
   backing service (database, cache, message broker, container), wiring a new
   project or frontend into the distributed application graph, adding a client
@@ -13,22 +14,26 @@ description: >-
 # Aspire Orchestration
 
 Aspire is the orchestrator and the integration layer for the whole solution. It
-is also where observability is configured (ADR-0009), so almost every
+is also where observability is configured
+(`adopt-opentelemetry-for-observability`), so almost every
 infrastructure decision passes through these two projects.
 
 ## Non-negotiable
 
 - **Use Aspire for orchestration and service integration in every solution.**
-  (`adr-0008-r1`)
-- **Aspire projects live in `src/Aspire/`.** (`adr-0008-r2`)
+  (`adopt-aspire-for-aspnet-web-services` recommends it; making it mandatory is a
+  repo convention)
+- **Aspire projects live in `src/Aspire/`.** (`modular-solution-structure`)
 - **When integrating a service, use the client library that ships with the
   corresponding Aspire integration** — not a hand-rolled client, not the raw
   vendor SDK registered by hand. The Aspire client library brings configuration,
-  health checks, resilience and OTEL instrumentation with it. (`adr-0008-r3`)
+  health checks, resilience and OTEL instrumentation with it.
+  (`adopt-aspire-for-aspnet-web-services`)
 - **Cross-cutting configuration goes in `ServiceDefaults`**, and every service
   project calls `builder.AddServiceDefaults()` and `app.MapDefaultEndpoints()`.
   Never reconfigure telemetry, health checks, service discovery or resilience per
-  project. (`adr-0009-r2`)
+  project. (`adopt-aspire-for-aspnet-web-services`; the "never per project" part is
+  a repo convention — deliberate exception, see CLAUDE.md)
 
 ## This repo's graph
 
@@ -67,7 +72,8 @@ Consequences to keep in mind:
 4. Reference the resource from the consumer so Aspire injects the connection
    string / service-discovery values; never hard-code a host, port or connection
    string.
-5. Confirm the integration's instrumentation flows into OTEL (ADR-0009) — if it
+5. Confirm the integration's instrumentation flows into OTEL
+   (`adopt-opentelemetry-for-observability`) — if it
    needs an extra tracing source, add it in `ServiceDefaults`, not locally.
 
 ## Violations to catch
@@ -83,7 +89,9 @@ Consequences to keep in mind:
 
 ## Read further
 
-`get_document` with `adr-0008` on the `4dotnet-csharp-style-guide` MCP server;
-`adr-0009` for how ServiceDefaults owns the telemetry configuration. For the
+`get_document` with `adopt-aspire-for-aspnet-web-services` on the
+`hexmaster-coding-standards` MCP server; `adopt-opentelemetry-for-observability`
+for the telemetry requirements. Where they differ from this skill, the deliberate
+exceptions in `CLAUDE.md` win. For the
 current API of a specific Aspire integration, query the `microsoft-learn` MCP
 server rather than guessing package names.

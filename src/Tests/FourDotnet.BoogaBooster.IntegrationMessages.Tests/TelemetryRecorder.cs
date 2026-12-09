@@ -7,7 +7,7 @@ namespace FourDotnet.BoogaBooster.IntegrationMessages.Tests;
 
 /// <summary>
 /// Collects the activities and measurements this module emits through the shared
-/// source and meter (ADR-0009), following the <c>ActivityListener</c> pattern
+/// source and meter (adopt-opentelemetry-for-observability), following the <c>ActivityListener</c> pattern
 /// <c>QueueHandlerTelemetryTests</c> established and the built-in
 /// <see cref="MeterListener"/> pattern <c>HandlerInstrumentationTests</c> established —
 /// no extra test package.
