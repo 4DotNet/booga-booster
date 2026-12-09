@@ -21,6 +21,21 @@ describe('RideStateService', () => {
     service = TestBed.inject(RideStateService);
   });
 
+  it('exposes rider experience, empty until telemetry reports riders', () => {
+    expect(service.riderExperience().riderCount).toBe(0);
+    expect(service.riderExperience().averageNausea).toBeNull();
+
+    const riderExperience = {
+      riderCount: 4,
+      averageHappiness: 81.6,
+      averagePreferredIntensity: 64,
+      averageNausea: 12.5,
+    };
+    source.setTelemetry(createTelemetry({ riderExperience }));
+
+    expect(service.riderExperience()).toEqual(riderExperience);
+  });
+
   it('clamps mill power above 100 before dispatching', () => {
     service.setMillPower(150);
 

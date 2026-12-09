@@ -33,6 +33,17 @@ describe('QueueStateService', () => {
     expect(service.summary()).toContain('34 people waiting');
   });
 
+  it('exposes the average happiness, null when unknown', () => {
+    expect(service.averageHappiness()).toBeNull();
+
+    source.setStatus('ready');
+    source.setQueue(createQueueStatus({ averageHappiness: 72.4 }));
+    expect(service.averageHappiness()).toBe(72.4);
+
+    source.setQueue(createQueueStatus({ averageHappiness: null }));
+    expect(service.averageHappiness()).toBeNull();
+  });
+
   it('pluralizes a single group and a single person correctly', () => {
     source.setStatus('ready');
     source.setQueue(createQueueStatus({ groupCount: 1, peopleWaiting: 1 }));

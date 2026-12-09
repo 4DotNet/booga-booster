@@ -8,6 +8,7 @@ import {
   Mill,
   MotorDirection,
   RideState,
+  RiderExperience,
   SecurityState,
   clampPower,
   loadBalanceState,
@@ -52,6 +53,11 @@ export class RideStateService {
         (total, gondola) => total + gondola.seats.filter((seat) => seat.state !== 'empty').length,
         0,
       ),
+  );
+
+  /** Mood aggregates (happiness, preferred intensity, nausea) of the riders on board. */
+  readonly riderExperience: Signal<RiderExperience> = computed(
+    () => this.telemetry().riderExperience,
   );
 
   /** Secured only when every occupied seat is secured. */
