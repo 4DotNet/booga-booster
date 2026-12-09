@@ -67,7 +67,9 @@ against boarding. Read-time evaluation is exact and trivially testable with
 `FakeTimeProvider`.
 
 Grace period (5 min) and τ (10 min) are `QueueModuleOptions` (`HappinessGracePeriod`,
-`HappinessDecayTimeConstant`), validated positive — they are simulation tuning, not physics.
+`HappinessDecayTimeConstant`), validated by a `QueueModuleOptionsValidator` registered with
+`ValidateOnStart`: the grace period must be ≥ 0 (zero means no grace) and τ must be > 0.
+They are simulation tuning, not physics.
 
 ### D3 — Initial mood drawn by `PersonGenerator` from its existing seeded randomizer
 
@@ -79,9 +81,11 @@ seeded weights stay valid because the weight is still drawn first per person.
 ### D4 — DigitalTwin `Passenger` owns its mood and evolves it through intent-revealing methods
 
 `Passenger` gains `Happiness`, `PreferredIntensity`, `Nausea` (private-set `Rating`s) and two
-methods: `ExperienceIntensity(double intensityPercent, TimeSpan dt)` and
+methods: `ExperienceIntensity(double intensityPercent, double dtSeconds)` and
 `SufferMaxGEpisode()`. The maths lives in a stateless domain service `RiderExperienceModel`
-(pure static functions) so it can be unit-tested in isolation against the doc.
+(pure static functions) so it can be unit-tested in isolation against the doc. The step is a
+`double` in seconds, like the rest of the physics layer, which avoids a per-tick `TimeSpan`
+conversion and its 100 ns rounding of 1/120 s.
 
 - **Experienced intensity** `I = clamp(100 · |G| / MaxGForce, 0, 100)`, with
   `|G| = √(LateralG² + ForwardG²)` — the same two components the gondola already emits.
@@ -121,9 +125,9 @@ the tests are written against.
 
 ### D7 — Boarding carries the mood
 
-`IRideStore.BoardGroup` changes from `PassengerWeight[]` to a small boarding record
-(`PassengerBoarding(PassengerWeight Weight, double Happiness, double PreferredIntensity,
-double Nausea)` or simply `Passenger[]` built by the coordinator). `RideLoadingCoordinator`
+`IRideStore.BoardGroup` changes from `PassengerWeight[]` to `IReadOnlyList<Passenger>`, built
+by the coordinator. Because the aggregate now receives entities it did not create, `Ride`
+rejects a null member, the same passenger twice in one group, and a passenger already seated. `RideLoadingCoordinator`
 maps them from the extended `PersonDto`. `Passenger.OfWeight(kg)` stays for tests and
 defaults the mood to a neutral value (happiness 75, preference 75, nausea 0) so existing
 physics tests are unaffected.
