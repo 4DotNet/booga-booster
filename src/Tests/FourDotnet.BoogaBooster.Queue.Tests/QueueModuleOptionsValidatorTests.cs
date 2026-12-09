@@ -26,9 +26,9 @@ public class QueueModuleOptionsValidatorTests
     }
 
     [Theory]
-    [InlineData(0)]
+    [InlineData(-1)]
     [InlineData(-60)]
-    public void NonPositiveGracePeriod_Fails(int seconds)
+    public void NegativeGracePeriod_Fails(int seconds)
     {
         var options = new QueueModuleOptions { HappinessGracePeriod = TimeSpan.FromSeconds(seconds) };
 
@@ -36,6 +36,16 @@ public class QueueModuleOptionsValidatorTests
 
         Assert.True(result.Failed);
         Assert.Contains(nameof(QueueModuleOptions.HappinessGracePeriod), result.FailureMessage);
+    }
+
+    [Fact]
+    public void ZeroGracePeriod_IsAllowed()
+    {
+        // Zero means waiting erodes happiness from the first moment — QueueHappiness
+        // supports it, so the options agree.
+        var options = new QueueModuleOptions { HappinessGracePeriod = TimeSpan.Zero };
+
+        Assert.True(Validator.Validate(name: null, options).Succeeded);
     }
 
     [Theory]
@@ -56,13 +66,15 @@ public class QueueModuleOptionsValidatorTests
     {
         var options = new QueueModuleOptions
         {
-            HappinessGracePeriod = TimeSpan.Zero,
+            HappinessGracePeriod = TimeSpan.FromSeconds(-1),
             HappinessDecayTimeConstant = TimeSpan.Zero,
         };
 
         var result = Validator.Validate(name: null, options);
 
-        Assert.Equal(2, result.Failures!.Count());
+        Assert.True(result.Failed);
+        Assert.NotNull(result.Failures);
+        Assert.Equal(2, result.Failures.Count());
     }
 
     [Fact]

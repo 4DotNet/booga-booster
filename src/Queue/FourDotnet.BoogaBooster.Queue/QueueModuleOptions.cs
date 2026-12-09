@@ -99,7 +99,8 @@ public sealed class QueueModuleOptions
 
     /// <summary>
     /// How long a waiting guest's happiness holds at its initial value after they
-    /// join the queue, before waiting starts to erode it. Must be positive; defaults
+    /// join the queue, before waiting starts to erode it. Must not be negative (zero
+    /// means waiting erodes happiness from the first moment); defaults
     /// to five minutes — a wait most guests accept as part of a popular ride.
     /// </summary>
     public TimeSpan HappinessGracePeriod { get; set; } = TimeSpan.FromMinutes(5);

@@ -15,10 +15,10 @@ internal sealed class QueueModuleOptionsValidator : IValidateOptions<QueueModule
 
         List<string>? failures = null;
 
-        if (options.HappinessGracePeriod <= TimeSpan.Zero)
+        if (options.HappinessGracePeriod < TimeSpan.Zero)
         {
             (failures ??= []).Add(
-                $"{nameof(QueueModuleOptions.HappinessGracePeriod)} must be positive (was {options.HappinessGracePeriod}).");
+                $"{nameof(QueueModuleOptions.HappinessGracePeriod)} cannot be negative (was {options.HappinessGracePeriod}).");
         }
 
         if (options.HappinessDecayTimeConstant <= TimeSpan.Zero)
