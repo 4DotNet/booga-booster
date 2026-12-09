@@ -29,7 +29,7 @@
   },
 
   "remoteEnv": {
-    // Global .NET tools - the 4dotnet-csharp-style-guide MCP server is launched by bare name.
+    // Global .NET tools (dotnet tool install -g) are found by bare name.
     "PATH": "${containerEnv:PATH}:/home/vscode/.dotnet/tools"
   },
 
