@@ -169,7 +169,9 @@ dotnet user-secrets --project Aspire/FourDotnet.BoogaBooster.Aspire.AppHost set 
 Rules for `src/FourDotnet.BoogaBooster.App` live in its `.claude/CLAUDE.md` and are
 authoritative there: zoneless, signal-first, standalone (do **not** set `standalone: true`),
 `input()`/`output()`, `inject()`, `OnPush`, native control flow, host bindings in `host`.
-New UI work adopts **PrimeNG 22** — consult the `primeng` MCP server first.
+New UI work adopts **Angular Material 22** (`@angular/material` + `@angular/cdk`, Material 3
+theme in `src/styles.scss`) — consult the `angular-cli` MCP server first, and verify
+Material component APIs against `material.angular.dev`.
 
 ## AI tooling (Claude Code + GitHub Copilot)
 
@@ -183,8 +185,8 @@ mirrors); it must report no errors before you commit. Add MCP servers to the roo
 `.mcp.json`, never machine-locally. Hook commands must run in bash *and* PowerShell; never
 use `$CLAUDE_PROJECT_DIR` in `.claude/settings.json`.
 
-- **MCP servers:** `hexmaster-coding-standards` (authoritative for C#), `primeng`,
-  `microsoft-learn`, `blender` (drives `designs/3d/ride-design.blend`; needs `uv` and the
+- **MCP servers:** `hexmaster-coding-standards` (authoritative for C#), `angular-cli`
+  (Angular CLI MCP server: Angular docs and best practices), `microsoft-learn`, `blender` (drives `designs/3d/ride-design.blend`; needs `uv` and the
   Blender addon running).
 - **Agents:** `csharp-expert` and `angular-architect` (authors); `csharp-critic` and
   `angular-critic` (read-only reviewers — run the matching one on every change before

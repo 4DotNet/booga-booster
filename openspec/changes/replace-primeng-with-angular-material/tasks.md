@@ -28,7 +28,7 @@
 ## 5. CI review prompt and documentation
 
 - [x] 5.1 Change `.github/code-review/review-prompt.md` to name Angular Material as the mandated component library, and verify `node --test .github/code-review/publish-review.test.mjs .github/code-review/compare-reviews.test.mjs` still passes
-- [ ] 5.2 Update `CLAUDE.md` (Angular frontend section, MCP server table, agent description) and `.github/copilot-instructions.md` identically in meaning, and verify the sync script still reports no errors
+- [x] 5.2 Update `CLAUDE.md` (Angular frontend section, MCP server table, agent description) and `.github/copilot-instructions.md` identically in meaning, and verify the sync script still reports no errors
 - [ ] 5.3 Update `README.md`: the component-library section, the MCP table (`angular-cli` replaces `primeng`), the agent list, and exercise 20 rewritten as "Adopt Angular Material for real"; verify every command or path it mentions exists
 
 ## 6. In-flight OpenSpec changes

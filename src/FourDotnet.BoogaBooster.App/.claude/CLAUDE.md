@@ -65,7 +65,10 @@ You are an expert in TypeScript, Angular, and scalable web application developme
   polled HTTP. In dev, `/api/*` is proxied to the API by `proxy.conf.js`, which reads the
   Aspire-injected service-discovery env var and falls back to the API's launch-profile
   URL, `https://localhost:7069`.
-- **PrimeNG 22** + `@primeuix/themes` are installed and are the mandated component
+- **Angular Material 22** + `@angular/cdk` are installed and are the mandated component
   library, but **no component uses them yet** — the existing panels are hand-rolled. New
-  UI work should adopt PrimeNG (consult the `primeng` MCP server first).
+  UI work should adopt Angular Material (consult the `angular-cli` MCP server first, and
+  verify Material component APIs against `material.angular.dev`). The Material 3 theme in
+  `src/styles.scss` emits only `--mat-sys-*` tokens; do not add global typography or body
+  styles there.
 - Run a single spec with `npx vitest run path/to/file.spec.ts`.

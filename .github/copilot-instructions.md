@@ -116,9 +116,11 @@ signals for state (`signal`/`computed`/`update`/`set`, never `mutate`);
 `OnPush`; native control flow (`@if`/`@for`/`@switch`); host bindings in the `host`
 object, not `@HostBinding`/`@HostListener`.
 
-**PrimeNG 22** + `@primeuix/themes` are installed and are the mandated component
-library, but **no component uses them yet** — the existing panels are hand-rolled. New
-UI work should adopt PrimeNG (consult the `primeng` MCP server first).
+**Angular Material 22** + `@angular/cdk` are installed (Material 3 theme in
+`src/styles.scss`) and are the mandated component library, but **no component uses them
+yet** — the existing panels are hand-rolled. New UI work should adopt Angular Material
+(consult the `angular-cli` MCP server first, and verify Material component APIs against
+`material.angular.dev`).
 
 Telemetry arrives over **SSE** (`GET /ride/telemetry/stream`); queue and weather are
 polled HTTP. In dev, `/api/*` is proxied to the API by `proxy.conf.js`.
@@ -274,7 +276,7 @@ and `copilot mcp list` shows user-scoped servers only.
 | Server | Use it for |
 | --- | --- |
 | `hexmaster-coding-standards` | **Authoritative** for all C# and solution-design decisions. Query first, every time. Remote HTTP server (`https://standards-mcp.hexmaster.nl`); nothing to install. |
-| `primeng` | PrimeNG 22 component API, props, events, theming, accessibility. |
+| `angular-cli` | Angular CLI MCP server (`npx -y @angular/cli mcp`): Angular documentation search, best practices, workspace projects. It does not index the Angular Material component docs; use `material.angular.dev` for those. |
 | `microsoft-learn` | Official Microsoft/Azure docs and code samples. |
 | `blender` | Drives a running Blender (`designs/3d/ride-design.blend`). Needs `uv` on `PATH` and the MCP for Blender addon running in Blender. |
 
@@ -283,7 +285,7 @@ and `copilot mcp list` shows user-scoped servers only.
 Shared with Claude Code from `.claude/`; Copilot CLI and VS Code read them natively.
 
 - **Agents** — authors `csharp-expert` (C#; coding-standards and ADR-driven) and
-  `angular-architect` (Angular; zoneless, signal-first, PrimeNG-aware); read-only critics
+  `angular-architect` (Angular; zoneless, signal-first, Angular Material-based); read-only critics
   `csharp-critic` and `angular-critic` (run on every change before commit/PR);
   `api-contract-guardian` (C# DTOs ⇄ TypeScript models — both sides change together);
   `test-writer` (tests only, never production code) and `test-runner` (runs suites and
