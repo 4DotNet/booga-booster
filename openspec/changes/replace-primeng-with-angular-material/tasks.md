@@ -33,8 +33,8 @@
 
 ## 6. In-flight OpenSpec changes
 
-- [ ] 6.1 Edit `openspec/changes/passenger-happiness/` (proposal line, design D9, task 6.1) to plan `mat-progress-bar` (`MatProgressBarModule`) and the `angular-cli` MCP server (design D8), commit it as its own `docs(openspec)` commit, and verify `openspec validate passenger-happiness` passes
-- [ ] 6.2 Replace the `primeng` example in `openspec/changes/code-quality-check/design.md` with `angular-cli`, commit it separately, and verify `openspec validate code-quality-check` passes
+- [x] 6.1 Edit `openspec/changes/passenger-happiness/` (proposal line, design D9, task 6.1) to plan `mat-progress-bar` (`MatProgressBarModule`) and the `angular-cli` MCP server (design D8), commit it as its own `docs(openspec)` commit, and verify `openspec validate passenger-happiness` passes — **N/A:** `passenger-happiness` was removed from the repo (commit `cca63fa`) before this change was applied; nothing to edit
+- [x] 6.2 Replace the `primeng` example in `openspec/changes/code-quality-check/design.md` with `angular-cli`, commit it separately, and verify `openspec validate code-quality-check` passes — **N/A:** `code-quality-check` is archived (`archive/2026-12-09-code-quality-check`), which the spec excludes; archived history is left untouched
 
 ## 7. Integration check
 
