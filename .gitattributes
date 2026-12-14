@@ -1,3 +1,32 @@
-# Shell scripts run inside the Linux dev container and must keep LF line endings,
-# whatever core.autocrlf is set to on the host.
+# Line endings: LF everywhere, on every OS.
+#
+# The repo is used from Windows, Linux, macOS and the Linux dev container, often on the
+# same clone (a Windows checkout mounted into the container). Without this file, a
+# Windows git with core.autocrlf=true writes CRLF to disk and the container's git then
+# reports every file it touched as modified. `eol=lf` overrides core.autocrlf on every
+# machine: git stores LF and always checks out LF. Visual Studio, VS Code and Rider all
+# handle LF files on Windows.
+* text=auto eol=lf
+
+# Shell scripts run inside the Linux dev container and must keep LF line endings.
 *.sh text eol=lf
+
+# Windows-only scripts need CRLF to run under cmd.exe.
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Binary assets: never touch their bytes, never diff or merge them as text.
+*.blend  binary
+*.blend1 binary
+*.fbx    binary
+*.glb    binary
+*.gltf   binary
+*.png    binary
+*.jpg    binary
+*.jpeg   binary
+*.gif    binary
+*.webp   binary
+*.ico    binary
+*.pdf    binary
+*.woff   binary
+*.woff2  binary
