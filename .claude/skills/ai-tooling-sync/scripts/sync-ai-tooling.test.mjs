@@ -6,15 +6,15 @@ import path from "node:path";
 import { test } from "node:test";
 import { copilotTools, frontmatterValue, parseTools, run, splitFrontmatter } from "./sync-ai-tooling.mjs";
 
-const SERVERS = { primeng: { type: "stdio", command: "npx", args: ["-y", "@primeng/mcp"] } };
+const SERVERS = { "angular-cli": { type: "stdio", command: "npx", args: ["-y", "@angular/cli", "mcp"] } };
 
 function repo(files) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "ai-sync-"));
   const all = {
     ".mcp.json": JSON.stringify({ mcpServers: SERVERS }),
     "src/.mcp.json": JSON.stringify({ servers: SERVERS }, null, 2) + "\n",
-    "CLAUDE.md": "primeng",
-    ".github/copilot-instructions.md": "primeng",
+    "CLAUDE.md": "angular-cli",
+    ".github/copilot-instructions.md": "angular-cli",
     ...files,
   };
   for (const [rel, text] of Object.entries(all)) {
@@ -68,22 +68,22 @@ test("the Visual Studio MCP mirror is regenerated from the root", () => {
 test("agents must grant each MCP server in both vocabularies", () => {
   const agent = (tools) => ({ ".claude/agents/a.md": `---\nname: a\ndescription: d\ntools: ${tools}\n---\n` });
   const agentErrors = (root) => errors(run({ root })).filter((f) => f.area === "agents");
-  assert.deepEqual(agentErrors(repo(agent("Read, mcp__primeng__search, read, primeng/*"))), []);
-  assert.match(agentErrors(repo(agent("Read, mcp__primeng__search")))[0].message, /no primeng\/\* entry to Copilot/);
-  assert.match(agentErrors(repo(agent("Read, primeng/*")))[0].message, /no mcp__primeng__<tool> entries/);
+  assert.deepEqual(agentErrors(repo(agent("Read, mcp__angular-cli__search_documentation, read, angular-cli/*"))), []);
+  assert.match(agentErrors(repo(agent("Read, mcp__angular-cli__search_documentation")))[0].message, /no angular-cli\/\* entry to Copilot/);
+  assert.match(agentErrors(repo(agent("Read, angular-cli/*")))[0].message, /no mcp__angular-cli__<tool> entries/);
 });
 
 test("every agent gets a generated .github/agents twin in Copilot's vocabulary", () => {
   const root = repo({
     ".claude/agents/a.md":
-      "---\nname: a\ndescription: >-\n  Does a\n  thing.\ntools: Read, Write, Grep, Bash, mcp__primeng__search, read, edit, primeng/*\nmodel: sonnet\n---\n\nYou are a.\n",
+      "---\nname: a\ndescription: >-\n  Does a\n  thing.\ntools: Read, Write, Grep, Bash, mcp__angular-cli__search_documentation, read, edit, angular-cli/*\nmodel: sonnet\n---\n\nYou are a.\n",
   });
   assert.match(errors(run({ root }))[0].message, /missing Copilot mirror of .claude\/agents\/a.md/);
 
   run({ root, fix: true });
   assert.equal(
     read(root, ".github/agents/a.agent.md"),
-    '---\nname: a\ndescription: >-\n  Does a\n  thing.\ntools: ["read", "edit", "search", "execute", "primeng/*"]\n---\n\n' +
+    '---\nname: a\ndescription: >-\n  Does a\n  thing.\ntools: ["read", "edit", "search", "execute", "angular-cli/*"]\n---\n\n' +
       "<!-- Generated from .claude/agents/a.md by the ai-tooling-sync skill. Edit that file, then run sync-ai-tooling.mjs --fix. -->\n\nYou are a.\n",
   );
   assert.deepEqual(errors(run({ root })), []);
@@ -101,9 +101,9 @@ test("a Copilot-only agent is an error that --fix does not delete", () => {
 
 test("agents referencing a personal plugin's server get pointed at the project server", () => {
   const root = repo({
-    ".claude/agents/a.md": "---\nname: a\ndescription: d\ntools: mcp__plugin_ui_primeng__search, primeng/*\n---\n",
+    ".claude/agents/a.md": "---\nname: a\ndescription: d\ntools: mcp__plugin_ui_angular-cli__search_documentation, angular-cli/*\n---\n",
   });
-  assert.ok(errors(run({ root })).some((f) => /use the project server "primeng"/.test(f.message)));
+  assert.ok(errors(run({ root })).some((f) => /use the project server "angular-cli"/.test(f.message)));
 });
 
 test("every skill is mirrored to .github/skills; Copilot-only skills are reported, not deleted", () => {
@@ -150,7 +150,7 @@ test("instruction files are warned about unnamed assets", () => {
   const root = repo({ ".github/copilot-instructions.md": "nothing" });
   const [finding] = run({ root }).findings;
   assert.equal(finding.severity, "warning");
-  assert.match(finding.message, /MCP server "primeng"/);
+  assert.match(finding.message, /MCP server "angular-cli"/);
 });
 
 test("frontmatter helpers read folded scalars and tool lists", () => {

@@ -122,7 +122,7 @@ Both products read the same `.claude/agents/*.md` file, so its `tools:` line mus
 speak **both vocabularies**:
 
 ```yaml
-tools: Read, Write, Edit, Glob, Grep, Bash, mcp__primeng__get_component, mcp__primeng__search, read, edit, search, execute, primeng/*
+tools: Read, Write, Edit, Glob, Grep, Bash, mcp__angular-cli__get_best_practices, mcp__angular-cli__search_documentation, read, edit, search, execute, angular-cli/*
 ```
 
 - Claude built-ins (`Read`, `Edit`, `Bash`, …) are understood by Copilot too, but add the
