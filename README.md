@@ -383,10 +383,11 @@ centre, telemetry panels on the right. Telemetry arrives over **SSE**
 (`GET /ride/telemetry/stream`); queue and weather are polled HTTP through the dev
 proxy (`/api/*`).
 
-**PrimeNG 22** + `@primeuix/themes` are installed and are the mandated component
-library — the `angular-architect` agent consults the `primeng` MCP server before using
-one — but no component uses them yet. The existing panels are hand-rolled, so the
-first PrimeNG-based feature also gets to set the pattern.
+**Angular Material 22** + `@angular/cdk` are installed and are the mandated component
+library, with a Material 3 theme (light and dark, WCAG AA) in `src/styles.scss` — the
+`angular-architect` agent consults the `angular-cli` MCP server and the Material docs
+before using one — but no component uses them yet. The existing panels are hand-rolled,
+so the first Material-based feature also gets to set the pattern.
 
 Frontend conventions are authoritative in
 [`src/FourDotnet.BoogaBooster.App/.claude/CLAUDE.md`](src/FourDotnet.BoogaBooster.App/.claude/CLAUDE.md).
@@ -454,7 +455,7 @@ reviewed by Copilot CLI in `-p` mode against the rules in the rows above it. See
 | Server | Why it matters |
 | --- | --- |
 | **`hexmaster-coding-standards`** | **Authoritative** for all C# work: target framework, minimal-API style, CQRS and feature slices, DDD, module and folder structure, observability, testing tooling, the ADRs. A remote HTTP server (`https://standards-mcp.hexmaster.nl`), nothing to install. Query it *before* writing C#. |
-| **`primeng`** | Component API, props, events, theming and accessibility for PrimeNG 22. |
+| **`angular-cli`** | The Angular CLI's own MCP server (`npx -y @angular/cli mcp`): Angular documentation search, current best practices and the workspace's projects. It does not index the Angular Material component docs, so the agents check those on `material.angular.dev`. |
 | **`microsoft-learn`** | Official Microsoft / Azure docs and code samples. |
 
 ### Agents (`.claude/agents/`)
@@ -462,7 +463,7 @@ reviewed by Copilot CLI in `-p` mode against the rules in the rows above it. See
 - **`csharp-expert`** — any `.cs` / `.csproj` / `.slnx` work. Consults the coding-standards
   MCP server and verifies ADR compliance before writing a line.
 - **`angular-architect`** — anything under the Angular app. Zoneless, signal-first,
-  PrimeNG-aware.
+  built on Angular Material.
 - **`csharp-critic`** / **`angular-critic`** — read-only reviewers for the backend and
   the frontend. They use the CI review's severity scale (`blocking` / `major` / `minor` /
   `nit`), cite the rule behind every finding, and end with a ship / do-not-ship verdict.
@@ -649,10 +650,10 @@ Suggested loop for every one of them:
 19. **Close the docs/code terminology gap.** `docs/` says *cart*, the code says
     *gondola*. Pick one and make the repo consistent — a small, well-defined,
     surprisingly wide-reaching refactor.
-20. **Adopt PrimeNG for real.** The library is installed and mandated but unused.
-    Convert one panel to PrimeNG components, driving the whole change through the
-    `angular-architect` agent and the `primeng` MCP server — then the next feature has
-    a pattern to copy. Keep the AXE specs green.
+20. **Adopt Angular Material for real.** The library is installed, themed and mandated
+    but unused. Convert one panel to Angular Material components, driving the whole
+    change through the `angular-architect` agent and the `angular-cli` MCP server —
+    then the next feature has a pattern to copy. Keep the AXE specs green.
 
 ---
 
