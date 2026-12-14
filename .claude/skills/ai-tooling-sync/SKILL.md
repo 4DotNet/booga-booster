@@ -161,7 +161,33 @@ tools: Read, Write, Edit, Glob, Grep, Bash, mcp__primeng__get_component, mcp__pr
   4dotnet-wide tooling belongs there. Repo-specific skills (OpenSpec, git workflow,
   this one) stay out.
 
-### 6. Finish
+### 6. Hooks
+
+Hooks are rules the tool enforces, not instructions the model may ignore. One script
+serves Claude Code and every Copilot surface:
+
+| File | Read by |
+| --- | --- |
+| `.claude/hooks/<name>.mjs` | the script itself (canonical); tests in `<name>.test.mjs` next to it |
+| `.claude/settings.json` (`PreToolUse`) | Claude Code, and also Copilot CLI and VS Code's Copilot harness |
+| `.github/hooks/<name>.json` (`preToolUse`) | Copilot CLI, VS Code and the Copilot cloud agent (which reads only this) |
+
+- Wire a new hook in **both** settings files. Copilot CLI and VS Code read both, so the
+  hook runs twice there — harmless as long as both runs make the same decision.
+- The script must accept both payload shapes (`tool_name`/`tool_input` and
+  `toolName`/`toolArgs`, including `apply_patch` patches), deny with exit code 2 and a
+  decision object both tools understand, and allow anything it cannot parse.
+- Copilot **fails closed** when a hook command errors, so hook commands must run in bash
+  *and* PowerShell; never use `$CLAUDE_PROJECT_DIR` in `.claude/settings.json`.
+- Existing hook: `physics-guard` (test: `node --test .claude/hooks/physics-guard.test.mjs`).
+
+### 7. Copilot CLI first run
+
+Start Copilot CLI interactively once in the repo and trust the folder. Workspace
+configuration (`.mcp.json`) is only loaded for trusted folders — until then
+`copilot mcp list` shows user-scoped servers only.
+
+### 8. Finish
 
 1. The script reports `AI tooling is in sync.` (or only warnings you have consciously
    accepted — say which and why).

@@ -53,3 +53,19 @@ You are an expert in TypeScript, Angular, and scalable web application developme
 - Design services around a single responsibility
 - Use the `providedIn: 'root'` option for singleton services
 - Use the `inject()` function instead of constructor injection
+
+## This app in BoogaBooster
+
+- Standalone, **zoneless** (no zone.js polyfill), signal-first Angular 22. Vitest for
+  tests (with `axe-core` a11y specs, `*.a11y.spec.ts`), Prettier configured, Three.js for
+  the 3D ride visualization.
+- It **is** part of the Aspire graph (`AddViteApp`), so `dotnet run` on the AppHost starts
+  it too; it can also run standalone with `npm start`. Package manager: **npm 11**.
+- Telemetry arrives over **SSE** (`GET /ride/telemetry/stream`); queue and weather are
+  polled HTTP. In dev, `/api/*` is proxied to the API by `proxy.conf.js`, which reads the
+  Aspire-injected service-discovery env var and falls back to the API's launch-profile
+  URL, `https://localhost:7069`.
+- **PrimeNG 22** + `@primeuix/themes` are installed and are the mandated component
+  library, but **no component uses them yet** — the existing panels are hand-rolled. New
+  UI work should adopt PrimeNG (consult the `primeng` MCP server first).
+- Run a single spec with `npx vitest run path/to/file.spec.ts`.
