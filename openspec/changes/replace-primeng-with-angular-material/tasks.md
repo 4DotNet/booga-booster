@@ -3,8 +3,8 @@
 ## 1. Swap the dependencies
 
 - [x] 1.1 Remove `primeng` and `@primeuix/themes` from `src/FourDotnet.BoogaBooster.App/package.json` (`npm uninstall`), and verify `package-lock.json` no longer contains either package and `npm run build` still succeeds
-- [ ] 1.2 Run `ng add @angular/material` (design D1), and verify `@angular/material` and `@angular/cdk` resolve to the same major version as `@angular/core` in `package-lock.json`, and that no `zone.js` dependency, polyfill or `provideZoneChangeDetection` was added
-- [ ] 1.3 Revert the schematic's global side effects (font `<link>`s in `index.html`, `mat-typography` on `<body>`, `html, body` rules in `styles.scss`) per design D1/D3, and verify with `git diff` that `index.html` is unchanged and no component, template or component stylesheet changed
+- [x] 1.2 Run `ng add @angular/material` (design D1), and verify `@angular/material` and `@angular/cdk` resolve to the same major version as `@angular/core` in `package-lock.json`, and that no `zone.js` dependency, polyfill or `provideZoneChangeDetection` was added
+- [x] 1.3 Revert the schematic's global side effects (font `<link>`s in `index.html`, `mat-typography` on `<body>`, `html, body` rules in `styles.scss`) per design D1/D3, and verify with `git diff` that `index.html` is unchanged and no component, template or component stylesheet changed
 
 ## 2. Theme
 
