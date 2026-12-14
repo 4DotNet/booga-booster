@@ -86,7 +86,8 @@ context unless you read it yourself.
   standalone components without `standalone: true`, signals (`signal`/`computed`/
   `update`/`set`, never `mutate`), `input()`/`output()` functions, `inject()` over
   constructor injection, `OnPush`, native control flow, host bindings in the `host`
-  object, PrimeNG as the mandated component library, AXE / WCAG AA accessibility.
+  object, Angular Material as the mandated component library, AXE / WCAG AA
+  accessibility.
 
 **For any behavioural change**
 
