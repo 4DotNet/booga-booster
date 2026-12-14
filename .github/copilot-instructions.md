@@ -132,6 +132,12 @@ specification the physics code and its tests are written against** — read the 
 doc before changing anything in `DigitalTwin/Domain`.
 `docs/appendix-parameters.md` carries the baseline values and a sanity check.
 
+**No magic numbers in the physics** — every constant lives in
+`DigitalTwin/Domain/RideParameters.cs`. The `physics-guard` hook enforces this: an edit
+adding a numeric literal (other than `0`, `1`, `2`, `0.5`) to
+`src/DigitalTwin/**/Domain/*.cs` outside `RideParameters.cs` is denied. Add a named
+constant there and reference it instead.
+
 **Terminology:** `docs/` says *cart*, the code says **gondola**. Same thing; use
 *gondola* in code.
 
@@ -313,5 +319,10 @@ mirrors the root `.mcp.json` (with a `servers` key). It is generated — edit th
   `mcp__server__tool` *and* `read`/`execute`/`server/*`), using the server names from
   `.mcp.json`. Unknown names are ignored by both tools; omitting one leaves the agent
   tool-less in that tool.
+- **Hook** → script in `.claude/hooks/` (canonical, e.g. `physics-guard.mjs` + its
+  `node --test` file), wired in **both** `.claude/settings.json` (Claude Code; Copilot CLI
+  and VS Code read it too) and `.github/hooks/<name>.json` (Copilot, incl. the cloud
+  agent). Copilot fails closed if a hook command errors, so commands must run in bash and
+  PowerShell — no `$CLAUDE_PROJECT_DIR`.
 - **After any of the above** → follow the `ai-tooling-sync` skill and run
   `node .claude/skills/ai-tooling-sync/scripts/sync-ai-tooling.mjs` (`--fix` regenerates the mirrors). It must report no errors.

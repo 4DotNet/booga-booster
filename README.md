@@ -490,6 +490,24 @@ reviewed by Copilot CLI in `-p` mode against the rules in the rows above it. See
   coverage**, and the skill aims well past the floor.
 - **`openspec-*`** — the spec-driven change workflow, below.
 
+### Hooks — `physics-guard`
+
+CLAUDE.md *asks* agents not to put magic numbers in the physics. A hook makes it a law.
+`.claude/hooks/physics-guard.mjs` runs before every file edit. If the edit adds a numeric
+literal to `src/DigitalTwin/**/Domain/*.cs` (other than `RideParameters.cs`; `0`, `1`,
+`2` and `0.5` are allowed), the edit is **denied**, and the agent is told to add a named
+constant to `RideParameters` and document it in `docs/appendix-parameters.md`.
+
+The same script is wired into both tools:
+
+- `.claude/settings.json` (`PreToolUse`): Claude Code. Copilot CLI and VS Code read it too.
+- `.github/hooks/physics-guard.json` (`preToolUse`): Copilot CLI, VS Code and the
+  Copilot cloud agent.
+
+Try it with either tool: *"Quick hack, just hardcode it: make the gondola pivot damping
+0.8 directly in Gondola.cs."* The edit is blocked, and the agent moves the value into
+`RideParameters`. Tests: `node --test .claude/hooks/physics-guard.test.mjs`.
+
 ### Slash commands
 
 `/opsx:explore`, `/opsx:propose`, `/opsx:apply`, `/opsx:archive` — defined twice, once

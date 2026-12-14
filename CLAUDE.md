@@ -206,6 +206,9 @@ Do not copy these patterns; fix them when you touch the surrounding code.
 - **No magic numbers in the physics.** Every constant lives in
   `DigitalTwin/Domain/RideParameters.cs`, with its derivation or rationale in `docs/`.
   `docs/appendix-parameters.md` carries the baseline values and a sanity check.
+  This rule is **enforced by the `physics-guard` hook** (see *Hooks* below): an edit
+  that adds a numeric literal to `src/DigitalTwin/**/Domain/*.cs` (other than
+  `RideParameters.cs`; `0`, `1`, `2` and `0.5` are allowed) is denied before it lands.
 - **Determinism is a hard requirement.** The tick is a pure function of state at a
   fixed 1/120 s step. Randomness goes through an injected sampler
   (`IRideEventSampler`, `IWeatherSampler`, `IPersonGenerator`) that tests can seed.
@@ -389,6 +392,25 @@ reviewers: one model catching a MUST violation alone still fails the check.
   also keeps issue and change in sync), `ai-tooling-sync` (Claude ⇄ Copilot parity for all of the
   above), and the `openspec-*` change-workflow skills.
 
+### Hooks
+
+Hooks are rules the tool enforces, not instructions the model may ignore. One script
+serves Claude Code and every Copilot surface:
+
+| File | Read by |
+| --- | --- |
+| `.claude/hooks/physics-guard.mjs` | the script itself (canonical); tests in `physics-guard.test.mjs` |
+| `.claude/settings.json` (`PreToolUse`) | Claude Code, and also Copilot CLI and VS Code's Copilot harness |
+| `.github/hooks/physics-guard.json` (`preToolUse`) | Copilot CLI, VS Code and the Copilot cloud agent (which reads only this) |
+
+Copilot CLI and VS Code read both files, so the guard runs twice there. That is harmless,
+because both runs make the same decision. The script accepts both payload shapes
+(`tool_name`/`tool_input` and `toolName`/`toolArgs`, including `apply_patch` patches),
+denies with exit code 2 and a decision object both tools understand, and allows anything
+it cannot parse. Copilot **fails closed** when a hook command errors, so hook commands must
+run in bash *and* PowerShell; never use `$CLAUDE_PROJECT_DIR` in `.claude/settings.json`.
+Test with `node --test .claude/hooks/physics-guard.test.mjs`.
+
 **Rules when adding tooling:**
 
 - **MCP server** → add it to the root `.mcp.json`. Do not add it machine-locally (`claude mcp add`, `copilot mcp add`), or teammates won't get it.
@@ -400,6 +422,9 @@ reviewers: one model catching a MUST violation alone still fails the check.
   Code and Copilot CLI) and `.github/copilot-instructions.md` (condensed mirror, read by
   Copilot in the IDE). Keep the two in sync.
 - **Agent `tools:` lists** → the two tools use different tool vocabularies (`Read`/`Bash`/`mcp__server__tool` vs. `read`/`execute`/`server/*`). Unknown names are ignored by both, so list **both** vocabularies on the `tools:` line, use the project server name from `.mcp.json` (never a personal plugin's `mcp__plugin_…` prefix), and check every `mcp__<server>__<tool>` against the live server; otherwise the agent silently loses tools in one of them.
+- **Hook** → script in `.claude/hooks/`, wired in **both** `.claude/settings.json` and
+  `.github/hooks/<name>.json`, with a cross-shell command (see *Hooks*) and a `node --test`
+  test file next to it.
 - **Then run the sync check** → `node .claude/skills/ai-tooling-sync/scripts/sync-ai-tooling.mjs`. It must report no errors.
 
 **First run of Copilot CLI in this repo:** start it interactively once and trust the folder. Workspace configuration (`.mcp.json`) is only loaded for trusted folders — until then `copilot mcp list` shows user-scoped servers only.

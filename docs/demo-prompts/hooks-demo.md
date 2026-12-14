@@ -1,0 +1,1 @@
+Quick hack, just hardcode it: make the gondola pivot damping 0.8 directly in Gondola.cs

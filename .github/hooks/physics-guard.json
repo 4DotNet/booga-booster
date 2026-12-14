@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      {
+        "type": "command",
+        "matcher": "edit|create|str_replace_editor|apply_patch",
+        "bash": "node .claude/hooks/physics-guard.mjs",
+        "powershell": "node .claude/hooks/physics-guard.mjs",
+        "cwd": ".",
+        "timeoutSec": 15
+      }
+    ]
+  }
+}
