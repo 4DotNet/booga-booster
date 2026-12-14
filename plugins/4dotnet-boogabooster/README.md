@@ -5,7 +5,9 @@ Plugin bundling the development tooling for BoogaBooster-style projects. Works w
 `.claude-plugin/plugin.json` manifest.
 
 - **Agents**
-  - `angular-architect` — zoneless, signal-first, PrimeNG-based Angular work
+  - `angular-architect` — zoneless, signal-first Angular work on Angular Material; it
+    uses the Angular CLI MCP server (`angular-cli`: `npx -y @angular/cli mcp`), which the
+    project registers in its own `.mcp.json`
   - `csharp-expert` — C# / .NET backend work, ADR-compliant, coding-standards driven
 - **Skills**
   - `dto-organization` — enforces DTO placement in module Abstractions projects

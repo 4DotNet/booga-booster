@@ -14,14 +14,14 @@
 
 ## 3. MCP server
 
-- [ ] 3.1 Start the Angular CLI MCP server (`npx -y @angular/cli mcp`) and list its tools, and record the documentation tool names to grant (design D4); verify whether it answers Angular Material component questions and note the result for 4.1
-- [ ] 3.2 Replace `primeng` with `angular-cli` in the root `.mcp.json`, run `node .claude/skills/ai-tooling-sync/scripts/sync-ai-tooling.mjs --fix`, and verify `src/.mcp.json` mirrors it and the plugin `.mcp.json` is unchanged
+- [x] 3.1 Start the Angular CLI MCP server (`npx -y @angular/cli mcp`) and list its tools, and record the documentation tool names to grant (design D4); verify whether it answers Angular Material component questions and note the result for 4.1
+- [x] 3.2 Replace `primeng` with `angular-cli` in the root `.mcp.json`, run `node .claude/skills/ai-tooling-sync/scripts/sync-ai-tooling.mjs --fix`, and verify `src/.mcp.json` mirrors it and the plugin `.mcp.json` is unchanged
 
 ## 4. Agents, skills and plugin
 
-- [ ] 4.1 Rewrite `.claude/agents/angular-architect.md` for Angular Material: description, project facts, section 4 ("Angular Material via the angular-cli MCP server"), the workflow and report steps, and the `tools:` line (`mcp__angular-cli__<tool>` entries from 3.1 plus `angular-cli/*`); verify no PrimeNG reference remains in the file
-- [ ] 4.2 Make the same change to `.claude/agents/angular-critic.md` (library facts, the MCP consultation step, the "Angular Material" review category replacing "PrimeNG", the rule and report lines, `tools:`), and verify no PrimeNG reference remains
-- [ ] 4.3 Copy the new `angular-architect` into `plugins/4dotnet-boogabooster/agents/angular-architect.md`, update `plugins/4dotnet-boogabooster/README.md`, and bump `plugin.json` `1.4.1` → `1.5.0` (design D7); verify the plugin agent is identical to the repo agent
+- [x] 4.1 Rewrite `.claude/agents/angular-architect.md` for Angular Material: description, project facts, section 4 ("Angular Material via the angular-cli MCP server"), the workflow and report steps, and the `tools:` line (`mcp__angular-cli__<tool>` entries from 3.1 plus `angular-cli/*`); verify no PrimeNG reference remains in the file
+- [x] 4.2 Make the same change to `.claude/agents/angular-critic.md` (library facts, the MCP consultation step, the "Angular Material" review category replacing "PrimeNG", the rule and report lines, `tools:`), and verify no PrimeNG reference remains
+- [x] 4.3 Copy the new `angular-architect` into `plugins/4dotnet-boogabooster/agents/angular-architect.md`, update `plugins/4dotnet-boogabooster/README.md`, and bump `plugin.json` `1.4.1` → `1.5.0` (design D7); verify the plugin agent is identical to the repo agent
 - [ ] 4.4 Replace the `primeng` example server in `.claude/skills/ai-tooling-sync/SKILL.md` and `scripts/sync-ai-tooling.test.mjs` with `angular-cli` (design D6), and verify `node --test .claude/skills/ai-tooling-sync/scripts/sync-ai-tooling.test.mjs` passes
 - [ ] 4.5 Run `node .claude/skills/ai-tooling-sync/scripts/sync-ai-tooling.mjs --fix` and then without `--fix`, and verify it reports no errors and `.github/agents/angular-*.agent.md` and `.github/skills/ai-tooling-sync/` were regenerated
 

@@ -4,12 +4,13 @@
       "type": "http",
       "url": "https://standards-mcp.hexmaster.nl"
     },
-    "primeng": {
+    "angular-cli": {
       "type": "stdio",
       "command": "npx",
       "args": [
         "-y",
-        "@primeng/mcp"
+        "@angular/cli",
+        "mcp"
       ]
     },
     "microsoft-learn": {
