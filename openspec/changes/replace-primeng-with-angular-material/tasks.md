@@ -8,8 +8,8 @@
 
 ## 2. Theme
 
-- [ ] 2.1 Define the Material 3 theme in `src/styles.scss` (`color-scheme: light dark`, `mat.theme` with a prebuilt palette, no typography; design D2), and verify the built app defines `--mat-sys-*` custom properties on the root in both schemes (browser devtools with light and dark OS preference)
-- [ ] 2.2 Check the text colour pairs (`on-surface`/`surface`, `on-primary`/`primary`, `on-surface-variant`/`surface`) in both schemes against WCAG AA (≥ 4.5:1, design D5), adjust the palette if any pair fails, and record the measured ratios for the PR description
+- [x] 2.1 Define the Material 3 theme in `src/styles.scss` (`color-scheme: light dark`, `mat.theme` with a prebuilt palette, no typography; design D2), and verify the built app defines `--mat-sys-*` custom properties on the root in both schemes (browser devtools with light and dark OS preference)
+- [x] 2.2 Check the text colour pairs (`on-surface`/`surface`, `on-primary`/`primary`, `on-surface-variant`/`surface`) in both schemes against WCAG AA (≥ 4.5:1, design D5), adjust the palette if any pair fails, and record the measured ratios for the PR description
 - [ ] 2.3 Run `npm run build` and `npm test` (all `*.a11y.spec.ts` included), and take before/after screenshots of the dashboard to verify the panels render unchanged
 
 ## 3. MCP server

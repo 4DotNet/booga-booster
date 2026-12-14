@@ -1,4 +1,24 @@
 /* You can add global styles to this file, and also import other style files */
+@use '@angular/material' as mat;
+
+/*
+ * Angular Material 3 theme. `mat.theme` only emits the `--mat-sys-*` system tokens;
+ * the existing dashboard panels never read them. `light-dark()` in those tokens picks
+ * the scheme from the user's OS preference through `color-scheme`. Typography is
+ * deliberately omitted so no panel's font changes.
+ */
+html {
+  color-scheme: light dark;
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$azure-palette,
+        tertiary: mat.$blue-palette,
+      ),
+      density: 0,
+    )
+  );
+}
 
 :root {
   --bb-font-family: "Saira", sans-serif;
