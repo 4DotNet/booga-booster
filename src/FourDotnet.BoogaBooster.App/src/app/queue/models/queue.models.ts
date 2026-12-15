@@ -1,4 +1,8 @@
-/** Raw wire shape returned by `GET /rides/{rideId}/queue`. */
+/**
+ * Raw wire shape returned by `GET /rides/{rideId}/queue`. A deliberate subset:
+ * the server also sends `groups`, `singleRiders` and `totalPeopleWaiting`,
+ * which the panel does not read.
+ */
 export interface QueueStatusDto {
   readonly rideId: string;
   readonly groupCount: number;

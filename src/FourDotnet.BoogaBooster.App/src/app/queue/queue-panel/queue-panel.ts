@@ -4,9 +4,10 @@ import { QueueStateService } from '../state/queue-state.service';
 
 /**
  * Left-rail queue panel: at-a-glance counts of the groups queued, the people
- * waiting in them and the single riders waiting for the ride. Read-only — there is nothing to command here, only
- * the current counts from the poll. The worded summary lives in a polite
- * live region so operators hear updates as new arrivals land.
+ * waiting in them and the single riders waiting for the ride. Read-only —
+ * there is nothing to command here, only the current counts from the poll.
+ * The worded summary lives in a polite live region so operators hear updates
+ * as new arrivals land.
  */
 @Component({
   selector: 'bb-queue-panel',
