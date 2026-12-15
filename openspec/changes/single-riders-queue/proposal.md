@@ -21,9 +21,8 @@ The ride loads by whole groups only: a group boards just when `ceil(N/2)` **empt
 
 ### Modified Capabilities
 
-<!-- None. openspec/specs/ has no published baseline capabilities yet, so the
-     changes to the group-loading procedure and the queue status contract are
-     described as part of the two new capabilities above rather than as deltas. -->
+- `gondola-boarding`: an odd group member still boards alone and is never paired with another group, but a single rider may later take the seat beside them.
+- `ride-loading`: free capacity in whole empty gondolas, and "the ride is full", now apply to **groups**; the same pass then tops up the remaining free seats with single riders.
 
 ## Impact
 

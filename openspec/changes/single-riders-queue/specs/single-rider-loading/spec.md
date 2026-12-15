@@ -57,6 +57,20 @@ For single riders only, the rule that members of different parties never share a
 - **WHEN** a gondola holds a single rider and its other seat is free, and a group of two is waiting
 - **THEN** the group is not seated in that gondola and needs an empty gondola instead
 
+### Requirement: Single riders fill seats beside a lone rider first
+
+When the top-up seats single riders, it SHALL first fill the free seats beside a lone rider — seats in gondolas that already hold exactly one passenger — and only then use entirely empty gondolas, seating single riders two per empty gondola with an odd final rider alone. Which half-occupied or empty gondolas are used MAY be chosen at random; within that order, no single rider SHALL take a seat in an empty gondola while a seat beside a lone rider is still free. This keeps empty gondolas whole for groups that may still arrive during the same load.
+
+#### Scenario: A single rider takes the seat beside a lone rider before an empty gondola
+
+- **WHEN** one gondola holds a lone rider, another gondola is empty, and one single rider is waiting
+- **THEN** the single rider is seated beside the lone rider and the empty gondola stays empty
+
+#### Scenario: Remaining single riders pair up in empty gondolas
+
+- **WHEN** every seat beside a lone rider is taken and three single riders are still to be seated with at least two empty gondolas free
+- **THEN** two of them share one empty gondola and the third is seated alone in a second empty gondola
+
 ### Requirement: The top-up fills every remaining free seat it can
 
 The top-up SHALL seat as many individuals as there are unoccupied seats on the ride, taking them from the front of the single-riders queue in arrival order. Every individual seated SHALL be removed from the single-riders queue.

@@ -78,7 +78,8 @@
 
 Every scenario in this change's two specs is implemented and covered by a test. Comparing them with the
 **published** baseline in `openspec/specs/` (which `proposal.md` assumed did not exist yet) turned up
-statements that are no longer literally true and should become `MODIFIED` deltas before archiving:
+statements that are no longer literally true. They are now covered by `MODIFIED` deltas in
+`specs/gondola-boarding/` and `specs/ride-loading/`:
 
 - `ride-loading` — *The ride is full when no group in the look-ahead window fits*: the coordinator no
   longer stops there; it carries on into the single-rider top-up. "Full" now means full **for groups**.
@@ -86,7 +87,8 @@ statements that are no longer literally true and should become `MODIFIED` deltas
   riders use a second measure, every unoccupied seat (`FreeSeatCount`).
 - `gondola-boarding` — *An odd group member boards alone* ("who rides alone"): the member still boards
   alone, but a single rider may later be seated beside them, so riding alone is no longer guaranteed.
-- `ride-queue` — the queue status now also reports the single-riders line.
+- `ride-queue` needs no delta: it does not describe the status payload, and a party of one stays a
+  group in the group queue.
 
 Behaviour worth knowing that the specs leave open:
 
@@ -94,10 +96,13 @@ Behaviour worth knowing that the specs leave open:
   rider (group loading stops at "no empty gondola", the top-up then fills that seat).
 - A seating failure returns the taken riders to the front of the line **and** fails the pass (the
   exception propagates to the simulation loop, which logs it), mirroring a failed group boarding.
-- Production seat selection is random (as the design specifies), so when fewer singles are waiting than
-  there are free seats, a single may take a seat in a whole empty gondola that a group arriving later in
-  the same load could otherwise have used. Preferring seats beside a lone rider first would avoid this;
-  left as a follow-up.
-- Telemetry: the loading-pass span gains `ride.single_riders.seated` and the fill span
-  `queue.single_riders.added`; seated singles count toward `boogabooster.ride.passengers.boarded`, while
-  `boogabooster.queue.people.queued` keeps counting people in groups only.
+- Seat selection was first implemented as uniformly random per seat, which could put a single into an
+  empty gondola while the seat beside a lone rider stayed free. After review it now fills the seats beside
+  a lone rider first and randomizes only which gondolas (requirement "Single riders fill seats beside a
+  lone rider first", design decision 3).
+- Telemetry: the loading-pass span gains `ride.single_riders.seated`, the fill span
+  `queue.single_riders.added` and the queue-status span `queue.single_riders.waiting`; a new counter
+  `boogabooster.queue.single_riders.queued` counts lone arrivals; seated singles count toward
+  `boogabooster.ride.passengers.boarded`, while `boogabooster.queue.people.queued` counts people in groups
+  only.
+- 11.1 (live run through Aspire) was **not** performed in this session; it is left for a manual check.
