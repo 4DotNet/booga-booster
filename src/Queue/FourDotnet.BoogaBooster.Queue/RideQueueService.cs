@@ -103,7 +103,8 @@ internal sealed class RideQueueService : IRideQueueService
         var queue = _store.Find(rideId);
         if (queue is null)
         {
-            return new GetQueueStatusResponse(rideId, GroupCount: 0, PeopleWaiting: 0, Groups: []);
+            return new GetQueueStatusResponse(
+                rideId, GroupCount: 0, PeopleWaiting: 0, Groups: [], SingleRidersWaiting: 0, SingleRiders: []);
         }
 
         var groups = queue.SnapshotGroups()
@@ -114,7 +115,9 @@ internal sealed class RideQueueService : IRideQueueService
             rideId,
             GroupCount: groups.Length,
             PeopleWaiting: groups.Sum(g => g.Size),
-            Groups: groups);
+            Groups: groups,
+            SingleRidersWaiting: 0,
+            SingleRiders: []);
     }
 
     public Task<QueuedGroupDto?> TakeGroupAsync(
@@ -140,6 +143,15 @@ internal sealed class RideQueueService : IRideQueueService
 
         return Task.FromResult<QueuedGroupDto?>(ToDto(removed));
     }
+
+    public Task<PersonDto> EnqueueSingleRiderAsync(Guid rideId, CancellationToken cancellationToken) =>
+        throw new NotImplementedException();
+
+    public Task<IReadOnlyList<PersonDto>> TakeSingleRidersAsync(Guid rideId, int count, CancellationToken cancellationToken) =>
+        throw new NotImplementedException();
+
+    public Task RequeueSingleRidersAsync(Guid rideId, IReadOnlyList<PersonDto> people, CancellationToken cancellationToken) =>
+        throw new NotImplementedException();
 
     private static QueuedGroupDto ToDto(QueuedGroup group)
     {
