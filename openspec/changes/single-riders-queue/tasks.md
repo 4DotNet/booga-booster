@@ -35,7 +35,7 @@
 - [x] 6.1 Add `SingleRiderQueueTests`: arrival order, `TakeUpTo` for fewer/more/zero/empty, capacity refusal, `RequeueFront` ordering, and validation on construction.
 - [x] 6.2 Extend `RideQueueServiceTests`: enqueueing a single rider publishes `single-rider-queued`, taking returns and removes from the front, requeueing restores the front, and `GetStatus` reports both lines with group counts unaffected by singles.
 - [x] 6.3 Extend the filler tests: individuals are added each cycle within bounds, worst weather adds none, the singles capacity stops the stream early, and group arrivals are unchanged with the singles stream enabled (seeded `RandomSeed` for determinism).
-- [ ] 6.4 Run `dotnet test` for the Queue tests and confirm the module stays at or above 80% line coverage.
+- [x] 6.4 Run `dotnet test` for the Queue tests and confirm the module stays at or above 80% line coverage.
 
 ## 7. DigitalTwin domain — free seats and stranger pairing
 
