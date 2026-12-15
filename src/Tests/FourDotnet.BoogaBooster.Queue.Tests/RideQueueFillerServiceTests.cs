@@ -375,4 +375,145 @@ public sealed class RideQueueFillerServiceTests
             await filler.StopAsync(CancellationToken.None);
         }
     }
+
+    // --- Single-riders arrival stream (spec: single-riders-queue) ---
+
+    private static QueueModuleOptions SinglesOptionsFor(
+        Guid rideId,
+        int minSingles,
+        int maxSingles,
+        int maxSinglesQueue = 200,
+        int minGroups = 4,
+        int maxGroups = 8)
+    {
+        var options = OptionsFor(rideId, min: minGroups, max: maxGroups, maxQueue: 500);
+        options.MinSingleArrivalsPerCycle = minSingles;
+        options.MaxSingleArrivalsPerCycle = maxSingles;
+        options.MaxSingleRiderQueueLength = maxSinglesQueue;
+        return options;
+    }
+
+    [Fact]
+    public async Task FillCycle_AddsIndividualsWithinTheConfiguredBounds_EveryCycle()
+    {
+        var rideId = Guid.NewGuid();
+        var (filler, store, publisher) = Create(SinglesOptionsFor(rideId, minSingles: 1, maxSingles: 3));
+
+        await filler.RunFillCycleAsync(CancellationToken.None);
+        var afterFirst = store.FindSingles(rideId)!.PeopleWaiting;
+        await filler.RunFillCycleAsync(CancellationToken.None);
+        var afterSecond = store.FindSingles(rideId)!.PeopleWaiting;
+
+        Assert.InRange(afterFirst, 1, 3);
+        Assert.InRange(afterSecond - afterFirst, 1, 3);
+        publisher.Verify(
+            p => p.PublishAsync(It.IsAny<SingleRiderQueuedIntegrationEvent>(), It.IsAny<CancellationToken>()),
+            Times.Exactly(afterSecond));
+    }
+
+    [Fact]
+    public async Task FillCycle_InTheBestWeather_AddsThePlannedNumberOfIndividuals()
+    {
+        var rideId = Guid.NewGuid();
+        var (filler, store, _) = Create(SinglesOptionsFor(rideId, minSingles: 2, maxSingles: 2), WeatherAt(1.0));
+
+        await filler.RunFillCycleAsync(CancellationToken.None);
+
+        Assert.Equal(2, store.FindSingles(rideId)!.PeopleWaiting);
+    }
+
+    [Fact]
+    public async Task FillCycle_InTheWorstWeather_AddsNoIndividuals()
+    {
+        var rideId = Guid.NewGuid();
+        var (filler, store, publisher) = Create(SinglesOptionsFor(rideId, minSingles: 3, maxSingles: 3), WeatherAt(0.0));
+
+        await filler.RunFillCycleAsync(CancellationToken.None);
+
+        Assert.Null(store.FindSingles(rideId));
+        publisher.Verify(
+            p => p.PublishAsync(It.IsAny<SingleRiderQueuedIntegrationEvent>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task FillCycle_StopsTheSinglesStreamAtItsCapacity_AndDropsTheRest()
+    {
+        var rideId = Guid.NewGuid();
+        var (filler, store, publisher) = Create(
+            SinglesOptionsFor(rideId, minSingles: 3, maxSingles: 3, maxSinglesQueue: 2));
+
+        await filler.RunFillCycleAsync(CancellationToken.None);
+        await filler.RunFillCycleAsync(CancellationToken.None);
+
+        Assert.Equal(2, store.FindSingles(rideId)!.PeopleWaiting);
+        publisher.Verify(
+            p => p.PublishAsync(It.IsAny<SingleRiderQueuedIntegrationEvent>(), It.IsAny<CancellationToken>()),
+            Times.Exactly(2));
+    }
+
+    [Fact]
+    public async Task FillCycle_AFullSinglesLine_DoesNotBlockGroupArrivals()
+    {
+        var rideId = Guid.NewGuid();
+        var (filler, store, _) = Create(SinglesOptionsFor(rideId, minSingles: 1, maxSingles: 1, maxSinglesQueue: 1));
+        store.GetOrCreateSingles(rideId).Enqueue(QueueTestData.Person(number: 999));
+
+        await filler.RunFillCycleAsync(CancellationToken.None);
+
+        Assert.InRange(store.Find(rideId)!.PeopleWaiting, 4, 8);
+        Assert.Equal(1, store.FindSingles(rideId)!.PeopleWaiting);
+    }
+
+    [Fact]
+    public async Task FillCycle_AFullGroupQueue_DoesNotBlockSingleRiders()
+    {
+        var rideId = Guid.NewGuid();
+        var options = SinglesOptionsFor(rideId, minSingles: 2, maxSingles: 2);
+        options.MaxQueueLength = 4;
+        var (filler, store, _) = Create(options);
+        store.GetOrCreate(rideId).Enqueue(QueueTestData.Group(4));
+
+        await filler.RunFillCycleAsync(CancellationToken.None);
+
+        Assert.Equal(4, store.Find(rideId)!.PeopleWaiting);
+        Assert.Equal(2, store.FindSingles(rideId)!.PeopleWaiting);
+    }
+
+    [Fact]
+    public async Task FillCycle_WithNoGroupArrivals_StillFillsTheSinglesLine()
+    {
+        var rideId = Guid.NewGuid();
+        var (filler, store, _) = Create(
+            SinglesOptionsFor(rideId, minSingles: 2, maxSingles: 2, minGroups: 0, maxGroups: 0));
+
+        await filler.RunFillCycleAsync(CancellationToken.None);
+
+        Assert.Null(store.Find(rideId));
+        Assert.Equal(2, store.FindSingles(rideId)!.PeopleWaiting);
+    }
+
+    [Theory]
+    [InlineData(123)]
+    [InlineData(4242)]
+    [InlineData(90210)]
+    public async Task FillCycle_GroupArrivalsAreTheSame_WithOrWithoutTheSinglesStream(int seed)
+    {
+        var rideId = Guid.NewGuid();
+        var withoutSingles = SinglesOptionsFor(rideId, minSingles: 0, maxSingles: 0);
+        withoutSingles.RandomSeed = seed;
+        var withSingles = SinglesOptionsFor(rideId, minSingles: 1, maxSingles: 3);
+        withSingles.RandomSeed = seed;
+        var (baseline, baselineStore, _) = Create(withoutSingles);
+        var (filler, store, _) = Create(withSingles);
+
+        await baseline.RunFillCycleAsync(CancellationToken.None);
+        await filler.RunFillCycleAsync(CancellationToken.None);
+
+        Assert.Equal(
+            baselineStore.Find(rideId)!.SnapshotGroups().Select(g => g.Size),
+            store.Find(rideId)!.SnapshotGroups().Select(g => g.Size));
+        Assert.Null(baselineStore.FindSingles(rideId));
+        Assert.InRange(store.FindSingles(rideId)!.PeopleWaiting, 1, 3);
+    }
 }
