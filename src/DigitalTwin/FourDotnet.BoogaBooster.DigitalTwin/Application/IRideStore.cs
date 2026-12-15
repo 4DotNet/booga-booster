@@ -69,7 +69,8 @@ public interface IRideStore
 
     /// <summary>
     /// Seats individual single riders (idle/loading only), each into a distinct free
-    /// seat chosen at random — including the seat beside a stranger. All riders are
+    /// seat — the seats beside a lone rider first, then pairs in empty gondolas, with
+    /// the gondolas chosen at random. All riders are
     /// seated or, when there are more riders than free seats, the domain rejects the
     /// call and nobody is. Each rider's natural restraint-close delay is drawn from
     /// the sampler.

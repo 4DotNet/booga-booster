@@ -18,9 +18,9 @@ public interface IRideEventSampler
     /// <summary>
     /// A random selection of <paramref name="count"/> distinct positions in the range
     /// <c>[0, <paramref name="total"/>)</c> — used to choose which of the currently
-    /// empty gondolas a boarding group takes, and which free seats single riders
-    /// take, so a passenger grabs a random gondola or seat and load spreads
-    /// unpredictably across the mill. The returned positions are
+    /// empty gondolas a boarding group takes, and which half-occupied and empty
+    /// gondolas single riders take, so a passenger grabs a random gondola and load
+    /// spreads unpredictably across the mill. The returned positions are
     /// distinct and each is a valid index into a list of <paramref name="total"/> items.
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException">

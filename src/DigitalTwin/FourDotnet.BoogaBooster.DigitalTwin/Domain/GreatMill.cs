@@ -261,6 +261,25 @@ public sealed class GreatMill : DomainModel
         }
     }
 
+    /// <summary>
+    /// The gondolas holding exactly one passenger — each offers the one free seat
+    /// beside a lone rider — hub by hub, in the same stable order as
+    /// <see cref="EmptyGondolas"/>.
+    /// </summary>
+    public IEnumerable<Gondola> HalfOccupiedGondolas()
+    {
+        foreach (var hub in _hubs)
+        {
+            foreach (var gondola in hub.Gondolas)
+            {
+                if (gondola.OccupiedSeatCount == 1)
+                {
+                    yield return gondola;
+                }
+            }
+        }
+    }
+
     /// <summary>The empty gondolas across the ride, hub by hub, in a stable order.</summary>
     public IEnumerable<Gondola> EmptyGondolas()
     {

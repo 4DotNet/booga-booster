@@ -335,6 +335,38 @@ public sealed class RideLoadingCoordinatorTests
         Assert.Equal(0, store.FreeSeatCount);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(7)]
+    [InlineData(42)]
+    public async Task RunLoadingPass_SeatsASingleBesideALoneRider_KeepingTheEmptyGondolaForALaterGroup(int seed)
+    {
+        var store = new RideStore(new RandomRideEventSampler(seed));
+        store.RequestStateTransition(RideState.Loading);
+        var queue = new FakeRideQueueService();
+        var coordinator = NewCoordinator(store, queue);
+        var rideId = Guid.NewGuid();
+        // A group of 3 leaves a lone rider; then exactly one gondola stays empty.
+        store.BoardGroup([.. Enumerable.Range(0, 3).Select(_ => new PassengerWeight(75d))]);
+        store.BoardGroup([.. Enumerable.Range(0, TotalSeats - 6).Select(_ => new PassengerWeight(75d))]);
+        Assert.Equal(1, store.EmptyGondolaCount);
+        Assert.Equal(3, store.FreeSeatCount);
+        queue.Enqueue(MakeGroup(4)); // needs 2 gondolas — does not fit
+        EnqueueSingles(queue, 1);
+
+        await coordinator.RunLoadingPassAsync(rideId, Ct);
+
+        // The single took the seat beside the lone rider, whatever the random draw...
+        Assert.Equal(1, store.EmptyGondolaCount);
+        Assert.Equal(2, store.FreeSeatCount);
+
+        // ...so a pair arriving later in the same load still boards.
+        queue.Enqueue(MakeGroup(2));
+        await coordinator.RunLoadingPassAsync(rideId, Ct);
+
+        Assert.Equal(0, store.FreeSeatCount);
+    }
+
     [Fact]
     public async Task RunLoadingPass_TopsUp_WhenTheGroupQueueIsEmpty()
     {

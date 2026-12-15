@@ -146,7 +146,8 @@ public sealed class RideStore : IRideStore, IRideTelemetryProvider
         lock (_gate)
         {
             // The sampler's selection is a generic "count distinct positions out of
-            // total", so it randomizes free seats exactly as it does empty gondolas.
+            // total", so it randomizes which gondolas single riders take exactly as it
+            // does for groups.
             _ride.SeatSingleRiders(riders, _sampler.NextRestraintCloseDelay, _sampler.NextGondolaSelection);
             return _ride.ToTelemetry();
         }

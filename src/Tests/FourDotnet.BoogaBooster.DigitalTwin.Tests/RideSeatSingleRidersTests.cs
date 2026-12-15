@@ -117,35 +117,70 @@ public sealed class RideSeatSingleRidersTests
     }
 
     [Fact]
-    public void SeatSingleRiders_HonoursTheSeatSelection()
+    public void SeatSingleRiders_TakesTheSeatBesideALoneRider_BeforeAnEmptyGondola()
     {
         var ride = Ride.Create();
+        // A lone rider in a gondola that comes AFTER plenty of empty ones in stable order.
+        ride.BoardPassenger(3, 3, SeatPosition.Right, Passenger.OfWeight(75), TimeSpan.Zero);
+        var emptyBefore = ride.EmptyGondolaCount;
 
-        // Free seats in natural order: (0,0,L)=0, (0,0,R)=1, (0,1,L)=2, (0,1,R)=3 ...
-        ride.SeatSingleRiders(Riders(2), NoDelay, selectSeats: (total, count) =>
+        ride.SeatSingleRiders(Riders(1), NoDelay);
+
+        Assert.True(GondolaAt(ride, 3, 3).GetSeat(SeatPosition.Left).IsOccupied);
+        Assert.Equal(emptyBefore, ride.EmptyGondolaCount);
+    }
+
+    [Fact]
+    public void SeatSingleRiders_AfterTheLoneRiderSeats_PairsTheRestInEmptyGondolas_OddOneAlone()
+    {
+        var ride = Ride.Create();
+        ride.BoardPassenger(0, 0, SeatPosition.Left, Passenger.OfWeight(75), TimeSpan.Zero);
+
+        ride.SeatSingleRiders(Riders(4), NoDelay);
+
+        // One beside the lone rider in (0,0), a pair in (0,1), the odd one alone in (0,2).
+        Assert.Equal(2, GondolaAt(ride, 0, 0).OccupiedSeatCount);
+        Assert.Equal(2, GondolaAt(ride, 0, 1).OccupiedSeatCount);
+        Assert.Equal(1, GondolaAt(ride, 0, 2).OccupiedSeatCount);
+        Assert.Equal(TotalGondolas - 3, ride.EmptyGondolaCount);
+    }
+
+    [Fact]
+    public void SeatSingleRiders_HonoursTheGondolaSelection_HalfOccupiedThenEmpty()
+    {
+        var ride = Ride.Create();
+        ride.BoardPassenger(0, 0, SeatPosition.Left, Passenger.OfWeight(75), TimeSpan.Zero);
+        ride.BoardPassenger(0, 1, SeatPosition.Left, Passenger.OfWeight(75), TimeSpan.Zero);
+        var requests = new List<(int Total, int Count)>();
+
+        // Three riders take both lone-rider seats first, then one empty gondola.
+        ride.SeatSingleRiders(Riders(3), NoDelay, selectGondolas: (total, count) =>
         {
-            Assert.Equal(TotalSeats, total);
-            Assert.Equal(2, count);
-            return [3, 0];
+            requests.Add((total, count));
+            return requests.Count == 1 ? [1, 0] : [4];
         });
 
-        Assert.True(GondolaAt(ride, 0, 1).GetSeat(SeatPosition.Right).IsOccupied);
-        Assert.True(GondolaAt(ride, 0, 0).GetSeat(SeatPosition.Left).IsOccupied);
-        Assert.False(GondolaAt(ride, 0, 0).GetSeat(SeatPosition.Right).IsOccupied);
-        Assert.False(GondolaAt(ride, 0, 1).GetSeat(SeatPosition.Left).IsOccupied);
+        Assert.Equal([(2, 2), (TotalGondolas - 2, 1)], requests);
+        Assert.Equal(2, GondolaAt(ride, 0, 0).OccupiedSeatCount);
+        Assert.Equal(2, GondolaAt(ride, 0, 1).OccupiedSeatCount);
+        // Empty gondolas in stable order: (0,2)=0, (0,3)=1, (1,0)=2, (1,1)=3, (1,2)=4.
+        var chosen = ride.Mill.GetHub(1).GetGondola(2);
+        Assert.Equal(1, chosen.OccupiedSeatCount);
+        Assert.Equal(TotalGondolas - 3, ride.EmptyGondolaCount);
     }
 
     [Theory]
-    [InlineData(new[] { 0 })]        // too few seats for two riders
-    [InlineData(new[] { 0, 0 })]     // the same seat twice
+    [InlineData(new[] { 0 })]        // too few gondolas for three riders
+    [InlineData(new[] { 0, 0 })]     // the same gondola twice
     [InlineData(new[] { 0, -1 })]    // out of range, low
     [InlineData(new[] { 0, 9999 })]  // out of range, high
-    public void SeatSingleRiders_WithAnInvalidSeatSelection_ThrowsAndSeatsNobody(int[] picks)
+    public void SeatSingleRiders_WithAnInvalidGondolaSelection_ThrowsAndSeatsNobody(int[] picks)
     {
         var ride = Ride.Create();
 
+        // Three riders on an empty ride need two empty gondolas.
         Assert.Throws<DomainValidationException>(
-            () => ride.SeatSingleRiders(Riders(2), NoDelay, selectSeats: (_, _) => picks));
+            () => ride.SeatSingleRiders(Riders(3), NoDelay, selectGondolas: (_, _) => picks));
 
         Assert.True(ride.Mill.IsEmpty);
         Assert.Equal(RideState.Idle, ride.CurrentState);
