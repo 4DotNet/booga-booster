@@ -157,6 +157,10 @@ internal sealed class RideQueueService : IRideQueueService
             rideId,
             line.PeopleWaiting);
 
+        // Untagged, like the group counters: the ride id is unbounded and already on
+        // the span this runs under.
+        BoogaBoosterTelemetry.QueueSingleRidersQueued.Add(1);
+
         var integrationEvent = new SingleRiderQueuedIntegrationEvent(
             RideId: rideId,
             PersonNumber: person.Number,

@@ -493,11 +493,17 @@ public sealed class RideQueueFillerServiceTests
         Assert.Equal(2, store.FindSingles(rideId)!.PeopleWaiting);
     }
 
+    /// <summary>
+    /// Within a cycle the singles stream draws only after the groups, so it never
+    /// changes that cycle's group arrivals. Both streams share one seeded
+    /// <see cref="Random"/>, so later cycles' group sizes do differ from a
+    /// no-singles run — still drawn from the same bounds, never reduced.
+    /// </summary>
     [Theory]
     [InlineData(123)]
     [InlineData(4242)]
     [InlineData(90210)]
-    public async Task FillCycle_GroupArrivalsAreTheSame_WithOrWithoutTheSinglesStream(int seed)
+    public async Task FillCycle_GroupArrivalsInACycle_AreTheSame_WithOrWithoutTheSinglesStream(int seed)
     {
         var rideId = Guid.NewGuid();
         var withoutSingles = SinglesOptionsFor(rideId, minSingles: 0, maxSingles: 0);
