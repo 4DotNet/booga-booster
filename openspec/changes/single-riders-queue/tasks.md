@@ -72,4 +72,32 @@
 ## 11. Wrap-up
 
 - [ ] 11.1 Run the app through Aspire and confirm the queue panel shows a growing single-riders line and that the ride departs with previously stranded seats filled.
-- [ ] 11.2 Re-read the change's specs against the implementation and note any scenario that ended up behaving differently, so the deltas archive accurately.
+- [x] 11.2 Re-read the change's specs against the implementation and note any scenario that ended up behaving differently, so the deltas archive accurately.
+
+## Implementation notes (from 11.2)
+
+Every scenario in this change's two specs is implemented and covered by a test. Comparing them with the
+**published** baseline in `openspec/specs/` (which `proposal.md` assumed did not exist yet) turned up
+statements that are no longer literally true and should become `MODIFIED` deltas before archiving:
+
+- `ride-loading` — *The ride is full when no group in the look-ahead window fits*: the coordinator no
+  longer stops there; it carries on into the single-rider top-up. "Full" now means full **for groups**.
+- `ride-loading` — *Free capacity is measured in whole empty gondolas*: still true for groups; single
+  riders use a second measure, every unoccupied seat (`FreeSeatCount`).
+- `gondola-boarding` — *An odd group member boards alone* ("who rides alone"): the member still boards
+  alone, but a single rider may later be seated beside them, so riding alone is no longer guaranteed.
+- `ride-queue` — the queue status now also reports the single-riders line.
+
+Behaviour worth knowing that the specs leave open:
+
+- The top-up also runs when the ride has **no empty gondola** left but still has a seat beside a lone
+  rider (group loading stops at "no empty gondola", the top-up then fills that seat).
+- A seating failure returns the taken riders to the front of the line **and** fails the pass (the
+  exception propagates to the simulation loop, which logs it), mirroring a failed group boarding.
+- Production seat selection is random (as the design specifies), so when fewer singles are waiting than
+  there are free seats, a single may take a seat in a whole empty gondola that a group arriving later in
+  the same load could otherwise have used. Preferring seats beside a lone rider first would avoid this;
+  left as a follow-up.
+- Telemetry: the loading-pass span gains `ride.single_riders.seated` and the fill span
+  `queue.single_riders.added`; seated singles count toward `boogabooster.ride.passengers.boarded`, while
+  `boogabooster.queue.people.queued` keeps counting people in groups only.
