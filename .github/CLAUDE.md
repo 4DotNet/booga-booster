@@ -7,7 +7,7 @@ Loaded when working under `.github/`. The repo-wide rules in the root `CLAUDE.md
 `.github/workflows/code-quality-check.yml` runs **GitHub Copilot CLI headless** (`copilot -p`)
 on every pull request into `main`, reviewing the diff against the standards in `CLAUDE.md`,
 `.claude/skills/*`, `openspec/specs/` and `docs/`. **Two models review every pull request
-independently** (a matrix — currently `claude-sonnet-5` and `gpt-5.6-terra`), their reviews
+independently** (a matrix — currently `claude-sonnet-5` and `gpt-6.1-terra`), their reviews
 are compared, and one review is posted in which every comment names the reviewers that
 reported it. It **fails the check only on `blocking` findings**, taking the union of the
 reviewers: one model catching a MUST violation alone still fails the check.
