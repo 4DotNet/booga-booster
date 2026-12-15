@@ -102,8 +102,18 @@ public sealed class Ride : DomainModel
     /// </summary>
     public int EmptyGondolaCount => _mill.EmptyGondolaCount;
 
-    /// <summary>The free seats a boarding group can take — two per empty gondola.</summary>
-    public int FreeSeats => _mill.EmptyGondolaCount * RideParameters.SeatsPerGondola;
+    /// <summary>
+    /// The seats a boarding <em>group</em> can take — two per empty gondola. The free
+    /// seat beside a lone rider is not included, because a group never shares a
+    /// gondola; see <see cref="FreeSeatCount"/> for every unoccupied seat.
+    /// </summary>
+    public int GroupBoardableSeats => _mill.EmptyGondolaCount * RideParameters.SeatsPerGondola;
+
+    /// <summary>
+    /// Every unoccupied seat on the ride, including the seat beside a lone rider —
+    /// the capacity available to single riders, who may sit next to a stranger.
+    /// </summary>
+    public int FreeSeatCount => _mill.FreeSeatCount;
 
     /// <summary><c>true</c> when the ride is at rest and safe to be loaded/started.</summary>
     public bool IsSafeToStart =>
@@ -259,6 +269,68 @@ public sealed class Ride : DomainModel
             {
                 gondola.Board(SeatPosition.Right, new Passenger(members[member++]), restraintCloseDelay());
             }
+        }
+
+        _state = RideState.Loading;
+        MarkChanged();
+    }
+
+    /// <summary>
+    /// Seats individual single riders while the ride is idle or loading, each into a
+    /// distinct unoccupied seat — including the free seat beside a passenger from an
+    /// earlier group or beside another single rider. This is the only boarding path
+    /// that pairs strangers: single riders consented to it, whereas
+    /// <see cref="BoardGroup"/> still takes only entirely empty gondolas. All riders
+    /// are seated or, when there are more riders than free seats, nobody is. Each
+    /// rider's natural restraint-close delay is drawn from
+    /// <paramref name="restraintCloseDelay"/>. Boarding moves the ride into
+    /// <see cref="RideState.Loading"/>.
+    /// </summary>
+    /// <param name="selectSeats">
+    /// Chooses which free seats the riders take: given the number of free seats and
+    /// the number of riders, it returns that many distinct indices into the free-seat
+    /// list (see <see cref="GreatMill.FreeSeats"/>), rider by rider. In production a
+    /// random selection is supplied; when omitted the free seats are filled in their
+    /// natural order (the deterministic default used by tests).
+    /// </param>
+    /// <exception cref="DomainValidationException">
+    /// No riders were given, the ride is not idle or loading, or there are more
+    /// riders than free seats.
+    /// </exception>
+    public void SeatSingleRiders(
+        IReadOnlyList<PassengerWeight> riders,
+        Func<TimeSpan> restraintCloseDelay,
+        Func<int, int, IReadOnlyList<int>>? selectSeats = null)
+    {
+        ArgumentNullException.ThrowIfNull(riders);
+        ArgumentNullException.ThrowIfNull(restraintCloseDelay);
+
+        if (riders.Count == 0)
+        {
+            throw new DomainValidationException("At least one single rider is required.");
+        }
+
+        if (_state is not (RideState.Idle or RideState.Loading))
+        {
+            throw new DomainValidationException($"Single riders can only board while the ride is idle or loading (state: {_state}).");
+        }
+
+        var freeSeats = _mill.FreeSeats().ToArray();
+        if (riders.Count > freeSeats.Length)
+        {
+            throw new DomainValidationException(
+                $"{riders.Count} single rider(s) need as many free seats but only {freeSeats.Length} are free.");
+        }
+
+        var picks = selectSeats is null
+            ? Enumerable.Range(0, riders.Count)
+            : selectSeats(freeSeats.Length, riders.Count);
+
+        var rider = 0;
+        foreach (var index in picks)
+        {
+            var (gondola, seat) = freeSeats[index];
+            gondola.Board(seat, new Passenger(riders[rider++]), restraintCloseDelay());
         }
 
         _state = RideState.Loading;
