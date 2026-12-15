@@ -294,8 +294,9 @@ public sealed class Ride : DomainModel
     /// natural order (the deterministic default used by tests).
     /// </param>
     /// <exception cref="DomainValidationException">
-    /// No riders were given, the ride is not idle or loading, or there are more
-    /// riders than free seats.
+    /// No riders were given, the ride is not idle or loading, there are more riders
+    /// than free seats, or the seat selection does not name one distinct free seat
+    /// per rider. Nobody is seated in any of these cases.
     /// </exception>
     public void SeatSingleRiders(
         IReadOnlyList<PassengerWeight> riders,
@@ -323,8 +324,18 @@ public sealed class Ride : DomainModel
         }
 
         var picks = selectSeats is null
-            ? Enumerable.Range(0, riders.Count)
-            : selectSeats(freeSeats.Length, riders.Count);
+            ? [.. Enumerable.Range(0, riders.Count)]
+            : selectSeats(freeSeats.Length, riders.Count).ToArray();
+
+        // Validate the whole selection before seating anyone, so the operation stays
+        // all-or-nothing even if an injected selector misbehaves.
+        if (picks.Length != riders.Count
+            || picks.Any(index => index < 0 || index >= freeSeats.Length)
+            || picks.Distinct().Count() != picks.Length)
+        {
+            throw new DomainValidationException(
+                $"The seat selection must name {riders.Count} distinct free seat(s) out of {freeSeats.Length}.");
+        }
 
         var rider = 0;
         foreach (var index in picks)

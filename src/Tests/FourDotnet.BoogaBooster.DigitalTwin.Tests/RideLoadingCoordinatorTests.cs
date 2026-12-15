@@ -464,6 +464,28 @@ public sealed class RideLoadingCoordinatorTests
     }
 
     [Fact]
+    public async Task RunLoadingPass_WhenCancelledWhileSeatingFails_StillRequeuesTheRiders_WithoutTheCancelledToken()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var store = new Mock<IRideStore>();
+        store.SetupGet(s => s.CurrentState).Returns(RideState.Loading);
+        store.SetupGet(s => s.EmptyGondolaCount).Returns(0);
+        store.SetupGet(s => s.FreeSeatCount).Returns(2);
+        store
+            .Setup(s => s.SeatSingleRiders(It.IsAny<IReadOnlyList<PassengerWeight>>()))
+            .Callback(cancellation.Cancel)
+            .Throws(new DomainValidationException("no room after all"));
+        var queue = new FakeRideQueueService();
+        var singles = EnqueueSingles(queue, 2);
+
+        await Assert.ThrowsAsync<DomainValidationException>(
+            () => NewCoordinator(store.Object, queue).RunLoadingPassAsync(Guid.NewGuid(), cancellation.Token));
+
+        Assert.Equal(singles, queue.SingleRiders);
+        Assert.Equal(CancellationToken.None, queue.LastRequeueToken);
+    }
+
+    [Fact]
     public async Task RunLoadingPass_WhenSeatsVanishBeforeSeating_SeatsWhatFits_AndRequeuesTheRest()
     {
         var store = new Mock<IRideStore>();
@@ -508,6 +530,9 @@ public sealed class RideLoadingCoordinatorTests
         /// <summary>The people most recently returned to the front of the line, or null.</summary>
         public IReadOnlyList<PersonDto>? LastRequeued { get; private set; }
 
+        /// <summary>The token the most recent requeue was given.</summary>
+        public CancellationToken? LastRequeueToken { get; private set; }
+
         public PersonDto EnqueueSingle(PersonDto person)
         {
             _singles.Add(person);
@@ -540,6 +565,7 @@ public sealed class RideLoadingCoordinatorTests
         public Task RequeueSingleRidersAsync(Guid rideId, IReadOnlyList<PersonDto> people, CancellationToken cancellationToken)
         {
             LastRequeued = people;
+            LastRequeueToken = cancellationToken;
             _singles.InsertRange(0, people);
             return Task.CompletedTask;
         }

@@ -135,6 +135,22 @@ public sealed class RideSeatSingleRidersTests
         Assert.False(GondolaAt(ride, 0, 1).GetSeat(SeatPosition.Left).IsOccupied);
     }
 
+    [Theory]
+    [InlineData(new[] { 0 })]        // too few seats for two riders
+    [InlineData(new[] { 0, 0 })]     // the same seat twice
+    [InlineData(new[] { 0, -1 })]    // out of range, low
+    [InlineData(new[] { 0, 9999 })]  // out of range, high
+    public void SeatSingleRiders_WithAnInvalidSeatSelection_ThrowsAndSeatsNobody(int[] picks)
+    {
+        var ride = Ride.Create();
+
+        Assert.Throws<DomainValidationException>(
+            () => ride.SeatSingleRiders(Riders(2), NoDelay, selectSeats: (_, _) => picks));
+
+        Assert.True(ride.Mill.IsEmpty);
+        Assert.Equal(RideState.Idle, ride.CurrentState);
+    }
+
     [Fact]
     public void SeatSingleRiders_CountsEachRidersWeight_AndDrawsADelayPerRider()
     {
