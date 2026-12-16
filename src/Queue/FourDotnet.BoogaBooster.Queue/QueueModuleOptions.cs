@@ -58,6 +58,26 @@ public sealed class QueueModuleOptions
     public int MaxQueueLength { get; set; } = 500;
 
     /// <summary>
+    /// Minimum number of individuals to add to each ride's single-riders line in a
+    /// single fill cycle, before weather scaling. Defaults to one. This stream is in
+    /// addition to the group arrivals and takes nothing from their headcount.
+    /// </summary>
+    public int MinSingleArrivalsPerCycle { get; set; } = 1;
+
+    /// <summary>
+    /// Maximum number of individuals to add to each ride's single-riders line in a
+    /// single fill cycle, before weather scaling. Defaults to three.
+    /// </summary>
+    public int MaxSingleArrivalsPerCycle { get; set; } = 3;
+
+    /// <summary>
+    /// Maximum number of individuals allowed to wait in a single ride's single-riders
+    /// line, independent of <see cref="MaxQueueLength"/>. Defaults to 200, so a line
+    /// starved behind fitting groups stops growing rather than growing without bound.
+    /// </summary>
+    public int MaxSingleRiderQueueLength { get; set; } = 200;
+
+    /// <summary>
     /// The largest group that can ever be boarded in one pass, and therefore the
     /// size above which an arriving group is split into smaller boardable groups.
     /// Defaults to 32 — the ride's total seat capacity of 16 gondolas of 2 seats —
