@@ -268,7 +268,7 @@ jobs:
         # artifacts this matrix produces.
         model:
           - claude-sonnet-5
-          - gpt-5.6-terra
+          - gpt-6.1-terra
 
     steps:
       - name: Checkout pull request head

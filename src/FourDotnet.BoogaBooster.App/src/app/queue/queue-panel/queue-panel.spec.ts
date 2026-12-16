@@ -26,12 +26,13 @@ describe('QueuePanel', () => {
     expect(el.textContent).toContain('Loading queue');
   });
 
-  it('shows an unavailable message on error', () => {
+  it('shows an unavailable message on error, and no single-rider figure', () => {
     source.setStatus('error');
 
     const el = render();
 
     expect(el.textContent).toContain('Queue unavailable');
+    expect(el.textContent).not.toContain('Single riders');
   });
 
   it('renders the group and people counts once ready', () => {
@@ -46,9 +47,29 @@ describe('QueuePanel', () => {
     expect(text).toContain('34');
   });
 
+  it('renders the single riders beside the group figures', () => {
+    source.setStatus('ready');
+    source.setQueue(
+      createQueueStatus({ groupCount: 12, peopleWaiting: 34, singleRidersWaiting: 4 }),
+    );
+
+    const el = render();
+    const metrics = Array.from(el.querySelectorAll('.metric')).map((metric) => [
+      metric.querySelector('dt')?.textContent?.trim(),
+      metric.querySelector('dd')?.textContent?.trim(),
+    ]);
+
+    expect(metrics).toEqual([
+      ['Groups queued', '12'],
+      ['People waiting', '34'],
+      ['Single riders', '4'],
+    ]);
+    expect(el.querySelector('[role="status"]')?.textContent).toContain('4 single riders');
+  });
+
   it('pluralizes a single group and a single person correctly', () => {
     source.setStatus('ready');
-    source.setQueue(createQueueStatus({ groupCount: 1, peopleWaiting: 1 }));
+    source.setQueue(createQueueStatus({ groupCount: 1, peopleWaiting: 1, singleRidersWaiting: 1 }));
 
     const text = render().textContent ?? '';
 
@@ -56,5 +77,7 @@ describe('QueuePanel', () => {
     expect(text).not.toContain('1 groups queued');
     expect(text).toContain('1 person waiting');
     expect(text).not.toContain('1 people waiting');
+    expect(text).toContain('1 single rider.');
+    expect(text).not.toContain('1 single riders');
   });
 });

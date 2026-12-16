@@ -150,7 +150,7 @@ grounded in this repository's own checked-in standards. The workflow is
 1. Computes the PR's changed files and unified diff from the merge base, onto disk. Once,
    in a `prepare` job, so every reviewer judges byte-identical input.
 2. Runs `copilot -p` with `.github/code-review/review-prompt.md` **once per model**, as
-   separate matrix legs — currently `claude-sonnet-5` and `gpt-5.6-terra`. The prompt
+   separate matrix legs — currently `claude-sonnet-5` and `gpt-6.1-terra`. The prompt
    tells each to review only the changed lines and to ground every finding in a specific
    rule file (`CLAUDE.md`, a `.claude/skills/*` rule, an `openspec/specs/` requirement,
    `docs/`). Neither reviewer can see the other's output.
