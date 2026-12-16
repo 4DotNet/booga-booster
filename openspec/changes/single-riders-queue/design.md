@@ -6,7 +6,7 @@ The DigitalTwin's `RideLoadingCoordinator` runs a loading pass every simulation 
 
 The Angular queue panel polls `GET /rides/{rideId}/queue` every 5 s through `HttpQueueSource` → `QueueStateService` → `QueuePanel`, projecting `groupCount` and `peopleWaiting` into a read-only panel with a polite live region.
 
-Constraints from the `4dotnet-csharp-style-guide`: ADR-0001 (net10.0), ADR-0002 (minimal APIs), ADR-0003 (rich domain model, intent-revealing methods, `DomainValidationException`), ADR-0004 (cross-module references through `.Abstractions` only), ADR-0006 (feature-slice organization), ADR-0007 (endpoints in the module), ADR-0009 (OpenTelemetry), and the unit-testing guideline (xUnit v3, Moq, Bogus, at least 80% module coverage, no FluentAssertions). The repo's DTO-organization rule mandates `Abstractions/DataTransferObjects/<Feature>/<Feature>Request|Response`; the Queue module currently violates it.
+Constraints from the `hexmaster-coding-standards`: `adopt-dotnet-11` (net11.0, C# 15), ADR-0002 (minimal APIs), ADR-0003 (rich domain model, intent-revealing methods, `DomainValidationException`), ADR-0004 (cross-module references through `.Abstractions` only), ADR-0006 (feature-slice organization), ADR-0007 (endpoints in the module), ADR-0009 (OpenTelemetry), and the unit-testing guideline (xUnit v3, Moq, Bogus, at least 80% module coverage, no FluentAssertions). The repo's DTO-organization rule mandates `Abstractions/DataTransferObjects/<Feature>/<Feature>Request|Response`; the Queue module currently violates it.
 
 ## Goals / Non-Goals
 
@@ -53,9 +53,11 @@ SeatSingleRiders(
     Func<int, int, IReadOnlyList<int>>? selectSeats = null)
 ```
 
-which seats each rider into a distinct free seat and requires `riders.Count <= FreeSeatCount`, throwing `DomainValidationException` otherwise exactly as `BoardGroup` does. `Ride.FreeSeats` today returns `EmptyGondolaCount * SeatsPerGondola` — a group-oriented figure — and is renamed `GroupBoardableSeats` so the new, literal `FreeSeatCount` can take the honest name.
+which seats each rider into a distinct free seat and requires `riders.Count <= FreeSeatCount`, throwing `DomainValidationException` otherwise exactly as `BoardGroup` does. Riders fill **the seats beside a lone rider first** (half-occupied gondolas), and only then pair up inside empty gondolas, with an odd final rider alone. The injected selector picks *gondolas*, never individual seats: first which half-occupied gondolas, then which empty ones. The whole selection is validated (one distinct, in-range pick per slot) before anyone is seated, so the operation stays all-or-nothing. `Ride.FreeSeats` today returns `EmptyGondolaCount * SeatsPerGondola` — a group-oriented figure — and is renamed `GroupBoardableSeats` so the new, literal `FreeSeatCount` can take the honest name.
 
-Introducing a second measure rather than redefining `EmptyGondolaCount` is what keeps the relaxation surgical: group boarding keeps asking "how many *whole* gondolas are free", single-rider boarding asks "how many *seats* are free", and the no-mixing rule is relaxed by exactly one caller. Seat selection is injected the way `BoardGroup` injects gondola selection, so production randomizes which seats singles take while tests fill in natural order.
+Introducing a second measure rather than redefining `EmptyGondolaCount` is what keeps the relaxation surgical: group boarding keeps asking "how many *whole* gondolas are free", single-rider boarding asks "how many *seats* are free", and the no-mixing rule is relaxed by exactly one caller. Gondola selection is injected the way `BoardGroup` injects it, so production randomizes which half-occupied and empty gondolas singles take while tests fill in natural order.
+
+- *Alternative — pick individual free seats uniformly at random (this design's first version):* rejected during review. With fewer singles than free seats it often put a single into an empty gondola while the seat beside a lone rider stayed free, which strands more seats than it fills and can block a group that arrives later in the same load — the opposite of the feature's purpose.
 
 - *Alternative — let `BoardGroup` also use free seats:* would silently let two different groups share a gondola. Rejected outright; that rule is the point of the gondola-boarding capability.
 - *Alternative — the coordinator computes seat coordinates and calls `BoardPassenger` per seat:* leaks seat allocation out of the aggregate and races the simulation. Rejected per ADR-0003.
