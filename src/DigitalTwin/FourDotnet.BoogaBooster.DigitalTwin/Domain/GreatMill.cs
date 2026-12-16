@@ -196,6 +196,29 @@ public sealed class GreatMill : DomainModel
         }
     }
 
+    /// <summary>
+    /// How many seats across the ride are unoccupied, whether or not their gondola is
+    /// partly occupied. Unlike <see cref="EmptyGondolaCount"/> this counts the free
+    /// seat beside a lone rider, which only a single rider may take — groups never
+    /// share a gondola, so they keep measuring capacity in empty gondolas.
+    /// </summary>
+    public int FreeSeatCount
+    {
+        get
+        {
+            var count = 0;
+            foreach (var hub in _hubs)
+            {
+                foreach (var gondola in hub.Gondolas)
+                {
+                    count += RideParameters.SeatsPerGondola - gondola.OccupiedSeatCount;
+                }
+            }
+
+            return count;
+        }
+    }
+
     /// <summary>How many passengers are seated across the whole ride (occupied seats).</summary>
     public int BoardedPassengerCount
     {
@@ -211,6 +234,49 @@ public sealed class GreatMill : DomainModel
             }
 
             return count;
+        }
+    }
+
+    /// <summary>
+    /// Every unoccupied seat across the ride as a gondola/seat pair, hub by hub and
+    /// gondola by gondola in the same stable order as <see cref="EmptyGondolas"/>,
+    /// left seat before right within a gondola.
+    /// </summary>
+    public IEnumerable<(Gondola Gondola, SeatPosition Seat)> FreeSeats()
+    {
+        foreach (var hub in _hubs)
+        {
+            foreach (var gondola in hub.Gondolas)
+            {
+                if (!gondola.GetSeat(SeatPosition.Left).IsOccupied)
+                {
+                    yield return (gondola, SeatPosition.Left);
+                }
+
+                if (!gondola.GetSeat(SeatPosition.Right).IsOccupied)
+                {
+                    yield return (gondola, SeatPosition.Right);
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// The gondolas holding exactly one passenger — each offers the one free seat
+    /// beside a lone rider — hub by hub, in the same stable order as
+    /// <see cref="EmptyGondolas"/>.
+    /// </summary>
+    public IEnumerable<Gondola> HalfOccupiedGondolas()
+    {
+        foreach (var hub in _hubs)
+        {
+            foreach (var gondola in hub.Gondolas)
+            {
+                if (gondola.OccupiedSeatCount == 1)
+                {
+                    yield return gondola;
+                }
+            }
         }
     }
 

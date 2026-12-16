@@ -104,6 +104,33 @@ public sealed class DigitalTwinBackgroundTelemetryTests : IDisposable
         Assert.Equal(rideId, activity.GetTagItem("ride.id"));
         Assert.Equal(1, activity.GetTagItem("ride.groups.boarded"));
         Assert.Equal(4, activity.GetTagItem("ride.passengers.boarded"));
+        Assert.Equal(0, activity.GetTagItem("ride.single_riders.seated"));
+    }
+
+    [Fact]
+    public async Task ALoadingPassThatSeatsOnlySingleRiders_IsTraced()
+    {
+        var store = NewStore();
+        store.RequestStateTransition(RideState.Loading);
+        var queue = new StubQueue();
+        for (var number = 1; number <= 3; number++)
+        {
+            queue.EnqueueSingle(new PersonDto(number, $"Single {number}", 70));
+        }
+
+        var rideId = Guid.NewGuid();
+        var coordinator = Coordinator(store, queue);
+
+        using (_telemetry.Scope())
+        {
+            await coordinator.RunLoadingPassAsync(rideId, Ct);
+        }
+
+        var activity = _telemetry.Activity(LoadingPassOperation);
+        Assert.Equal(rideId, activity.GetTagItem("ride.id"));
+        Assert.Equal(0, activity.GetTagItem("ride.groups.boarded"));
+        Assert.Equal(3, activity.GetTagItem("ride.single_riders.seated"));
+        Assert.Equal(3, activity.GetTagItem("ride.passengers.boarded"));
     }
 
     [Fact]

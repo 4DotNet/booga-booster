@@ -102,8 +102,18 @@ public sealed class Ride : DomainModel
     /// </summary>
     public int EmptyGondolaCount => _mill.EmptyGondolaCount;
 
-    /// <summary>The free seats a boarding group can take — two per empty gondola.</summary>
-    public int FreeSeats => _mill.EmptyGondolaCount * RideParameters.SeatsPerGondola;
+    /// <summary>
+    /// The seats a boarding <em>group</em> can take — two per empty gondola. The free
+    /// seat beside a lone rider is not included, because a group never shares a
+    /// gondola; see <see cref="FreeSeatCount"/> for every unoccupied seat.
+    /// </summary>
+    public int GroupBoardableSeats => _mill.EmptyGondolaCount * RideParameters.SeatsPerGondola;
+
+    /// <summary>
+    /// Every unoccupied seat on the ride, including the seat beside a lone rider —
+    /// the capacity available to single riders, who may sit next to a stranger.
+    /// </summary>
+    public int FreeSeatCount => _mill.FreeSeatCount;
 
     /// <summary><c>true</c> when the ride is at rest and safe to be loaded/started.</summary>
     public bool IsSafeToStart =>
@@ -263,6 +273,114 @@ public sealed class Ride : DomainModel
 
         _state = RideState.Loading;
         MarkChanged();
+    }
+
+    /// <summary>
+    /// Seats individual single riders while the ride is idle or loading. This is the
+    /// only boarding path that pairs strangers: single riders consented to it,
+    /// whereas <see cref="BoardGroup"/> still takes only entirely empty gondolas.
+    /// Riders first fill the seats beside a lone rider (gondolas holding exactly one
+    /// passenger), and only then pair up inside empty gondolas with an odd final
+    /// rider alone, so empty gondolas stay whole for groups that may still arrive.
+    /// Riders are seated in the order given. All riders are seated or nobody is.
+    /// Each rider's natural restraint-close delay is drawn from
+    /// <paramref name="restraintCloseDelay"/>. Boarding moves the ride into
+    /// <see cref="RideState.Loading"/>.
+    /// </summary>
+    /// <param name="selectGondolas">
+    /// Chooses gondolas, never individual seats: it is asked once for which of the
+    /// half-occupied gondolas and once for which of the empty gondolas to use, each
+    /// time given the number available and the number required, and must return that
+    /// many distinct indices into that list. In production a random selection is
+    /// supplied; when omitted the gondolas are used in their natural order (the
+    /// deterministic default used by tests).
+    /// </param>
+    /// <exception cref="DomainValidationException">
+    /// No riders were given, the ride is not idle or loading, there are more riders
+    /// than free seats, or a gondola selection does not name the required number of
+    /// distinct, in-range gondolas. Nobody is seated in any of these cases.
+    /// </exception>
+    public void SeatSingleRiders(
+        IReadOnlyList<PassengerWeight> riders,
+        Func<TimeSpan> restraintCloseDelay,
+        Func<int, int, IReadOnlyList<int>>? selectGondolas = null)
+    {
+        ArgumentNullException.ThrowIfNull(riders);
+        ArgumentNullException.ThrowIfNull(restraintCloseDelay);
+
+        if (riders.Count == 0)
+        {
+            throw new DomainValidationException("At least one single rider is required.");
+        }
+
+        if (_state is not (RideState.Idle or RideState.Loading))
+        {
+            throw new DomainValidationException($"Single riders can only board while the ride is idle or loading (state: {_state}).");
+        }
+
+        var halfOccupied = _mill.HalfOccupiedGondolas().ToArray();
+        var empty = _mill.EmptyGondolas().ToArray();
+        var freeSeats = halfOccupied.Length + (empty.Length * RideParameters.SeatsPerGondola);
+        if (riders.Count > freeSeats)
+        {
+            throw new DomainValidationException(
+                $"{riders.Count} single rider(s) need as many free seats but only {freeSeats} are free.");
+        }
+
+        // Seats beside a lone rider first; whoever is left pairs up in empty gondolas.
+        var besideLoneRiders = Math.Min(riders.Count, halfOccupied.Length);
+        var emptyGondolasNeeded = (riders.Count - besideLoneRiders + 1) / 2;
+
+        // Validate both selections before seating anyone, so the operation stays
+        // all-or-nothing even if an injected selector misbehaves.
+        var halfPicks = SelectGondolas(selectGondolas, halfOccupied.Length, besideLoneRiders);
+        var emptyPicks = SelectGondolas(selectGondolas, empty.Length, emptyGondolasNeeded);
+
+        var rider = 0;
+        foreach (var index in halfPicks)
+        {
+            var gondola = halfOccupied[index];
+            var seat = gondola.GetSeat(SeatPosition.Left).IsOccupied ? SeatPosition.Right : SeatPosition.Left;
+            gondola.Board(seat, new Passenger(riders[rider++]), restraintCloseDelay());
+        }
+
+        foreach (var index in emptyPicks)
+        {
+            var gondola = empty[index];
+            gondola.Board(SeatPosition.Left, new Passenger(riders[rider++]), restraintCloseDelay());
+            if (rider < riders.Count)
+            {
+                gondola.Board(SeatPosition.Right, new Passenger(riders[rider++]), restraintCloseDelay());
+            }
+        }
+
+        _state = RideState.Loading;
+        MarkChanged();
+    }
+
+    /// <summary>
+    /// Asks <paramref name="select"/> for <paramref name="count"/> of
+    /// <paramref name="total"/> gondolas (natural order when it is null) and checks
+    /// the answer names exactly that many distinct, in-range positions.
+    /// </summary>
+    private static int[] SelectGondolas(Func<int, int, IReadOnlyList<int>>? select, int total, int count)
+    {
+        if (count == 0)
+        {
+            return [];
+        }
+
+        int[] picks = select is null ? [.. Enumerable.Range(0, count)] : [.. select(total, count)];
+
+        if (picks.Length != count
+            || picks.Any(index => index < 0 || index >= total)
+            || picks.Distinct().Count() != picks.Length)
+        {
+            throw new DomainValidationException(
+                $"The gondola selection must name {count} distinct gondola(s) out of {total}.");
+        }
+
+        return picks;
     }
 
     /// <summary>
