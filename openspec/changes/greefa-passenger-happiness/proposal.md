@@ -55,7 +55,7 @@ feel. A new Rider Experience panel makes that visible live.
 
 - `ride-queue`: The queue records when each group joined it, and the queue status reports
   each person's ratings plus the average happiness of everyone waiting.
-- `ride-telemetry-streaming`: The full telemetry payload also carries a rider-experience
+- `ride-telemetry-streaming`: Every telemetry frame also carries a rider-experience
   summary (rider count, average happiness, average preferred intensity and average nausea
   of the seated riders).
 - `ride-telemetry-panels`: The telemetry rail gains a Rider Experience panel under the
